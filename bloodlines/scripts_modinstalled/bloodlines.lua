@@ -5,7 +5,7 @@
 --[====[
 bloodlines
 ==========
-Bloodlines - Animal Breeding & Genetics (version 1.0.0)
+Bloodlines - Animal Breeding & Genetics (version 1.0.1)
 
 Records the father of every pregnancy (also for egg layers) and passes all 19
 attributes on to the young through gene pairs, so animals can be bred
@@ -45,7 +45,7 @@ local widgets = require('gui.widgets')
 local overlay = require('plugins.overlay')
 
 local GLOBAL_KEY = 'bloodlines'
-local VERSION = '1.0.0'
+local VERSION = '1.0.1'
 
 -------------------------------------------------------------------------
 -- EINSTELLUNGEN
@@ -1752,7 +1752,18 @@ function ZuchtFenster:zeige(id)
     local u = df.unit.find(id)
     if not u then return end
     self.unit_id = id
-    self.subviews.name:setText({{text = dfhack.units.getReadableName(u), pen = COLOR_WHITE}})
+    -- Name, dahinter das Geschlecht wie im Spiel (CP437: 11 = maennlich, 12 = weiblich)
+    local kopf = {{text = dfhack.units.getReadableName(u), pen = COLOR_WHITE}}
+    if dfhack.units.isMale(u) then
+        table.insert(kopf, {text = ' ' .. string.char(11), pen = COLOR_LIGHTCYAN})
+    elseif dfhack.units.isFemale(u) then
+        table.insert(kopf, {text = ' ' .. string.char(12), pen = COLOR_LIGHTMAGENTA})
+    end
+    local ok_g, gelded = pcall(dfhack.units.isGelded, u)
+    if ok_g and gelded then
+        table.insert(kopf, {text = ' (gelded)', pen = COLOR_GREY})
+    end
+    self.subviews.name:setText(kopf)
     local ok, t = pcall(fenster_text, u)
     self.subviews.tabelle:setText(ok and t or {{text = 'Error: ' .. tostring(t), pen = COLOR_LIGHTRED}})
 end
