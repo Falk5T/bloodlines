@@ -1,0 +1,53 @@
+[h1]Bloodlines – Animal Breeding & Genetics[/h1]
+[b]Requires DFHack.[/b] Tested with DF 53.17 and DFHack 53.17-r1.
+
+In vanilla Dwarf Fortress a newborn animal gets random attributes, and nobody remembers who its father was. [b]Bloodlines[/b] records every mating, passes attributes on from both parents through gene pairs, and lets you breed stronger, tougher and braver animals generation by generation. Watch out for hidden defects along the way.
+
+After you install it you play through the normal game interface. Two hotkeys cover everything, and the DFHack console is optional.
+
+[h2]Features[/h2]
+[list]
+[*][b]Every father is known.[/b] The father is found by matching the genes stored in the pregnancy. A wild stray that covers one of your animals counts too. Egg layers work as well: eggs remember both parents, and chicks are matched to their egg.
+[*][b]All 19 attributes are inherited:[/b] the 6 physical and 13 mental ones.
+[*][b]Mendel mode (default):[/b] 5 gene pairs per attribute, one gene of each pair from each parent. Variety stays in the herd, and you can breed up to the species maximum.
+[*][b]Blend mode:[/b] the parents' average plus small mutations, if you prefer it simple.
+[*][b]Defect genes (optional):[/b] rare and recessive. One copy does nothing, two in a pair mean -35 %. Inbreeding brings them out.
+[*][b]Prime genes (optional):[/b] very rare mutations. Carriers +2 %, two in a pair +35 %, even beyond the species maximum. Such births are announced: "A remarkably strong Puppy was born!"
+[*][b]Inbreeding coefficient[/b] from the real pedigree, with an optional extra fitness penalty (mild or strong).
+[*][b]Family trees in the vanilla UI:[/b] fortress-bred animals become historical figures, so the game's own Relations tab shows mother, father, grandparents and siblings, and they appear in Legends.
+[*][b]Automatic nicknames[/b] such as [b]G3 B4[/b]: generation 3, litter B of this species, 4th young. Your own nicknames are never overwritten.
+[*][b]No log spam:[/b] identical birth messages are combined.
+[/list]
+
+[h2]Knowledge your fortress has to earn[/h2]
+Press [b]Ctrl+Shift+Z[/b] on an animal's sheet, or click the button by its portrait, to open the breeding details. What you see depends on your best animal trainer [b]or[/b] animal caretaker:
+[list]
+[*]below Proficient: parents, generation, litter and inbreeding only
+[*][b]Proficient:[/b] exact attribute values, plus both parents' values
+[*][b]Expert:[/b] heritable values and the gene bars, including hidden defects and prime genes
+[/list]
+If that dwarf dies or leaves, the knowledge goes with them. You can also set the window to "Always" or "Off".
+
+[h2]One settings window[/h2]
+Press [b]Ctrl+Shift+B[/b] anywhere in fortress mode. You can switch the mod, the inheritance mode, defect genes, prime genes, the inbreeding penalty, nicknames and the details window. Each option has a short explanation and is saved with the fortress. A button names young animals that were born before nicknames were switched on.
+
+[h2]Breeding tips[/h2]
+[list]
+[*]Keep the best animals and cull the rest. The nickname shows the generation and litter at a glance.
+[*]Train an animal caretaker early: Proficient shows the numbers, Expert the genes.
+[*]War dogs: Strength, Toughness, Agility, Endurance and Willpower first, then Kinesthetic and Spatial sense. Most other mental attributes do nothing for animals.
+[*]From one average pair to a top dog takes about 6 generations, roughly 9–12 in-game years.
+[/list]
+
+[h2]Good to know[/h2]
+[list]
+[*]Just subscribe. It works in every fortress, existing saves included, without adding it to a world. Animals that are already there are treated as founders. You can switch it off per fortress in the settings.
+[*]Only animals are affected. Dwarves are left alone.
+[*]Body size and horn length are not inherited yet. Coat and eye colours follow DF's own genetics.
+[*]Removing the mod is safe: animals keep their attributes.
+[/list]
+
+[b]Honest note:[/b] this mod is vibe-coded. I described what I wanted, made the design decisions and tested it in game. The code and texts were written by an AI assistant (Claude). It works in my tests, but expect rough edges, and please report bugs in the comments.
+
+Source, full documentation and console commands: [url=https://github.com/Falk5T/bloodlines]GitHub[/url]
+Feedback and bug reports are welcome in the comments.
