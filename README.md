@@ -3,7 +3,7 @@
 *A DFHack mod that turns animal husbandry into real selective breeding.*
 
 In vanilla Dwarf Fortress a newborn animal gets random attributes, and the game
-forgets who its father was. **Bloodlines** records every mating, passes
+forgets who its father was. **[Bloodlines](https://falk5t.github.io/bloodlines/)** records every mating, passes
 attributes on from both parents through gene pairs, and lets you breed
 stronger, tougher and braver animals generation by generation. Watch out for
 hidden defects along the way.
