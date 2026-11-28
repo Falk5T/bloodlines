@@ -117,14 +117,14 @@ Full 4K screenshots are in [`screenshots/`](screenshots/). A presentation page i
 
 ## Installation
 
-**Requirements:** Dwarf Fortress (Steam) with **DFHack**. Tested with
+**Requirements:** Dwarf Fortress (Steam, itch.io or Classic) with **DFHack**. Tested with
 DF 53.17 and DFHack 53.17-r1.
 
 **Steam Workshop:** subscribe to the mod. DFHack picks up the script from the
 subscribed mod in every world, existing saves included. You don't need to add
 it to a world at world generation.
 
-**Manual install:** copy the `bloodlines` folder into the `mods` folder of your
+**Manual install (itch.io, Classic):** download the zip from [DFFD](https://dffd.bay12games.com/file.php?id=17945) and copy the `bloodlines` folder into the `mods` folder of your
 DF user data. On Windows that is `%AppData%\Bay 12 Games\Dwarf Fortress\mods`.
 
 Then load a fortress. A green message tells you that Bloodlines is active, and
