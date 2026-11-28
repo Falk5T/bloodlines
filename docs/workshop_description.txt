@@ -49,5 +49,6 @@ Press [b]Ctrl+Shift+B[/b] anywhere in fortress mode. You can switch the mod, the
 
 [b]Honest note:[/b] this mod is vibe-coded. I described what I wanted, made the design decisions and tested it in game. The code and texts were written by an AI assistant (Claude). It works in my tests, but expect rough edges, and please report bugs in the comments.
 
+Website with screenshots: [url=https://falk5t.github.io/bloodlines/]falk5t.github.io/bloodlines[/url]
 Source, full documentation and console commands: [url=https://github.com/Falk5T/bloodlines]GitHub[/url]
 Feedback and bug reports are welcome in the comments.
