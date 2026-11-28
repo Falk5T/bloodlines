@@ -5,7 +5,7 @@
 --[====[
 bloodlines
 ==========
-Bloodlines - Animal Breeding & Genetics (version 1.0.1)
+Bloodlines - Animal Breeding & Genetics (version 1.0.2)
 
 Records the father of every pregnancy (also for egg layers) and passes all 19
 attributes on to the young through gene pairs, so animals can be bred
@@ -45,7 +45,7 @@ local widgets = require('gui.widgets')
 local overlay = require('plugins.overlay')
 
 local GLOBAL_KEY = 'bloodlines'
-local VERSION = '1.0.1'
+local VERSION = '1.0.2'
 
 -------------------------------------------------------------------------
 -- EINSTELLUNGEN
@@ -113,9 +113,50 @@ end
 
 zucht_version = zucht_version or 0
 
+-- Kommazahlen nie speichern: DFHack schreibt sie mit dem Dezimaltrenner des
+-- Systems (z. B. "0,25" auf deutschem Windows), und das gespeicherte JSON ist
+-- danach nicht mehr lesbar. Ganzzahlige Floats werden zu Integern, alles andere
+-- wird gerundet (gespeicherte Werte sind ohnehin ganzzahlig, siehe coi_e4).
+local function nur_ganzzahlen(t, tiefe)
+    if tiefe > 8 then return end
+    for k, v in pairs(t) do
+        local typ = type(v)
+        if typ == 'table' then
+            nur_ganzzahlen(v, tiefe + 1)
+        elseif typ == 'number' and math.type(v) == 'float' then
+            t[k] = math.tointeger(v) or math.floor(v + 0.5)
+        end
+    end
+end
+
 local function persist()
     zucht_version = zucht_version + 1
+    nur_ganzzahlen(state, 0)
     dfhack.persistent.saveSiteData(GLOBAL_KEY, state)
+end
+
+-- gespeicherten Stand lesen; JSON mit Komma-Dezimalzahlen (aeltere Version auf
+-- Systemen mit deutschem Zahlenformat) wird dabei repariert
+local function lade_gespeichert()
+    local ok, daten = pcall(dfhack.persistent.getSiteData, GLOBAL_KEY)
+    if ok then return daten end
+    local roh = dfhack.persistent.getSiteDataString and dfhack.persistent.getSiteDataString(GLOBAL_KEY)
+    if roh then
+        local ok2, repariert = pcall(require('json').decode, (roh:gsub('(%d),(%d)', '%1.%2')))
+        if ok2 then
+            dfhack.printerr('bloodlines: repaired saved data of this fortress')
+            return repariert
+        end
+    end
+    dfhack.printerr('bloodlines: could not read saved data: ' .. tostring(daten))
+    return nil
+end
+
+-- Inzuchtgrad eines Jungtiers (gespeichert als Zehntausendstel)
+local function coi_von(c)
+    if not c then return nil end
+    if c.coi_e4 then return c.coi_e4 / 10000 end
+    return tonumber(c.coi)
 end
 
 local function now()
@@ -892,7 +933,7 @@ local function verarbeite_nachwuchs(u, mother_id, father_id, method, wurf)
     end
     -- Inzucht
     local coi = inzuchtgrad(mother_id, father_id)
-    state.children[key(u.id)].coi = coi
+    state.children[key(u.id)].coi_e4 = math.floor(coi * 10000 + 0.5)
     local im = inzucht_modus()
     local kraenklich = false
     if INZUCHT_FAKTOR[im] and coi > 0 then
@@ -1201,9 +1242,16 @@ end
 -- gespeicherten Stand der aktuellen Festung laden
 local function load_state()
     state = default_state()
-    local gespeichert = dfhack.persistent.getSiteData(GLOBAL_KEY)
+    local gespeichert = lade_gespeichert()
     if gespeichert then
         utils.assign(state, gespeichert)
+        -- alte Kommazahl-Inzuchtgrade ins neue Format
+        for _, c in pairs(state.children or {}) do
+            if c.coi and not c.coi_e4 then
+                c.coi_e4 = math.floor((tonumber(c.coi) or 0) * 10000 + 0.5)
+                c.coi = nil
+            end
+        end
     else
         state.enabled = true   -- neue Festung: der Mod laeuft von selbst
     end
@@ -1231,7 +1279,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
     if state.enabled and not state.hinweis then   -- einmal pro Festung: wo die Einstellungen sind
         state.hinweis = true
         persist()
-        dfhack.gui.showAnnouncement('Bloodlines (animal breeding) is active. Ctrl+Shift+B: breeding settings.',
+        dfhack.gui.showAnnouncement('Bloodlines (animal breeding) is active. Ctrl+Shift+B: settings. Ctrl+Shift+Z on an animal: breeding details.',
             COLOR_LIGHTGREEN)
     end
 end
@@ -1538,6 +1586,12 @@ end
 -- Gene fuer die Anzeige, ohne etwas zu speichern
 local function anzeige_gen(u, art, a)
     local g = state.gen[key(u.id)]
+    if not gen_gueltig(g) and modus() == 'mendel' and not dfhack.units.isDead(u) then
+        -- Gruender (gekauft, gezaehmt, schon vor der Mod da): Gene aus den
+        -- jetzigen Werten ableiten, wie es sonst erst bei der ersten Paarung passiert
+        g = get_gen(u, u.id, u.race, u.caste)
+        if g then gene_neu = true end
+    end
     if gen_gueltig(g) and g[art] and g[art][a] then return g[art][a], true end
     return nil, false
 end
@@ -1581,12 +1635,13 @@ local function fenster_text(u)
         modus()), COLOR_GREY)
     nl()
     local im = inzucht_modus()
-    if c.coi then
-        local txt = ('Inbreeding: %.1f%%'):format(c.coi * 100)
-        if INZUCHT_FAKTOR[im] and c.coi > 0 then
-            txt = txt .. (' (fitness -%.0f%%, not inherited)'):format(c.coi * INZUCHT_FAKTOR[im] * 100)
+    local coi = coi_von(c)
+    if coi then
+        local txt = ('Inbreeding: %.1f%%'):format(coi * 100)
+        if INZUCHT_FAKTOR[im] and coi > 0 then
+            txt = txt .. (' (fitness -%.0f%%, not inherited)'):format(coi * INZUCHT_FAKTOR[im] * 100)
         end
-        add(txt, c.coi >= 0.125 and COLOR_YELLOW or COLOR_GREY)
+        add(txt, coi >= 0.125 and COLOR_YELLOW or COLOR_GREY)
     else
         add('Inbreeding: unknown (no recorded parents)', COLOR_DARKGREY)
     end
@@ -1764,8 +1819,10 @@ function ZuchtFenster:zeige(id)
         table.insert(kopf, {text = ' (gelded)', pen = COLOR_GREY})
     end
     self.subviews.name:setText(kopf)
+    gene_neu = false
     local ok, t = pcall(fenster_text, u)
     self.subviews.tabelle:setText(ok and t or {{text = 'Error: ' .. tostring(t), pen = COLOR_LIGHTRED}})
+    if gene_neu then persist() end
 end
 
 function ZuchtFenster:springe(welcher)
