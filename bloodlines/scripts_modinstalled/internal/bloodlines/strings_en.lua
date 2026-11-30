@@ -160,7 +160,7 @@ STRINGS = {
 
     -- Button next to the portrait
     button_details = ': Breeding details',
-    button_locked = ' (locked)',
+    button_basic = ' (levels only)',   -- shown while nobody can see exact values
 
     -- Descriptions in DFHack's overlay list
     overlay_parents_desc = 'Bloodlines: shows recorded parents on the Relations tab of animals the game shows no relations for.',
@@ -183,10 +183,11 @@ STRINGS = {
     details_inbreeding_unknown = 'Inbreeding: unknown (no recorded parents)',
     -- inbreeding penalty mode, defect genes on/off, prime genes on/off
     details_rules = 'Rules: inbreeding penalty %s, defect genes %s, prime genes %s',
-    details_locked = 'Nobody in the fortress can judge this animal closely enough yet.',
+    details_locked = 'Levels only, as the game describes the animal: nobody in the fortress can judge it more closely yet.',
     -- skill level for values, skill level for genes
     details_locked_need = 'Exact values need a %s animal trainer or animal caretaker, the genes an %s one.',
-    -- column headers (max: Attribute 18, Now 5, Gen. 6, Genes 10, Level 10, Mother 6, Father 6)
+    -- column headers (max: Attribute 18, Now 5, Gen. 6, Genes 10, Level 10, Mother 6, Father 6;
+    -- without values Level and Mother may have 12)
     col_attribute = 'Attribute',
     col_now = 'Now',
     col_genetic = 'Gen.',
@@ -237,7 +238,7 @@ STRINGS = {
     set_details_keeper = '%s: %s.',
     knows_genes = 'values and genes',
     knows_values = 'values',
-    knows_nothing = 'nothing yet',
+    knows_levels = 'levels only',
     knows_off = 'window off',
     set_stats = 'Tracked pregnancies: %d    Recorded young: %d',
     set_footer = 'Bloodlines %s, saved per fortress.  ',
