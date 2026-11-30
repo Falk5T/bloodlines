@@ -10,6 +10,12 @@ litters and settings. Version 1.0.2 can still read data written by 1.1.0, so
 you can go back if something goes wrong.
 
 ### Added
+- **Levels without a skilled keeper.** The breeding details window now also
+  shows rough levels (*below avg*, *above avg*, ...) for the animal and both
+  parents when nobody in the fortress is a Proficient animal trainer or
+  caretaker. These are the same tiers the game uses in its own description of
+  the animal ("agile", "rarely sick"), so nothing is given away. Exact values
+  still need a Proficient keeper, genes an Expert one.
 - **Translations.** Every text of the mod now lives in one file per language
   (`scripts_modinstalled/internal/bloodlines/strings_en.lua`). Switch with
   `bloodlines language <code>`. Only English is included so far; see
@@ -29,6 +35,9 @@ you can go back if something goes wrong.
   wrap automatically.
 
 ### Fixed
+- After opening the breeding details window with the mouse, Esc no longer
+  closed it and opened the game's options menu instead. The settings window
+  had the same problem after clicking outside of it.
 - The inbreeding percentage in the details window used the system's decimal
   separator (for example "25,0%" on German Windows). It now always uses the
   decimal point of the chosen language.

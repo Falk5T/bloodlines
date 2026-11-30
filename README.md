@@ -81,7 +81,7 @@ caretaker among your living citizens:
 
 | Best skill in the fortress | What the window shows |
 |---|---|
-| below Proficient | parents, generation, litter, inbreeding |
+| below Proficient | parents, generation, litter, inbreeding, and rough levels (*below avg*, *above avg*, ...) for the animal and both parents, the same tiers as the game's own description |
 | **Proficient** | exact attribute values, plus both parents' values |
 | **Expert** | heritable values and the gene bars, including hidden defects and prime genes |
 
@@ -102,8 +102,8 @@ explanation and is saved with the fortress.
 |---|---|
 | ![Genes visible with an Expert keeper](screenshots/closeups/01_breeding_details_genes_closeup.png) | ![Values only with a Proficient keeper](screenshots/closeups/02_breeding_details_values_only_closeup.png) |
 | *Expert animal caretaker: genes, hidden defects (red) and an expressed prime pair (gold)* | *Proficient: exact values, no genes* |
-| ![Locked](screenshots/closeups/03_breeding_details_locked_closeup.png) | ![Family tree](screenshots/closeups/06_relations_family_tree_closeup.png) |
-| *Nobody skilled enough yet* | *Vanilla Relations tab: parents, grandfather, half-siblings* |
+| ![Levels only](screenshots/closeups/03_breeding_details_locked_closeup.png) | ![Family tree](screenshots/closeups/06_relations_family_tree_closeup.png) |
+| *No skilled keeper yet: rough levels only* | *Vanilla Relations tab: parents, grandfather, half-siblings* |
 | ![Nicknames](screenshots/closeups/05_nicknames_pet_list_closeup.png) | ![Birth announcements](screenshots/07_birth_announcements.png) |
 | *Nicknames in the pet list* | *Birth announcements* |
 
