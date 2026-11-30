@@ -22,7 +22,7 @@ After you install it you play through the normal game interface. Two hotkeys cov
 [h2]Knowledge your fortress has to earn[/h2]
 Press [b]Ctrl+Shift+Z[/b] on an animal's sheet, or click the button by its portrait, to open the breeding details. What you see depends on your best animal trainer [b]or[/b] animal caretaker:
 [list]
-[*]below Proficient: parents, generation, litter and inbreeding only
+[*]below Proficient: parents, generation, litter, inbreeding and rough levels for the animal and both parents (the same tiers as the game's own description)
 [*][b]Proficient:[/b] exact attribute values, plus both parents' values
 [*][b]Expert:[/b] heritable values and the gene bars, including hidden defects and prime genes
 [/list]
