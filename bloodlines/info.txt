@@ -7,7 +7,7 @@
 [NAME:Bloodlines - Animal Breeding & Genetics]
 [DESCRIPTION:Requires DFHack. Selective animal breeding - fathers are recorded and all 19 attributes are inherited through gene pairs, with rare defect and prime genes, inbreeding, family trees and litter nicknames. Settings with Ctrl+Shift+B in fortress mode.]
 [STEAM_TITLE:Bloodlines - Animal Breeding & Genetics (DFHack)]
-[STEAM_CHANGELOG:1.1.0 - Code cleaned up and fully in English, with a developer guide. All texts are in one file and can be translated (bloodlines language). Saved data that cannot be read is now backed up instead of overwritten. The inbreeding percentage no longer shows a decimal comma on German Windows. Overlays have new names in the DFHack overlay list. Existing saves are fully compatible.]
+[STEAM_CHANGELOG:1.1.0 - Without a skilled keeper the breeding details window now shows rough levels for the animal and its parents, like the game's own description. Esc closes the windows reliably again after opening them with the mouse. Code cleaned up and fully in English, with a developer guide. All texts are in one file and can be translated (bloodlines language). Saved data that cannot be read is now backed up instead of overwritten. The inbreeding percentage no longer shows a decimal comma on German Windows. Overlays have new names in the DFHack overlay list. Existing saves are fully compatible.]
 [STEAM_TAG:dfhack]
 [STEAM_TAG:ui]
 [STEAM_TAG:tweak]
