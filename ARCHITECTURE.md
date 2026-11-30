@@ -1,0 +1,193 @@
+# Bloodlines – how it works
+
+A guide for modders who want to read, fix or extend the code. Player
+documentation is in the [README](README.md).
+
+## Files
+
+```
+bloodlines/
+  info.txt                                   mod metadata for Dwarf Fortress and the Workshop
+  preview.png                                Workshop preview image
+  scripts_modinstalled/
+    bloodlines.lua                           the whole mod (about 2,500 lines)
+    internal/bloodlines/strings_en.lua       all player-visible text (English)
+tools/
+  en_comments.py                             keeps the English text comments in the code up to date
+```
+
+DFHack's script manager finds `bloodlines.lua` because the mod is installed
+(Workshop or `mods` folder). `--@enable = true` makes it start automatically
+in every fortress. `--@module = true` lets DFHack's overlay plugin load the
+overlay classes from it. Files under `internal/` are helpers that do not show
+up as commands.
+
+`bloodlines.lua` is one file on purpose. It is split into 20 numbered sections,
+listed at the top of the file. Search for `-- 7.` to jump to section 7.
+
+## The big picture
+
+```
+ every 25 ticks (section 14: scan)
+   ├─ new pregnancy?  → find the father (8), remember him
+   ├─ pregnancy over? → for each newborn: process_offspring (12)
+   ├─ fertile eggs    → remember both parents per egg (13)
+   └─ new hatchling?  → match it to its egg, then process_offspring (12)
+
+ process_offspring
+   ├─ record parents, hidden colours (9), family links (10)
+   ├─ attributes: Mendel (7) or blend (6)
+   ├─ generation, litter, nickname (11)
+   ├─ inbreeding coefficient and optional penalty (11)
+   └─ birth announcement for remarkable or sickly young (12)
+```
+
+Everything the mod knows about a fortress is in the table `state`, saved with
+the fortress after every change (section 3).
+
+## How the father is found
+
+When DF starts a pregnancy it copies the father's appearance genes into the
+mother (`unit.pregnancy_genes`). The mod compares them with every living male
+of the species; the one with identical genes is the father. If none matches
+(the father died or left in the same moment), the closest male within two
+tiles is used and the method is recorded as `nachbar` (nearby).
+
+Egg layers work differently: a fertile egg item stores `mothers_genes` and
+`fathers_genes`. The mod records each egg with its parents and position. When
+an egg vanishes (it hatched), it stays on record for a while, and a hatchling
+that appears within two tiles is matched to it.
+
+## The genetics (Mendel mode)
+
+Each attribute has 5 gene pairs, stored as a 10-character string:
+
+| Character | Meaning |
+|---|---|
+| `1` | strong gene |
+| `0` | weak gene |
+| `d` | defect gene (counts as weak) |
+| `s` | prime gene (counts as strong) |
+
+```
+value = species median + effect × (strong genes − weak genes)
+effect = (species max − species median) / 10
+```
+
+So all 10 genes strong gives the species maximum. On top of that:
+
+- each pair of two `d` genes: × (1 − 0.35)
+- each pair of two `s` genes: × (1 + 0.35), may exceed the species maximum
+- each single `s` gene: × (1 + 0.02)
+
+A young animal gets, for every pair, one random gene from its mother and one
+from its father, then small mutation chances apply (`GENE_FLIP_CHANCE`,
+`DEFECT_MUTATION_CHANCE`, `PRIME_MUTATION_CHANCE`). The value it is born with
+gets a non-heritable spread of ±3 %, so siblings differ a little.
+
+Founders (animals that were there before, bought or tamed) get a genotype that
+matches their current value (`genes_for_value`), with a few random defect
+genes among the weak ones.
+
+Blend mode is simpler: the young animal's value is the parents' average plus
+noise and a rare large mutation. All tunable numbers are in section 1.
+
+## Inbreeding
+
+The coefficient of inbreeding is computed from the recorded pedigree with
+Wright's path method (`kinship`, section 11). Animals without recorded parents
+count as unrelated. Full siblings give 25 %, half siblings 12.5 %. The optional
+penalty lowers four fitness attributes by coefficient × 0.4 (mild) or × 0.8
+(strong).
+
+## Saved data
+
+The state is stored with `dfhack.persistent.saveSiteData('bloodlines', state)`.
+
+**The field names never change.** Older and newer versions of the mod read the
+same data, and a player can go back to an older version. Several names are
+German because the mod started out in German:
+
+| Field | Meaning |
+|---|---|
+| `format` | save format version (`SAVE_FORMAT`) |
+| `enabled` | mod is on in this fortress |
+| `pregnancies[mother_id]` | `father`, `method`, `tick` of a running pregnancy |
+| `children[child_id]` | `mother`, `father`, `method`, `mname`/`fname` (parents' names at birth), `gen` (generation), `wurf`/`nr` (litter letter and number), `coi_e4` (inbreeding coefficient × 10000) |
+| `erb[unit_id]` | heritable values: `p` (physical) and `m` (mental), by attribute |
+| `gen[unit_id]` | Mendel genotype: `p` and `m`, a gene string per attribute |
+| `traeger[unit_id]` | hidden colours proven by offspring: colour modifier index → pattern id |
+| `wuerfe[race]` | number of litters of this species so far |
+| `eggs[item_id]` | fertile eggs: parents, `race`, position, `n` (stack size), `gone`, `offen` (hatched but not yet matched), `wurf_b`/`wurf_n` |
+| `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames. `nil` = default |
+| `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
+
+`method` is `gene`, `nachbar` (nearby) or `unbekannt` (unknown).
+
+Rules when changing the saved data:
+
+1. Only add fields, never rename or remove them.
+2. If the meaning of data changes, increase `SAVE_FORMAT` and convert old data
+   in `migrate_state()`. Each step there must be safe to run twice.
+3. Store whole numbers only. DFHack writes fractions with the system's decimal
+   separator, and `0,25` is not valid JSON. `persist()` rounds as a safety net.
+4. If saved data cannot be read, `read_saved_state()` keeps a copy under
+   `bloodlines_unreadable` before anything is written.
+
+## Text and translations
+
+No player-visible text is written directly in `bloodlines.lua`. It calls
+`T('key')` for text on the game screen and `TC('key')` for console output; the
+texts are in `internal/bloodlines/strings_<language>.lua`.
+
+- Missing keys fall back to English, so a translation can be partial.
+- Texts are format strings. If a language needs a different word order, it
+  numbers the placeholders: `'%2$s ... %1$s'`.
+- `T()` converts UTF-8 to CP437, the character set DF draws with. Accents and
+  umlauts work; non-Latin scripts cannot be shown in game.
+- Sentences are complete templates (for example `birth_remarkable`), never
+  glued together from fragments, because word order differs between languages.
+- Numbers with decimals go through `decimal()`, never `%.1f`: `string.format`
+  follows the system locale and would print `25,0` on German Windows. The
+  decimal point is part of the translation (`decimal_point`).
+- Technical error messages (`dfhack.printerr`) stay in English in the code, so
+  that bug reports look the same in every language.
+- The chosen language is stored for all fortresses in
+  `dfhack-config/bloodlines.json`.
+- Calls with one or two texts carry the English text as a comment
+  (`-- EN: "Defect genes"`), so the code reads without opening the strings file.
+  `tools/en_comments.py` writes these comments; `tools/en_comments.py --check`
+  reports comments that no longer match `strings_en.lua`.
+
+## User interface
+
+- **Overlays** (section 17) add the parents to the Relations tab, proven hidden
+  colours to the Overview tab and a button next to the portrait. They anchor
+  themselves to the unit sheet's "Overview" tab, found by reading the screen,
+  because the layout depends on the window size. If a player moves an overlay
+  in DFHack's settings, that position wins.
+- **Details window** (section 18): `details_text()` builds the whole content as
+  label tokens. What it shows depends on `knowledge_level()`, which looks at the
+  best animal trainer or caretaker of the fortress.
+- **Settings window** (section 19): one row per setting with wrapped help text.
+- Windows open below the unit sheet's tabs when a sheet is open, because DF
+  draws the portrait over DFHack windows.
+
+## Testing a change
+
+There is no automated test inside the game. Before a release:
+
+1. Keep a copy of a test save that has data from the previous version.
+2. Load it with the new version and compare fathers, genes, litters and
+   inbreeding before and after; save, reload and compare again.
+3. Breed a litter and hatch eggs; open both windows at a few screen sizes.
+4. Never test in a fortress you care about.
+
+The pure logic (genetics, inbreeding, migration, text) can be checked outside
+the game with Lua 5.3 by stubbing the DFHack API.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Please keep the code in English,
+put new player-visible text into `strings_en.lua`, and add an entry to
+[CHANGELOG.md](CHANGELOG.md).

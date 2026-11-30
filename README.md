@@ -168,6 +168,8 @@ bloodlines nicknames on|off|apply         apply = name earlier young now
 bloodlines details off|skill|always       breeding details window
 bloodlines window                         breeding details of the selected animal
 bloodlines info                           parents and values in the console
+bloodlines list                           running pregnancies and their fathers
+bloodlines language [code]                language of the mod's texts
 enable bloodlines / disable bloodlines    switch it on or off for this fortress
 ```
 
@@ -182,6 +184,32 @@ enable bloodlines / disable bloodlines    switch it on or off for this fortress
 - Young of wild animals breeding among themselves are tracked for inheritance
   but get no nickname.
 - Animals born before the mod was enabled have no recorded parents.
+
+## Translating
+
+All texts of the mod are in one file:
+[`strings_en.lua`](bloodlines/scripts_modinstalled/internal/bloodlines/strings_en.lua).
+To translate, copy it to `strings_<code>.lua` (for example `strings_de.lua`) in
+the same folder, translate the texts on the right and keep the keys on the
+left. The comments at the top of the file explain the rules. Switch in game
+with `bloodlines language de`. Missing texts fall back to English, so a partial
+translation already works.
+
+Dwarf Fortress draws text with the CP437 character set: Latin accents and
+umlauts work, Cyrillic, Greek, Japanese or Chinese cannot be shown in game.
+
+Translations are very welcome as a pull request or in an issue.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome in the
+[issues](https://github.com/Falk5T/bloodlines/issues).
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) explains how the mod works, the saved
+  data format and the rules for changing it.
+- [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+- Code and comments are in English; player-visible text goes into
+  `strings_en.lua`.
 
 ## Uninstalling
 
