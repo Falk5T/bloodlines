@@ -2010,25 +2010,21 @@ local function details_text(u)
     add(T('details_rules', penalty_mode, on_off_screen(defects_on()), on_off_screen(prime_on())), COLOR_GREY) -- EN: "Rules: inbreeding penalty %s, defect genes %s..."
     nl() nl()
 
-    -- nobody skilled enough: explain what is needed
+    -- attribute table. knowledge: 0 = levels only (as the game describes the
+    -- animal), 1 = exact values, 2 = values and genes
     local knowledge = knowledge_level()
-    if knowledge < 1 then
-        add(T('details_locked'), COLOR_WHITE) nl() nl() -- EN: "Nobody in the fortress can judge this animal..."
-        add_wrapped(T('details_locked_need', skill_name(SKILL_FOR_VALUES), skill_name(SKILL_FOR_GENES)), COLOR_GREY) -- EN: "Exact values need a %s animal trainer or anim..."
-        nl() nl()
-        add_wrapped(keeper_text() .. '.', COLOR_LIGHTCYAN)
-        return t
-    end
-
-    -- attribute table
+    local show_values = knowledge >= 1
     local show_genes = knowledge >= 2
     if show_genes then
         add(pad(T('col_attribute'), 19) .. rpad(T('col_now'), 6) .. rpad(T('col_genetic'), 7) .. '  '
             .. pad(T('col_genes'), 11) .. pad(T('col_level'), 11) -- EN: "Genes" | "Level"
             .. rpad(T('col_mother'), 7) .. rpad(T('col_father'), 7), COLOR_YELLOW) -- EN: "Mother" | "Father"
-    else
+    elseif show_values then
         add(pad(T('col_attribute'), 19) .. rpad(T('col_now'), 6) .. '  ' .. pad(T('col_level'), 13)
             .. rpad(T('col_mother'), 7) .. rpad(T('col_father'), 7), COLOR_YELLOW) -- EN: "Mother" | "Father"
+    else
+        add(pad(T('col_attribute'), 20) .. pad(T('col_level'), 13) -- EN: "Attribute" | "Level"
+            .. pad(T('col_mother'), 13) .. T('col_father'), COLOR_YELLOW) -- EN: "Mother" | "Father"
     end
     nl()
 
@@ -2050,41 +2046,61 @@ local function details_text(u)
         return defect_pairs
     end
 
+    -- Descriptive level of a value and its colour
+    local function level_text(value, r)
+        if value > r[6] then return T('level_exceptional'), COLOR_YELLOW end -- EN: "EXCEPTIONAL"
+        return T(LEVEL_KEYS[level_of(value, r[3])]), value_color(value, r[3])
+    end
+
     local function group(title_key, kind, list)
         add(T(title_key), COLOR_GREY) nl()
         for _, a in ipairs(list) do
             local obj = attribute_of(u, kind, a)
             if obj then
                 local r = att_range(u.race, u.caste, kind, a)
-                local e = state.erb[key(u.id)]
-                local heritable = e and e[kind] and e[kind][a]
-                local genes = display_genes(u, kind, a)
-                -- in Mendel mode the heritable value is what the genes give
-                if genes and inheritance_mode() == 'mendel' then
-                    heritable = math.floor(genetic_value(genes, r) + 0.5)
-                end
-                add(pad(' ' .. attr_name(a), 19))
-                add(rpad(obj.value, 6), value_color(obj.value, r[3]))
-                if show_genes then
-                    add(rpad(heritable or '-', 7), heritable and value_color(heritable, r[3]) or COLOR_DARKGREY)
-                end
-                add('  ')
-                local defect_pairs = 0
-                if show_genes then
-                    if genes then defect_pairs = gene_bar(genes)
-                    else add(pad('-', 11), COLOR_DARKGREY) end
-                end
-                local level_width = show_genes and 11 or 13
-                if obj.value > r[6] then
-                    add(pad(T('level_exceptional'), level_width), COLOR_YELLOW) -- EN: "EXCEPTIONAL"
-                elseif defect_pairs > 0 then
-                    add(pad(T('level_defect'), level_width), COLOR_RED) -- EN: "DEFECT"
-                else
-                    add(pad(T(LEVEL_KEYS[level_of(obj.value, r[3])]), level_width), value_color(obj.value, r[3]))
-                end
                 local mother_value, father_value = parent_value(c.mother, kind, a), parent_value(c.father, kind, a)
-                add(rpad(mother_value or '-', 7), mother_value and value_color(mother_value, r[3]) or COLOR_DARKGREY)
-                add(rpad(father_value or '-', 7), father_value and value_color(father_value, r[3]) or COLOR_DARKGREY)
+                add(pad(' ' .. attr_name(a), 19))
+                if not show_values then
+                    -- levels only, for the animal and both parents
+                    add(' ')
+                    local text, color = level_text(obj.value, r)
+                    add(pad(text, 13), color)
+                    for _, v in ipairs({mother_value, father_value}) do
+                        if v then
+                            local parent_text_, parent_color = level_text(v, r)
+                            add(pad(parent_text_, 13), parent_color)
+                        else
+                            add(pad('-', 13), COLOR_DARKGREY)
+                        end
+                    end
+                else
+                    local e = state.erb[key(u.id)]
+                    local heritable = e and e[kind] and e[kind][a]
+                    local genes = display_genes(u, kind, a)
+                    -- in Mendel mode the heritable value is what the genes give
+                    if genes and inheritance_mode() == 'mendel' then
+                        heritable = math.floor(genetic_value(genes, r) + 0.5)
+                    end
+                    add(rpad(obj.value, 6), value_color(obj.value, r[3]))
+                    if show_genes then
+                        add(rpad(heritable or '-', 7), heritable and value_color(heritable, r[3]) or COLOR_DARKGREY)
+                    end
+                    add('  ')
+                    local defect_pairs = 0
+                    if show_genes then
+                        if genes then defect_pairs = gene_bar(genes)
+                        else add(pad('-', 11), COLOR_DARKGREY) end
+                    end
+                    local level_width = show_genes and 11 or 13
+                    if defect_pairs > 0 and obj.value <= r[6] then
+                        add(pad(T('level_defect'), level_width), COLOR_RED) -- EN: "DEFECT"
+                    else
+                        local text, color = level_text(obj.value, r)
+                        add(pad(text, level_width), color)
+                    end
+                    add(rpad(mother_value or '-', 7), mother_value and value_color(mother_value, r[3]) or COLOR_DARKGREY)
+                    add(rpad(father_value or '-', 7), father_value and value_color(father_value, r[3]) or COLOR_DARKGREY)
+                end
                 nl()
             end
         end
@@ -2103,6 +2119,14 @@ local function details_text(u)
     nl()
 
     -- notes and legend
+    if not show_values then
+        add_wrapped(T('details_locked'), COLOR_DARKGREY) -- EN: "Levels only, as the game describes the animal..."
+        nl()
+        add_wrapped(T('details_locked_need', skill_name(SKILL_FOR_VALUES), skill_name(SKILL_FOR_GENES)), COLOR_DARKGREY) -- EN: "Exact values need a %s animal trainer or anim..."
+        nl()
+        add_wrapped(keeper_text() .. '.', COLOR_LIGHTCYAN)
+        return t
+    end
     if not show_genes then
         add(T('details_note_values'), COLOR_DARKGREY) nl() -- EN: "Now = current value (training, age and mood c..."
         add(T('details_note_need_genes', skill_name(SKILL_FOR_GENES)), COLOR_DARKGREY) nl() -- EN: "Reading the genes needs an %s animal trainer..."
@@ -2183,8 +2207,12 @@ function DetailsWindow:jump_to(which)
     end
 end
 
+-- defocusable = false: the window keeps the keyboard focus when the player
+-- clicks outside it (the click still reaches the game). Otherwise the mouse
+-- click on the overlay button that opens it can take the focus away, and Esc
+-- would go to the game instead of closing the window.
 DetailsScreen = defclass(DetailsScreen, gui.ZScreen)
-DetailsScreen.ATTRS{focus_path = 'bloodlines/details', unit_id = DEFAULT_NIL}
+DetailsScreen.ATTRS{focus_path = 'bloodlines/details', defocusable = false, unit_id = DEFAULT_NIL}
 
 function DetailsScreen:init()
     self:addviews{DetailsWindow{unit_id = self.unit_id, frame_title = T('details_title'), -- EN: "Breeding details"
@@ -2209,7 +2237,7 @@ DetailsButtonOverlay.ATTRS{
     default_enabled = true,
     version = 1,
     viewscreens = {'dwarfmode/ViewSheets/UNIT'},
-    frame = {w = 41, h = 1},
+    frame = {w = 46, h = 1},
     overlay_onupdate_max_freq_seconds = 0,
 }
 
@@ -2218,7 +2246,7 @@ function DetailsButtonOverlay:init()
         widgets.Label{view_id = 'button', frame = {t = 0, l = 0},
             text = {{text = 'Ctrl+Shift+Z', pen = COLOR_LIGHTGREEN},
                 {text = function() return T('button_details') end}, -- EN: ": Breeding details"
-                {text = function() return knowledge_level() == 0 and T('button_locked') or '' end, pen = COLOR_GREY}}, -- EN: "(locked)"
+                {text = function() return knowledge_level() == 0 and T('button_basic') or '' end, pen = COLOR_GREY}}, -- EN: "(levels only)"
             on_click = function()
                 local u = df.unit.find(view_sheets.active_id)
                 if u then open_details(u) end
@@ -2333,7 +2361,7 @@ function SettingsWindow:update_info()
     self.subviews.stats:setText({{text = T('set_stats', pregnancies, children), pen = COLOR_WHITE}}) -- EN: "Tracked pregnancies: %d    Recorded young: %d"
     local knowledge = knowledge_level()
     local knows = knowledge >= 2 and 'knows_genes' or knowledge == 1 and 'knows_values'
-        or knowledge == 0 and 'knows_nothing' or 'knows_off'
+        or knowledge == 0 and 'knows_levels' or 'knows_off'
     self.subviews.keeper:setText(details_mode() == 'skill'
         and wrapped(T('set_details_keeper', keeper_text(), T(knows)), HELP_WIDTH, COLOR_LIGHTCYAN) or '') -- EN: "%s: %s."
 end
@@ -2351,7 +2379,7 @@ function SettingsWindow:apply_nicknames()
 end
 
 SettingsScreen = defclass(SettingsScreen, gui.ZScreen)
-SettingsScreen.ATTRS{focus_path = 'bloodlines/settings'}
+SettingsScreen.ATTRS{focus_path = 'bloodlines/settings', defocusable = false}   -- see DetailsScreen
 
 function SettingsScreen:init()
     self:addviews{SettingsWindow{frame_title = T('settings_title'), frame = window_frame(80, 40, 40)}} -- EN: "Breeding settings"
