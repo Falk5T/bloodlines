@@ -35,6 +35,8 @@ Commands (all optional, the settings window covers everything):
   bloodlines details off|skill|always
                         breeding details window; skill (default): exact values with a
                         Proficient animal trainer or caretaker, genes from Expert on
+  bloodlines mental on|off
+                        mental attributes in the breeding details window (default: on)
   bloodlines language [code]
                         language of the mod's texts (default: en); without a code,
                         lists the available translations
@@ -86,7 +88,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.1.0'
+local VERSION = '1.2.0'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -107,6 +109,7 @@ local DEFAULTS = {
     defects    = true,      -- recessive defect genes (Mendel only)
     prime      = true,      -- recessive prime genes (Mendel only)
     nicknames  = true,      -- nicknames like "G3 B4"
+    mental     = false,     -- mental attributes in the details window (and birth announcements)
 }
 
 -- Blend inheritance
@@ -153,8 +156,8 @@ local STRONG, WEAK, DEFECT, PRIME = '1', '0', 'd', 's'
 
 -- CP437 glyphs drawn in the details window
 local GLYPH = {
-    block  = '\219',   -- full block: gene of an expressed pair
-    square = '\254',   -- small square: single gene
+    square = '\254',   -- small square: single gene (pair view), gene of a pair (bar view)
+    bar    = '-',      -- dash at mid height: single gene (bar view)
     dot    = '\250',   -- dot: weak gene
     male   = string.char(11),
     female = string.char(12),
@@ -215,6 +218,18 @@ local function set_language(code, save)
 end
 
 set_language(read_config().language or 'en', false)
+
+-- How the details window shows genes: 'bars' (sorted, like a bar) or 'pairs'
+-- (the gene pairs in their real order). A player preference like the
+-- language, stored in the same file.
+local gene_view = read_config().gene_view == 'pairs' and 'pairs' or 'bars'
+
+local function set_gene_view(view)
+    gene_view = view
+    local cfg = read_config()
+    cfg.gene_view = view
+    pcall(json.encode_file, cfg, CONFIG_FILE)
+end
 
 local function lookup(key)
     return active_strings[key] or ENGLISH[key] or ('<' .. key .. '>')
@@ -277,9 +292,10 @@ local function default_state()
         -- [mother_id] = {father = unit_id or -1, method = 'gene'|'nachbar'|'unbekannt', tick = n}
         --   method: found by genes / by a nearby male / not found
         pregnancies = {},
-        -- [child_id] = {mother, father, method, mname, fname, gen, wurf, nr, coi_e4}
+        -- [child_id] = {mother, father, method, mname, fname, gen, wurf, nr, coi_e4, penalty}
         --   mname/fname: parents' names at birth, gen: generation, wurf/nr: litter
-        --   letter and number in the litter, coi_e4: inbreeding coefficient * 10000
+        --   letter and number in the litter, coi_e4: inbreeding coefficient * 10000,
+        --   penalty: percent taken off the fitness attributes at birth (since 1.2.0)
         children = {},
         -- erb: [unit_id] = {p = {STRENGTH = n, ...}, m = {FOCUS = n, ...}}
         --   heritable values (p = physical, m = mental)
@@ -297,6 +313,7 @@ local function default_state()
         defekte = nil,     -- defect genes: true | false
         supergene = nil,   -- prime genes: true | false
         namen = nil,       -- nicknames: true | false
+        show_mental = nil, -- mental attributes in the details window: true | false
         -- wuerfe: [race] = number of litters/clutches so far (litter letters A, B, C, ...)
         wuerfe = {},
         -- [item_id] = {mother, father, method, race, x, y, z, n, gone, offen, offen_tick,
@@ -410,6 +427,7 @@ local function inheritance_mode() return setting('mode', DEFAULTS.mode) end
 local function defects_on()       return setting('defekte', DEFAULTS.defects) end
 local function prime_on()         return setting('supergene', DEFAULTS.prime) end
 local function nicknames_on()     return setting('namen', DEFAULTS.nicknames) end
+local function mental_shown()     return setting('show_mental', DEFAULTS.mental) end
 local function inbreeding_mode()  return setting('inzucht', DEFAULTS.inbreeding) end
 
 local function details_mode()
@@ -1193,7 +1211,9 @@ local function process_offspring(u, mother_id, father_id, method, litter)
     record.coi_e4 = math.floor(coi * 10000 + 0.5)
     local factor = INBREEDING_FACTOR[inbreeding_mode()]
     local sickly = false
+    record.penalty = 0   -- percent taken off the fitness attributes at birth
     if factor and coi > 0 then
+        record.penalty = math.floor(coi * factor * 100 + 0.5)
         local keep = 1 - coi * factor
         for _, a in ipairs(FITNESS) do
             local obj = u.body.physical_attrs[a]
@@ -1232,8 +1252,10 @@ local function process_offspring(u, mother_id, father_id, method, litter)
             end
         end
         check('p', PHYSICAL, u.body.physical_attrs)
+        -- mental traits only while the details window shows them, so that an
+        -- announcement never names a trait the player cannot look up
         local soul = soul_of(u)
-        if soul then check('m', MENTAL, soul.mental_attrs) end
+        if soul and mental_shown() then check('m', MENTAL, soul.mental_attrs) end
     end
     if dfhack.units.isFortControlled(u) then
         local text = birth_text(dfhack.units.getReadableName(u), remarkable, sickly)
@@ -1817,17 +1839,28 @@ local function game_shows_relations(u)
     return hf and #hf.histfig_links > 0
 end
 
+-- Where a recorded parent is now: nil = on the map, 'dead', 'left' = alive
+-- but no longer on the map (sold, traded, released, wandered off; the game
+-- does not tell which), 'gone' = the game no longer keeps the animal at all
+local function parent_whereabouts(u)
+    if not u then return 'gone' end
+    if dfhack.units.isDead(u) then return 'dead' end
+    if not dfhack.units.isActive(u) then return 'left' end
+end
+
+local WHEREABOUTS_TEXT = {dead = 'unit_dead', left = 'unit_left', gone = 'unit_gone'}
+
+-- "Mother: name (deceased)" as label tokens. Unknown parents (founders) are
+-- shown as "unknown", parents that are not on the map in grey with a note.
 local function parent_text(label_key, parent_id, saved_name)
     if not parent_id or parent_id == -1 then
         return {{text = T(label_key)}, {text = T('unknown'), pen = COLOR_DARKGREY}} -- EN: "unknown"
     end
     local u = df.unit.find(parent_id)
     local name = u and dfhack.units.getReadableName(u) or saved_name or T('unknown') -- EN: "unknown"
-    local suffix = ''
-    if not u then suffix = T('unit_gone') -- EN: "(gone)"
-    elseif dfhack.units.isDead(u) then suffix = T('unit_dead') end -- EN: "(dead)"
-    return {{text = T(label_key)}, {text = name, pen = u and COLOR_LIGHTCYAN or COLOR_GREY},
-            {text = suffix, pen = COLOR_GREY}}
+    local where = parent_whereabouts(u)
+    return {{text = T(label_key)}, {text = name, pen = where and COLOR_GREY or COLOR_LIGHTCYAN},
+            {text = where and T(WHEREABOUTS_TEXT[where]) or '', pen = COLOR_DARKGREY}}
 end
 
 -- Relations tab: recorded parents, for animals the game shows no relations for
@@ -1971,7 +2004,26 @@ local function parent_value(parent_id, kind, a)
     return e and e[kind] and e[kind][a]
 end
 
-local function count_char(s, c) return select(2, s:gsub(c, '')) end
+-- Last legend line: the symbols of the current gene view
+local function gene_view_legend()
+    local line = {}
+    local function add(text, pen) table.insert(line, {text = text, pen = pen or COLOR_GREY}) end
+    if gene_view == 'pairs' then
+        add(T('legend_view_pairs') .. ' ') -- EN: "Pairs:"
+        add(GLYPH.square, COLOR_LIGHTGREEN) add(' ' .. T('legend_good') .. '  ') -- EN: "good gene"
+        add(GLYPH.dot, COLOR_DARKGREY) add(' ' .. T('legend_weak')) -- EN: "weak gene"
+    else
+        add(T('legend_view_bars') .. ' ') -- EN: "Bars:"
+        add(GLYPH.square:rep(2), COLOR_LIGHTGREEN) add(' ' .. T('legend_good_pair') .. '  ') -- EN: "good pair"
+        add(GLYPH.bar, COLOR_LIGHTGREEN) add(' ' .. T('legend_good_single') .. '  ') -- EN: "good gene without a pair"
+        add(GLYPH.dot, COLOR_DARKGREY) add(' ' .. T('legend_weak')) -- EN: "weak gene"
+    end
+    return line
+end
+
+-- Whether the last details text showed genes (the gene view button is only
+-- shown then)
+local details_show_genes = false
 
 local DETAILS_WIDTH = 76   -- text width inside the window
 
@@ -1984,30 +2036,41 @@ local function details_text(u)
     local function add_wrapped(text, pen, used, indent)
         append(t, wrapped(text, DETAILS_WIDTH, pen, indent, DETAILS_WIDTH - (used or 0)))
     end
-    local function parent_name(id, saved) return id and id ~= -1 and (saved or ('#' .. id)) or T('unknown') end -- EN: "unknown"
-
-    -- parents, generation, inbreeding, rules
-    add(T('label_mother')) add(parent_name(c.mother, c.mname), COLOR_LIGHTCYAN) -- EN: "Mother:"
-    add(T('details_parents_father')) add(parent_name(c.father, c.fname), COLOR_LIGHTCYAN) -- EN: "Father:"
+    -- parents, generation, inbreeding, rules. Both parents share a line if
+    -- it is wide enough, otherwise the father gets his own.
+    local mother = parent_text('label_mother', c.mother, c.mname)
+    local father = parent_text('details_parents_father', c.father, c.fname)
+    local width = 0
+    for _, part in ipairs({mother, father}) do
+        for _, token in ipairs(part) do width = width + #token.text end
+    end
+    append(t, mother)
+    if width > DETAILS_WIDTH then
+        nl()
+        father = parent_text('label_father', c.father, c.fname)
+    end
+    append(t, father)
     nl()
     local generation = c.mother and T('details_generation', generation_of(u.id)) or T('founder') -- EN: "G%d" | "founder"
     if c.wurf then generation = generation .. T('details_litter', c.wurf, c.nr or 0) end -- EN: ", litter %s, no. %d"
-    add(T('details_summary', generation, offspring_count(u.id), inheritance_mode()), COLOR_GREY) -- EN: "Generation: %s    Offspring: %d    Inheritanc..."
+    add(T('details_summary', generation, offspring_count(u.id), T('mode_name_' .. inheritance_mode())), COLOR_GREY) -- EN: "Generation: %s    Offspring: %d    Inheritanc..."
     nl()
     local penalty_mode = inbreeding_mode()
-    local factor = INBREEDING_FACTOR[penalty_mode]
     local coi = coi_of(c)
     if coi then
         local text = T('details_inbreeding', decimal(coi * 100, 1)) -- EN: "Inbreeding: %s%%"
-        if factor and coi > 0 then
-            text = text .. T('details_inbreeding_penalty', math.floor(coi * factor * 100 + 0.5)) -- EN: "(fitness -%d%%, not inherited)"
+        -- the penalty that was applied at birth, not what the current setting
+        -- would give: switching the setting later changes no animal. Young
+        -- recorded before 1.2.0 have no such record and show none.
+        if (c.penalty or 0) > 0 then
+            text = text .. T('details_inbreeding_penalty', c.penalty) -- EN: "(fitness -%d%%, not inherited)"
         end
         add(text, coi >= SICKLY_COI and COLOR_YELLOW or COLOR_GREY)
     else
         add(T('details_inbreeding_unknown'), COLOR_DARKGREY) -- EN: "Inbreeding: unknown (no recorded parents)"
     end
     nl()
-    add(T('details_rules', penalty_mode, on_off_screen(defects_on()), on_off_screen(prime_on())), COLOR_GREY) -- EN: "Rules: inbreeding penalty %s, defect genes %s..."
+    add(T('details_rules', T('penalty_name_' .. penalty_mode), on_off_screen(defects_on()), on_off_screen(prime_on())), COLOR_GREY) -- EN: "Rules: inbreeding penalty %s, defect genes %s..."
     nl() nl()
 
     -- attribute table. knowledge: 0 = levels only (as the game describes the
@@ -2015,9 +2078,11 @@ local function details_text(u)
     local knowledge = knowledge_level()
     local show_values = knowledge >= 1
     local show_genes = knowledge >= 2
+    details_show_genes = show_genes
+    local gene_width = gene_view == 'pairs' and 3 * GENE_PAIRS or 2 * GENE_PAIRS + 1
     if show_genes then
         add(pad(T('col_attribute'), 19) .. rpad(T('col_now'), 6) .. rpad(T('col_genetic'), 7) .. '  '
-            .. pad(T('col_genes'), 11) .. pad(T('col_level'), 11) -- EN: "Genes" | "Level"
+            .. pad(T('col_genes'), gene_width) .. pad(T('col_level'), 11) -- EN: "Genes" | "Level"
             .. rpad(T('col_mother'), 7) .. rpad(T('col_father'), 7), COLOR_YELLOW) -- EN: "Mother" | "Father"
     elseif show_values then
         add(pad(T('col_attribute'), 19) .. rpad(T('col_now'), 6) .. '  ' .. pad(T('col_level'), 13)
@@ -2028,21 +2093,66 @@ local function details_text(u)
     end
     nl()
 
+    -- Genes as a bar, sorted: squares for pairs (both genes good, or an
+    -- expressed prime/defect pair), then dashes for good genes whose pair
+    -- partner is weak, then the weak genes.
     local function gene_bar(genes)
-        local strong = count_char(genes, STRONG)
-        local n_defect = defects_on() and count_char(genes, DEFECT) or 0
-        local n_prime = prime_on() and count_char(genes, PRIME) or 0
-        if not prime_on() then strong = strong + count_char(genes, PRIME) end
-        local defect_pairs = defects_on() and expressed_defects(genes) or 0
-        local prime_pairs = prime_on() and (prime_counts(genes)) or 0
-        -- full block = gene of an expressed pair, small square = single gene
-        add(GLYPH.block:rep(2 * prime_pairs), COLOR_YELLOW)
-        add(GLYPH.square:rep(n_prime - 2 * prime_pairs), COLOR_BROWN)
-        add(GLYPH.square:rep(strong), COLOR_LIGHTGREEN)
-        add(GLYPH.square:rep(n_defect - 2 * defect_pairs), COLOR_RED)
-        add(GLYPH.block:rep(2 * defect_pairs), COLOR_RED)
-        add(GLYPH.dot:rep(#genes - strong - n_defect - n_prime), COLOR_DARKGREY)
-        add((' '):rep(math.max(1, 11 - #genes)))
+        local prime_pairs, defect_pairs = 0, 0
+        local good_pairs, prime_in_pairs = 0, 0      -- genes in good pairs
+        local good_single, prime_single, defect_single = 0, 0, 0
+        for i = 1, #genes - 1, 2 do
+            local a, b = genes:sub(i, i), genes:sub(i + 1, i + 1)
+            if prime_on() and a == PRIME and b == PRIME then
+                prime_pairs = prime_pairs + 1
+            elseif defects_on() and a == DEFECT and b == DEFECT then
+                defect_pairs = defect_pairs + 1
+            elseif is_strong(a) and is_strong(b) then
+                for _, g in ipairs({a, b}) do
+                    if g == PRIME and prime_on() then prime_in_pairs = prime_in_pairs + 1
+                    else good_pairs = good_pairs + 1 end
+                end
+            else
+                for _, g in ipairs({a, b}) do
+                    if g == PRIME and prime_on() then prime_single = prime_single + 1
+                    elseif is_strong(g) then good_single = good_single + 1
+                    elseif g == DEFECT and defects_on() then defect_single = defect_single + 1 end
+                end
+            end
+        end
+        add(GLYPH.square:rep(2 * prime_pairs), COLOR_YELLOW)
+        add(GLYPH.square:rep(good_pairs), COLOR_LIGHTGREEN)
+        add(GLYPH.square:rep(prime_in_pairs), COLOR_BROWN)
+        add(GLYPH.bar:rep(good_single), COLOR_LIGHTGREEN)
+        add(GLYPH.bar:rep(prime_single), COLOR_BROWN)
+        add(GLYPH.bar:rep(defect_single), COLOR_RED)
+        add(GLYPH.square:rep(2 * defect_pairs), COLOR_RED)
+        local shown = 2 * prime_pairs + good_pairs + prime_in_pairs + good_single + prime_single
+            + defect_single + 2 * defect_pairs
+        add(GLYPH.dot:rep(#genes - shown), COLOR_DARKGREY)
+        add((' '):rep(math.max(1, gene_width - #genes)))
+        return defect_pairs
+    end
+
+    -- The same genes pair by pair, in their real order. Bred animals got the
+    -- left gene of each pair from the mother and the right one from the father.
+    local function gene_pairs(genes)
+        local defect_pairs = 0
+        for i = 1, #genes - 1, 2 do
+            local pair = {genes:sub(i, i), genes:sub(i + 1, i + 1)}
+            local both_defect = defects_on() and pair[1] == DEFECT and pair[2] == DEFECT
+            local both_prime = prime_on() and pair[1] == PRIME and pair[2] == PRIME
+            if both_defect then defect_pairs = defect_pairs + 1 end
+            for _, g in ipairs(pair) do
+                if both_defect then add(GLYPH.square, COLOR_RED)
+                elseif both_prime then add(GLYPH.square, COLOR_YELLOW)
+                elseif g == PRIME and prime_on() then add(GLYPH.square, COLOR_BROWN)
+                elseif is_strong(g) then add(GLYPH.square, COLOR_LIGHTGREEN)
+                elseif g == DEFECT and defects_on() then add(GLYPH.square, COLOR_RED)
+                else add(GLYPH.dot, COLOR_DARKGREY) end
+            end
+            add(' ')
+        end
+        add((' '):rep(math.max(0, gene_width - #genes * 3 // 2)))
         return defect_pairs
     end
 
@@ -2088,8 +2198,11 @@ local function details_text(u)
                     add('  ')
                     local defect_pairs = 0
                     if show_genes then
-                        if genes then defect_pairs = gene_bar(genes)
-                        else add(pad('-', 11), COLOR_DARKGREY) end
+                        if genes then
+                            defect_pairs = (gene_view == 'pairs' and gene_pairs or gene_bar)(genes)
+                        else
+                            add(pad('-', gene_width), COLOR_DARKGREY)
+                        end
                     end
                     local level_width = show_genes and 11 or 13
                     if defect_pairs > 0 and obj.value <= r[6] then
@@ -2106,7 +2219,7 @@ local function details_text(u)
         end
     end
     group('group_physical', 'p', PHYSICAL)
-    if soul_of(u) then group('group_mental', 'm', MENTAL) end
+    if soul_of(u) and mental_shown() then group('group_mental', 'm', MENTAL) end
 
     local rows = hidden_color_rows(u)
     if #rows > 0 then
@@ -2135,23 +2248,38 @@ local function details_text(u)
     end
     add(T('details_note_genes'), COLOR_DARKGREY) -- EN: "Gen. = heritable value, Now = current value (..."
     local function percent(x) return math.floor(x * 100 + 0.5) end
+    local single = gene_view == 'pairs' and GLYPH.square or GLYPH.bar
+    local pair = GLYPH.square:rep(2)   -- an expressed pair: two squares of one colour
+    -- symbol (one or two characters) and its explanation, aligned
     local function legend(glyph, color, text)
         nl()
         add(glyph, color)
-        add_wrapped(text, COLOR_DARKGREY, 1, 4)
+        if #glyph < 2 then add(' ') end
+        add_wrapped(text, COLOR_DARKGREY, 2, 5)
     end
     if defects_on() then
-        legend(GLYPH.square, COLOR_RED, T('legend_defect_carrier')) -- EN: "= hidden defect gene: harmless while the othe..."
-        legend(GLYPH.block, COLOR_RED, T('legend_defect_expressed', percent(DEFECT_PENALTY))) -- EN: "= expressed: both genes of a pair are defecti..."
+        legend(single, COLOR_RED, T('legend_defect_carrier')) -- EN: "= defect gene: harmless alone, but possibly p..."
+        legend(pair, COLOR_RED, T('legend_defect_expressed', percent(DEFECT_PENALTY))) -- EN: "= defect pair: attribute -%d%%, shows DEFECT..."
     end
     if prime_on() then
-        legend(GLYPH.square, COLOR_BROWN, T('legend_prime_carrier', percent(PRIME_CARRIER_BONUS))) -- EN: "= prime gene: barely noticeable alone (+%d%%)..."
-        legend(GLYPH.block, COLOR_YELLOW, T('legend_prime_expressed', percent(PRIME_BONUS))) -- EN: "= expressed: both genes of a pair are prime g..."
+        legend(single, COLOR_BROWN, T('legend_prime_carrier', percent(PRIME_CARRIER_BONUS))) -- EN: "= prime gene: barely noticeable (+%d%%), poss..."
+        legend(pair, COLOR_YELLOW, T('legend_prime_expressed', percent(PRIME_BONUS))) -- EN: "= prime pair: attribute +%d%%, may pass the s..."
     end
+    nl()
+    for _, token in ipairs(gene_view_legend()) do table.insert(t, token) end
+    -- where the genes of a pair came from, and how they are passed on: the
+    -- second line keeps the first from reading as "the left one goes to the young"
+    if gene_view == 'pairs' then
+        nl()
+        add_wrapped(T('legend_sides'), COLOR_GREY) -- EN: "Bred animals: left gene came from the mother,..."
+    end
+    nl()
+    add_wrapped(T('legend_inheritance'), COLOR_GREY) -- EN: "Inheritance: each parent passes on one of its..."
     return t
 end
 
 local open_settings   -- defined in section 19
+local open_language_picker   -- defined in section 19
 
 DetailsWindow = defclass(DetailsWindow, widgets.Window)
 DetailsWindow.ATTRS{
@@ -2160,14 +2288,46 @@ DetailsWindow.ATTRS{
 }
 
 function DetailsWindow:init()
+    self.history = {}   -- animals shown before, for the Back button
+    -- the buttons sit side by side in the bottom line, each as wide as its
+    -- text (key + ': ' + label), so translations may use longer words
+    local x = 0
+    -- the width matters: without it a button reaches to the right edge, and a
+    -- click on a greyed-out button further right would land on it
+    local function place(text_width)
+        local frame = {b = 0, l = x, w = 3 + text_width}
+        x = x + 3 + text_width + 3
+        return frame
+    end
+    local mother, father = T('details_show_mother'), T('details_show_father') -- EN: "Show mother" | "Show father"
+    local back, settings = T('details_back'), T('details_settings') -- EN: "Back" | "Settings"
+    local genes = T('details_genes') -- EN: "Genes"
+    local bars, pairs_ = T('details_genes_bars'), T('details_genes_pairs') -- EN: "bars" | "pairs"
     self:addviews{
         widgets.Label{view_id = 'name', frame = {t = 0, l = 0}, text = ''},
         widgets.Label{view_id = 'table', frame = {t = 2, l = 0, r = 0, b = 2}, auto_height = false, text = ''},
-        widgets.HotkeyLabel{frame = {b = 0, l = 0}, key = 'CUSTOM_M', label = T('details_show_mother'), -- EN: "Show mother"
+        -- greyed out while the parent is unknown or no longer in the world
+        widgets.HotkeyLabel{frame = place(#mother), key = 'CUSTOM_M', label = mother,
+            enabled = function() return self:parent_of('mother') ~= nil end,
             on_activate = function() self:jump_to('mother') end},
-        widgets.HotkeyLabel{frame = {b = 0, l = 22}, key = 'CUSTOM_F', label = T('details_show_father'), -- EN: "Show father"
+        widgets.HotkeyLabel{frame = place(#father), key = 'CUSTOM_F', label = father,
+            enabled = function() return self:parent_of('father') ~= nil end,
             on_activate = function() self:jump_to('father') end},
-        widgets.HotkeyLabel{frame = {b = 0, l = 44}, key = 'CUSTOM_S', label = T('details_settings'), -- EN: "Settings"
+        widgets.HotkeyLabel{frame = place(#back), key = 'CUSTOM_B', label = back,
+            enabled = function() return #self.history > 0 end,
+            on_activate = function() self:go_back() end},
+        -- switches between gene bars and gene pairs; only when genes are shown
+        widgets.CycleHotkeyLabel{frame = place(#genes + 1 + math.max(#bars, #pairs_)), key = 'CUSTOM_G',
+            label = genes,
+            options = {{label = bars, value = 'bars', pen = COLOR_YELLOW},
+                       {label = pairs_, value = 'pairs', pen = COLOR_YELLOW}},
+            initial_option = gene_view,
+            visible = function() return details_show_genes end,
+            on_change = function(view)
+                set_gene_view(view)
+                self:show_unit(self.unit_id)
+            end},
+        widgets.HotkeyLabel{frame = place(#settings), key = 'CUSTOM_S', label = settings,
             on_activate = function()
                 if details_screen then details_screen:dismiss() end
                 open_settings()
@@ -2198,12 +2358,31 @@ function DetailsWindow:show_unit(id)
     if genes_created then persist() end
 end
 
-function DetailsWindow:jump_to(which)
+-- Id of the shown animal's mother or father, if known and still in the world
+function DetailsWindow:parent_of(which)
     local c = state.children[key(self.unit_id)]
     local parent_id = c and c[which]
-    if parent_id and parent_id ~= -1 and df.unit.find(parent_id) then
+    if parent_id and parent_id ~= -1 and df.unit.find(parent_id) then return parent_id end
+end
+
+function DetailsWindow:jump_to(which)
+    local parent_id = self:parent_of(which)
+    if parent_id then
+        table.insert(self.history, self.unit_id)
         self:show_unit(parent_id)
         if view_sheets.open then view_sheets.active_id = parent_id end
+    end
+end
+
+-- Back to the animal shown before the last "Show mother/father"
+function DetailsWindow:go_back()
+    while #self.history > 0 do
+        local id = table.remove(self.history)
+        if df.unit.find(id) then
+            self:show_unit(id)
+            if view_sheets.open then view_sheets.active_id = id end
+            return
+        end
     end
 end
 
@@ -2301,10 +2480,20 @@ function SettingsWindow:init()
         table.insert(views, widgets.Label{frame = {t = row + 1, l = 4}, text = wrapped(help, HELP_WIDTH, COLOR_GREY)})
         row = row + #lines + 2
     end
+    -- the value a new fortress starts with, marked "(default)" in the options
+    local defaults = {enabled = true, mode = DEFAULTS.mode, defekte = DEFAULTS.defects,
+        supergene = DEFAULTS.prime, inzucht = DEFAULTS.inbreeding, namen = DEFAULTS.nicknames,
+        show_mental = DEFAULTS.mental, details = DEFAULTS.details}
+    local default_mark = ' ' .. T('set_default') -- EN: "(default)"
     -- after: optional function to run after the setting changed
     local function cycle(hotkey, label_key, options, initial, field, after)
+        local marked = {}
+        for i, o in ipairs(options) do
+            marked[i] = {label = o.label .. (o.value == defaults[field] and default_mark or ''),
+                value = o.value, pen = o.pen}
+        end
         return widgets.CycleHotkeyLabel{key = hotkey, label = T(label_key), label_width = 22,
-            options = options, initial_option = initial,
+            options = marked, initial_option = initial,
             on_change = function(v)
                 set_setting(field, v)
                 if after then after() end
@@ -2330,23 +2519,39 @@ function SettingsWindow:init()
         T('set_inbreeding_help')) -- EN: "Extra penalty on top of the genes: lowers Tou..."
     entry(cycle('CUSTOM_N', 'set_nicknames', on_off_options, nicknames_on() and true or false, 'namen'),
         T('set_nicknames_help')) -- EN: "Young of fortress animals get a nickname like..."
-    -- button in the blank line after the nickname help, result below it
+    -- button in the blank line after the nickname help; its result goes into
+    -- the blank line below, which separates it from the next setting
     table.insert(views, widgets.HotkeyLabel{frame = {t = row - 1, l = 4}, key = 'CUSTOM_A',
         label = T('set_nicknames_apply'), -- EN: "Name earlier young now"
         on_activate = function() self:apply_nicknames() end})
     table.insert(views, widgets.Label{view_id = 'nickname_result', frame = {t = row, l = 4, r = 0, h = 1},
         auto_height = false, text = ''})
-    row = row + 2
+    row = row + 1
+    entry(cycle('CUSTOM_T', 'set_mental', on_off_options, mental_shown() and true or false, 'show_mental'),
+        T('set_mental_help')) -- EN: "Willpower, focus etc. in the window and annou..."
     local details = cycle('CUSTOM_W', 'set_details',
         {{label = T('off'), value = 'off', pen = COLOR_LIGHTRED}, -- EN: "Off"
          {label = T('set_details_skill'), value = 'skill', pen = COLOR_LIGHTGREEN}, -- EN: "Skilled keeper"
          {label = T('set_details_always'), value = 'always', pen = COLOR_YELLOW}}, -- EN: "Always"
         details_mode(), 'details', function() self:update_info() end)
     entry(details, T('set_details_help', skill_name(SKILL_FOR_VALUES), skill_name(SKILL_FOR_GENES))) -- EN: "Exact values of an animal (Ctrl+Shift+Z on it..."
+    -- best keeper in the blank line after the help; a second line in case the
+    -- text wraps, which otherwise stays the blank line before the statistics
     table.insert(views, widgets.Label{view_id = 'keeper', frame = {t = row - 1, l = 4, r = 0, h = 2},
         auto_height = false, text = ''})
-    row = row + 2
-    table.insert(views, widgets.Label{view_id = 'stats', frame = {t = row, l = 0, r = 0, h = 1}, text = ''})
+    row = row + 1
+    -- statistics on the left (room for 4- and 5-digit numbers), language from
+    -- a fixed column, so that longer language names have room to the right
+    table.insert(views, widgets.Label{view_id = 'stats', frame = {t = row, l = 0, w = 48, h = 1}, text = ''})
+    -- language of the mod's texts, right of the statistics: opens a small
+    -- window with all languages
+    local language_label = T('set_language') -- EN: "Language"
+    local _, language_name = load_strings(active_language)
+    language_name = to_cp437(language_name or active_language)
+    table.insert(views, widgets.Label{frame = {t = row, l = 50, w = 3 + #language_label + 1 + #language_name},
+        text = {{key = 'CUSTOM_L', key_sep = ': ', text = language_label .. ' ', on_activate = open_language_picker},
+                {text = language_name, pen = COLOR_YELLOW}},
+        on_click = open_language_picker})
     table.insert(views, widgets.Label{frame = {b = 0, l = 0}, text = {
         {text = T('set_footer', VERSION), pen = COLOR_GREY}, -- EN: "Bloodlines %s, saved per fortress."
         {text = T('set_footer_key'), pen = COLOR_LIGHTGREEN}, -- EN: "Ctrl+Shift+B"
@@ -2382,11 +2587,57 @@ SettingsScreen = defclass(SettingsScreen, gui.ZScreen)
 SettingsScreen.ATTRS{focus_path = 'bloodlines/settings', defocusable = false}   -- see DetailsScreen
 
 function SettingsScreen:init()
-    self:addviews{SettingsWindow{frame_title = T('settings_title'), frame = window_frame(80, 40, 40)}} -- EN: "Breeding settings"
+    self:addviews{SettingsWindow{frame_title = T('settings_title'), frame = window_frame(80, 44, 40)}} -- EN: "Breeding settings"
 end
 
 function SettingsScreen:onDismiss()
     settings_screen = nil
+end
+
+-- Language picker: every language in its own name (so players find theirs
+-- whatever is set now), each with its own hotkey a, b, c, ...
+LanguageWindow = defclass(LanguageWindow, widgets.Window)
+LanguageWindow.ATTRS{codes = DEFAULT_NIL}
+
+function LanguageWindow:init()
+    local views = {}
+    for i, code in ipairs(self.codes) do
+        local _, name = load_strings(code)
+        table.insert(views, widgets.HotkeyLabel{frame = {t = i - 1, l = 0},
+            key = 'CUSTOM_' .. string.char(64 + i), label = to_cp437(name or code),
+            text_pen = code == active_language and COLOR_YELLOW or COLOR_WHITE,
+            on_activate = function()
+                set_language(code, true)
+                data_version = data_version + 1   -- overlays redraw in the new language
+                if language_screen then language_screen:dismiss() end
+                open_settings()   -- the settings window comes back in the new language
+            end})
+    end
+    self:addviews(views)
+end
+
+LanguageScreen = defclass(LanguageScreen, gui.ZScreen)
+LanguageScreen.ATTRS{focus_path = 'bloodlines/language', defocusable = false}   -- see DetailsScreen
+
+function LanguageScreen:init()
+    local codes = available_languages()
+    while #codes > 26 do table.remove(codes) end   -- one letter each
+    local width = #T('set_language') -- EN: "Language"
+    for _, code in ipairs(codes) do
+        local _, name = load_strings(code)
+        width = math.max(width, 3 + #to_cp437(name or code))
+    end
+    self:addviews{LanguageWindow{codes = codes, frame_title = T('set_language'), -- EN: "Language"
+        frame = {w = width + 6, h = #codes + 4}}}   -- a window takes 2 rows/columns on each side
+end
+
+function LanguageScreen:onDismiss()
+    language_screen = nil
+end
+
+open_language_picker = function()
+    if language_screen then language_screen:dismiss() end
+    language_screen = LanguageScreen{}:show()
 end
 
 -- Global, so that a later console command can close the open window
@@ -2508,6 +2759,17 @@ elseif cmd == 'defects' then
     on_off_command('defekte', defects_on(), TC('gene_defects')) -- EN: "defect genes"
 elseif cmd == 'primegenes' then
     on_off_command('supergene', prime_on(), TC('gene_prime')) -- EN: "prime genes"
+elseif cmd == 'mental' then
+    local value = args[2]
+    if value == 'on' or value == 'off' then
+        state.show_mental = (value == 'on')
+        persist()
+        print(TC('mental_set', value)) -- EN: "bloodlines: mental attributes in the details..."
+    elseif value == nil then
+        print(TC('mental_state', on_off(mental_shown()))) -- EN: "bloodlines: mental attributes in the details..."
+    else
+        qerror(TC('mental_usage')) -- EN: "Usage: bloodlines mental [on|off]"
+    end
 elseif cmd == 'nicknames' then
     local value = args[2]
     if value == 'on' or value == 'off' then

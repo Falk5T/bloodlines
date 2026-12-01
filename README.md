@@ -83,10 +83,11 @@ caretaker among your living citizens:
 |---|---|
 | below Proficient | parents, generation, litter, inbreeding, and rough levels (*below avg*, *above avg*, ...) for the animal and both parents, the same tiers as the game's own description |
 | **Proficient** | exact attribute values, plus both parents' values |
-| **Expert** | heritable values and the gene bars, including hidden defects and prime genes |
+| **Expert** | heritable values and the genes, including hidden defects and prime genes. Press **g** to switch between gene bars and the gene pairs in their real order |
 
 If that dwarf dies or leaves, the knowledge goes with them. You can also set
-the window to *Always* (no skill needed) or *Off*.
+the window to *Always* (no skill needed) or *Off*, and hide the mental
+attributes if you only care about the physical ones.
 
 ### One settings window
 Press **Ctrl+Shift+B** anywhere in fortress mode. Each option has a short
@@ -100,8 +101,10 @@ explanation and is saved with the fortress.
 
 | | |
 |---|---|
-| ![Genes visible with an Expert keeper](screenshots/closeups/01_breeding_details_genes_closeup.png) | ![Values only with a Proficient keeper](screenshots/closeups/02_breeding_details_values_only_closeup.png) |
-| *Expert animal caretaker: genes, hidden defects (red) and an expressed prime pair (gold)* | *Proficient: exact values, no genes* |
+| ![Genes visible with an Expert keeper](screenshots/closeups/01_breeding_details_genes_closeup.png) | ![Gene pairs view](screenshots/closeups/08_breeding_details_pairs_closeup.png) |
+| *Expert keeper, gene bars: good pairs as squares, single good genes as dashes, an expressed prime pair (gold)* | *The same animal with **g**: the gene pairs in their real order* |
+| ![Values only with a Proficient keeper](screenshots/closeups/02_breeding_details_values_only_closeup.png) | ![Language choice](screenshots/closeups/09_language_choice_closeup.png) |
+| *Proficient: exact values, no genes* | *Settings with the language choice (**l**)* |
 | ![Levels only](screenshots/closeups/03_breeding_details_locked_closeup.png) | ![Family tree](screenshots/closeups/06_relations_family_tree_closeup.png) |
 | *No skilled keeper yet: rough levels only* | *Vanilla Relations tab: parents, grandfather, half-siblings* |
 | ![Nicknames](screenshots/closeups/05_nicknames_pet_list_closeup.png) | ![Birth announcements](screenshots/07_birth_announcements.png) |
@@ -144,10 +147,14 @@ Animals that are already in an existing fortress are treated as founders.
 - Inbreeding can fix a rare prime gene in your line, but it also brings hidden
   defects to the surface.
 - For war dogs, select for Strength, Toughness, Agility, Endurance and
-  **Willpower** (pain, exhaustion and fleeing), then Kinesthetic and Spatial
-  sense (combat skills). The details window lists the mental attributes in
-  order of usefulness for animals. The lower ones have no known effect on
-  animals.
+  **Willpower**, then Kinesthetic and Spatial sense. The details window lists
+  the mental attributes in order of usefulness for animals. The lower ones
+  have no known effect on animals.
+- In a fight, three mental attributes count. Willpower reduces the effects of
+  pain and exhaustion, and with Willpower and Endurance both above 1750 an
+  animal no longer collapses from exhaustion. Kinesthetic sense and Spatial
+  sense feed into the combat skills. Mental attributes are hidden by default;
+  switch them on with **t** in the settings window.
 - With 5 gene pairs, breeding a top dog from a single average pair takes about
   6 generations, roughly 9–12 in-game years.
 
@@ -166,6 +173,7 @@ bloodlines primegenes on|off              prime genes
 bloodlines inbreeding off|mild|strong     extra inbreeding penalty
 bloodlines nicknames on|off|apply         apply = name earlier young now
 bloodlines details off|skill|always       breeding details window
+bloodlines mental on|off                  mental attributes in the details window
 bloodlines window                         breeding details of the selected animal
 bloodlines info                           parents and values in the console
 bloodlines list                           running pregnancies and their fathers
@@ -187,13 +195,15 @@ enable bloodlines / disable bloodlines    switch it on or off for this fortress
 
 ## Translating
 
+Included: English and German. Switch in the settings window (**l**) or with
+`bloodlines language <code>`.
+
 All texts of the mod are in one file:
 [`strings_en.lua`](bloodlines/scripts_modinstalled/internal/bloodlines/strings_en.lua).
-To translate, copy it to `strings_<code>.lua` (for example `strings_de.lua`) in
+To translate, copy it to `strings_<code>.lua` (for example `strings_fr.lua`) in
 the same folder, translate the texts on the right and keep the keys on the
-left. The comments at the top of the file explain the rules. Switch in game
-with `bloodlines language de`. Missing texts fall back to English, so a partial
-translation already works.
+left. The comments at the top of the file explain the rules. Missing texts
+fall back to English, so a partial translation already works.
 
 Dwarf Fortress draws text with the CP437 character set: Latin accents and
 umlauts work, Cyrillic, Greek, Japanese or Chinese cannot be shown in game.

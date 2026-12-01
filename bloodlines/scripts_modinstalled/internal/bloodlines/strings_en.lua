@@ -139,8 +139,9 @@ STRINGS = {
     off = 'Off',
     on_lower = 'on',
     off_lower = 'off',
-    unit_gone = ' (gone)',
-    unit_dead = ' (dead)',
+    unit_gone = ' (gone)',              -- the game no longer keeps the animal
+    unit_dead = ' (deceased)',
+    unit_left = ' (left the fort)',     -- alive, but not on the map: sold, traded, released...
     unit_gelded = ' (gelded)',
     error_prefix = 'Error: %s',
     keeper_none = 'No animal trainer or caretaker in the fortress yet',
@@ -170,12 +171,34 @@ STRINGS = {
     ---------------------------------------------------------------------------
     -- Breeding details window (Ctrl+Shift+Z)
     details_title = 'Breeding details',
-    details_show_mother = 'Show mother',   -- max 18
-    details_show_father = 'Show father',   -- max 18
-    details_settings = 'Settings',         -- max 18
+    -- buttons of the details window, side by side in one line: the texts of
+    -- all five (with the longer of bars/pairs) together max 48
+    details_show_mother = 'Show mother',
+    details_show_father = 'Show father',
+    details_back = 'Back',
+    details_settings = 'Settings',
+    details_genes = 'Genes',
+    details_genes_bars = 'bars',
+    details_genes_pairs = 'pairs',
+    -- last legend line, with the symbols in between; each view max 76 in total
+    legend_view_bars = 'Bars:',
+    legend_view_pairs = 'Pairs:',
+    legend_good_pair = 'good pair',
+    legend_good_single = 'good gene without a pair',
+    legend_good = 'good gene',
+    legend_weak = 'weak gene',
+    -- the next two are full lines below the legend, max 76 each
+    legend_sides = 'Bred animals: left gene came from the mother, right gene from the father.',
+    legend_inheritance = 'Inheritance: each parent passes on one of its two genes per pair, 50/50.',
     details_parents_father = '   Father: ',
     -- %s = 'founder' or 'G3', litter text, number of offspring, inheritance mode
     details_summary = 'Generation: %s    Offspring: %d    Inheritance: %s',
+    -- inheritance mode and inbreeding penalty inside the texts above
+    mode_name_mendel = 'mendel',
+    mode_name_blend = 'blend',
+    penalty_name_off = 'off',
+    penalty_name_mild = 'mild',
+    penalty_name_strong = 'strong',
     details_generation = 'G%d',
     details_litter = ', litter %s, no. %d',
     details_inbreeding = 'Inbreeding: %s%%',                     -- %s = number like 12.5
@@ -202,13 +225,14 @@ STRINGS = {
     details_note_need_genes = 'Reading the genes needs an %s animal trainer or caretaker.',
     details_note_genes = 'Gen. = heritable value, Now = current value (training/age/mood count too).',
     -- each legend line follows a coloured gene symbol
-    legend_defect_carrier = ' = hidden defect gene: harmless while the other gene of its pair is healthy, but passed on to offspring.',
-    legend_defect_expressed = ' = expressed: both genes of a pair are defective, attribute -%d%%, shows DEFECT under Level.',
-    legend_prime_carrier = ' = prime gene: barely noticeable alone (+%d%%), passed on to offspring.',
-    legend_prime_expressed = ' = expressed: both genes of a pair are prime genes, attribute +%d%%, may exceed the species limit (then EXCEPTIONAL).',
+    legend_defect_carrier = ' = defect gene: harmless alone, but possibly passed on to offspring.',
+    legend_defect_expressed = ' = defect pair: attribute -%d%%, shows DEFECT under Level.',
+    legend_prime_carrier = ' = prime gene: barely noticeable (+%d%%), possibly passed on to offspring.',
+    legend_prime_expressed = ' = prime pair: attribute +%d%%, may pass the species limit (EXCEPTIONAL).',
 
     ---------------------------------------------------------------------------
-    -- Settings window (Ctrl+Shift+B). Option labels: max 21 characters.
+    -- Settings window (Ctrl+Shift+B). Option labels with "(default)": max 45 characters.
+    set_default = '(default)',   -- after the option a new fortress starts with
     settings_title = 'Breeding settings',
     set_mod = 'Bloodlines',
     set_mod_help = 'Records the father of every pregnancy and passes attributes on to the young. Off: animals breed as in the unmodded game.',
@@ -240,6 +264,9 @@ STRINGS = {
     knows_values = 'values',
     knows_levels = 'levels only',
     knows_off = 'window off',
+    set_mental = 'Mental attributes',
+    set_mental_help = 'Willpower, focus etc. in the window and announcements. Always inherited.',
+    set_language = 'Language',   -- max 12
     set_stats = 'Tracked pregnancies: %d    Recorded young: %d',
     set_footer = 'Bloodlines %s, saved per fortress.  ',
     set_footer_key = 'Ctrl+Shift+B',
@@ -273,6 +300,9 @@ STRINGS = {
     inbreeding_set = 'bloodlines: pedigree inbreeding penalty set to %s.',
     inbreeding_state = 'bloodlines: pedigree inbreeding penalty is %s.',
     inbreeding_usage = 'Usage: bloodlines inbreeding [off|mild|strong]',
+    mental_set = 'bloodlines: mental attributes in the details window %s.',
+    mental_state = 'bloodlines: mental attributes in the details window are %s.',
+    mental_usage = 'Usage: bloodlines mental [on|off]',
     nicknames_set = 'bloodlines: automatic nicknames %s.',
     nicknames_applied = 'bloodlines: %d earlier litter(s) reconstructed, %d young nicknamed.',
     nicknames_state = 'bloodlines: automatic nicknames are %s.',

@@ -113,13 +113,13 @@ German because the mod started out in German:
 | `format` | save format version (`SAVE_FORMAT`) |
 | `enabled` | mod is on in this fortress |
 | `pregnancies[mother_id]` | `father`, `method`, `tick` of a running pregnancy |
-| `children[child_id]` | `mother`, `father`, `method`, `mname`/`fname` (parents' names at birth), `gen` (generation), `wurf`/`nr` (litter letter and number), `coi_e4` (inbreeding coefficient × 10000) |
+| `children[child_id]` | `mother`, `father`, `method`, `mname`/`fname` (parents' names at birth), `gen` (generation), `wurf`/`nr` (litter letter and number), `coi_e4` (inbreeding coefficient × 10000), `penalty` (percent taken off the fitness attributes at birth, since 1.2.0) |
 | `erb[unit_id]` | heritable values: `p` (physical) and `m` (mental), by attribute |
 | `gen[unit_id]` | Mendel genotype: `p` and `m`, a gene string per attribute |
 | `traeger[unit_id]` | hidden colours proven by offspring: colour modifier index → pattern id |
 | `wuerfe[race]` | number of litters of this species so far |
 | `eggs[item_id]` | fertile eggs: parents, `race`, position, `n` (stack size), `gone`, `offen` (hatched but not yet matched), `wurf_b`/`wurf_n` |
-| `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames. `nil` = default |
+| `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen`, `show_mental` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames, mental attributes in the details window. `nil` = default |
 | `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
 
 `method` is `gene`, `nachbar` (nearby) or `unbekannt` (unknown).
@@ -152,8 +152,9 @@ texts are in `internal/bloodlines/strings_<language>.lua`.
   decimal point is part of the translation (`decimal_point`).
 - Technical error messages (`dfhack.printerr`) stay in English in the code, so
   that bug reports look the same in every language.
-- The chosen language is stored for all fortresses in
-  `dfhack-config/bloodlines.json`.
+- Player preferences that are not tied to a fortress (the language and the
+  gene view of the details window, `gene_view`) are stored for all fortresses
+  in `dfhack-config/bloodlines.json`.
 - Calls with one or two texts carry the English text as a comment
   (`-- EN: "Defect genes"`), so the code reads without opening the strings file.
   `tools/en_comments.py` writes these comments; `tools/en_comments.py --check`

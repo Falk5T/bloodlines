@@ -3,6 +3,52 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.2.0 – 2026-12-01
+
+**Existing saves:** fully compatible. New settings are saved with the
+fortress; older versions ignore them.
+
+### Added
+- **German translation**, and a **language choice** in the settings window:
+  **l** opens a list of all languages, each with its own key (or
+  `bloodlines language de|en`). The language applies to all fortresses.
+  Attribute names and skill levels stay English, as the game shows them.
+- **Mental attributes are optional** in the breeding details window (setting
+  *Mental attributes*, key **t**, or `bloodlines mental on|off`). They are
+  **off by default**: for animals they hardly matter in the game, and the
+  window gets much shorter. Birth announcements then only mention physical
+  traits. Mental attributes are inherited either way. *Fortresses that never
+  changed this setting will no longer show them after the update; switch
+  them on with t if you want them.*
+- **Gene pairs view.** Press **g** in the breeding details window to switch
+  between the gene bars and the gene pairs in their real order, with the gene
+  from the mother on the left and the one from the father on the right. This
+  shows which genes a parent passes on for sure and whether two carriers have
+  their defect or prime genes in the same pair. The choice is remembered for
+  all fortresses.
+- **Back button** in the breeding details window: after *Show mother* or
+  *Show father*, **b** returns to the animal shown before, step by step.
+- **Where the parents are.** Parents that died are marked *(deceased)*,
+  parents that are alive but no longer on the map (sold, traded, released)
+  *(left the fort)*, in the details window and on the Relations tab. Show
+  mother/father are greyed out when there is no parent to show.
+
+### Fixed
+- The breeding details window showed an inbreeding penalty (*fitness −20%*)
+  based on the current setting, also for animals born while the penalty was
+  off. It now shows the penalty that was actually applied at birth. Young
+  recorded before this version show none, because it was not recorded then.
+
+### Changed
+- The gene bars now tell pairs from single genes: good gene pairs are shown
+  as squares, good genes whose partner is weak follow as dashes. Before,
+  two good genes from different pairs looked like a pair.
+- Expressed defect and prime pairs are shown as two red or yellow squares
+  instead of one wide block, in line with all other genes.
+- The legend and the texts of the breeding details window were reworded to
+  be easier to understand. A new line explains that each parent passes on
+  one of its two genes per pair at random (50/50).
+
 ## 1.1.0 – 2026-11-30
 
 **Existing saves:** fully compatible. Your fortresses keep all fathers, genes,
