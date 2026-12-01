@@ -88,7 +88,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.2.0'
+local VERSION = '1.2.1'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -927,7 +927,8 @@ do
         hf.family_head_id = hf.id
         nem.id = df.global.nemesis_next_id
         df.global.nemesis_next_id = nem.id + 1
-        nem.pool_id = nem.id
+        -- pool_id stays -1 (set by :new()): it marks an object the game did not
+        -- allocate from its own pools. Never copy or change it.
         assign_unit_chunk(nem)
         hf.nemesis_id = nem.id
         df.global.world.history.figures:insert('#', hf)

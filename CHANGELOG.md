@@ -3,6 +3,18 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.2.1 – 2026-12-01
+
+**Existing saves:** not affected once they have been saved and reloaded.
+Please update anyway.
+
+### Fixed
+- The historical figures created for the family tree were given a wrong
+  internal memory slot (`pool_id`). If the game recycled such a record in the
+  same session, it could free or overwrite the wrong object and corrupt
+  memory. The value is not stored in the save, so a save and reload cleared
+  it. Thanks to rome of oxtrot for spotting this.
+
 ## 1.2.0 – 2026-12-01
 
 **Existing saves:** fully compatible. New settings are saved with the
