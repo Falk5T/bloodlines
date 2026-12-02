@@ -36,7 +36,9 @@ Commands (all optional, the settings window covers everything):
                         breeding details window; skill (default): exact values with a
                         Proficient animal trainer or caretaker, genes from Expert on
   bloodlines mental on|off
-                        mental attributes in the breeding details window (default: on)
+                        mental attributes in the breeding details window (default: off)
+  bloodlines relations on|off
+                        show parents and young on the game's Relations tab (default: on)
   bloodlines language [code]
                         language of the mod's texts (default: en); without a code,
                         lists the available translations
@@ -88,7 +90,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.2.1'
+local VERSION = '1.2.2'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -110,6 +112,7 @@ local DEFAULTS = {
     prime      = true,      -- recessive prime genes (Mendel only)
     nicknames  = true,      -- nicknames like "G3 B4"
     mental     = false,     -- mental attributes in the details window (and birth announcements)
+    relations  = true,      -- register bred animals as historical figures (Relations tab)
 }
 
 -- Blend inheritance
@@ -140,7 +143,9 @@ local SKILL_FOR_VALUES = 5   -- Proficient: exact values and the parents' values
 local SKILL_FOR_GENES  = 8   -- Expert: also the genes (hidden defect and prime genes)
 
 -- Fortress-bred animals and their parents become historical figures, so the
--- game's own Relations tab shows their family.
+-- game's own Relations tab shows their family. DFHack has no official function
+-- for this, so the mod builds the records itself (see link_family). false
+-- turns it off completely; players can also turn it off per fortress.
 local CREATE_HISTFIGS = true
 
 -- Timing and distances
@@ -252,6 +257,9 @@ end
 -- The game draws CP437; translations are written in UTF-8. Names coming from
 -- the game are already CP437, so only the template is converted.
 local to_cp437 = dfhack.utf2df or function(s) return s end
+-- The DFHack console expects UTF-8: names read from the game go through this
+-- before they are printed.
+local to_console = dfhack.df2console or function(s) return s end
 
 -- Text for the game screen
 local function T(key, ...)
@@ -314,6 +322,7 @@ local function default_state()
         supergene = nil,   -- prime genes: true | false
         namen = nil,       -- nicknames: true | false
         show_mental = nil, -- mental attributes in the details window: true | false
+        relations = nil,   -- historical figures for the Relations tab: true | false
         -- wuerfe: [race] = number of litters/clutches so far (litter letters A, B, C, ...)
         wuerfe = {},
         -- [item_id] = {mother, father, method, race, x, y, z, n, gone, offen, offen_tick,
@@ -429,6 +438,7 @@ local function prime_on()         return setting('supergene', DEFAULTS.prime) en
 local function nicknames_on()     return setting('namen', DEFAULTS.nicknames) end
 local function mental_shown()     return setting('show_mental', DEFAULTS.mental) end
 local function inbreeding_mode()  return setting('inzucht', DEFAULTS.inbreeding) end
+local function histfigs_on()      return CREATE_HISTFIGS and setting('relations', DEFAULTS.relations) end
 
 local function details_mode()
     local d = state.details
@@ -457,7 +467,7 @@ local function key(id) return tostring(id) end
 
 local function unit_label(u)
     if not u then return '?' end
-    return ('%s (#%d)'):format(dfhack.units.getReadableName(u), u.id)
+    return to_console(('%s (#%d)'):format(dfhack.units.getReadableName(u), u.id))
 end
 
 -- Animals = everything that can neither speak nor learn (no dwarves, elves, ...)
@@ -471,7 +481,10 @@ local function is_tracked(u)
 end
 
 -- method stored in the save -> text key
-local METHOD_KEYS = {gene = 'method_gene', nachbar = 'method_nearby', unbekannt = 'method_unknown'}
+-- gene_multi: the genes matched several males, the closest of them was taken
+local METHOD_KEYS = {gene = 'method_gene', gene_multi = 'method_gene_multi',
+    nachbar = 'method_nearby', unbekannt = 'method_unknown'}
+local function by_genes(m) return m == 'gene' or m == 'gene_multi' end
 local function method_text(m) return METHOD_KEYS[m] and TC(METHOD_KEYS[m]) or tostring(m) end
 
 -------------------------------------------------------------------------------
@@ -788,13 +801,18 @@ local function distance(a, b)
     return math.max(math.abs(a.pos.x - b.pos.x), math.abs(a.pos.y - b.pos.y))
 end
 
--- Returns the father (or nil) and the method: 'gene', 'nachbar' (nearby) or
--- 'unbekannt' (unknown). The method values are saved and must not change.
+-- Returns the father (or nil) and the method: 'gene', 'gene_multi' (several
+-- males with these genes), 'nachbar' (nearby) or 'unbekannt' (unknown). The
+-- method values are saved and must not change.
 local function find_father(mother)
     local gene_matches, nearby = {}, {}
+    -- the game also stores the father's caste; pregnancies made by DFHack tools
+    -- may carry the mother's own caste instead, then any caste is accepted
+    local caste = mother.pregnancy_caste
+    local any_caste = caste < 0 or caste == mother.caste
     for _, u in ipairs(df.global.world.units.active) do
         if u ~= mother and u.race == mother.race and dfhack.units.isMale(u)
-            and not dfhack.units.isDead(u) then
+            and (any_caste or u.caste == caste) and not dfhack.units.isDead(u) then
             if genes_equal(mother.pregnancy_genes, u.appearance.genes) then
                 table.insert(gene_matches, u)
             elseif distance(u, mother) <= NEARBY_RANGE then
@@ -806,7 +824,7 @@ local function find_father(mother)
         table.sort(list, function(a, b) return distance(a, mother) < distance(b, mother) end)
         return list[1]
     end
-    if #gene_matches > 0 then return closest(gene_matches), 'gene' end
+    if #gene_matches > 0 then return closest(gene_matches), #gene_matches > 1 and 'gene_multi' or 'gene' end
     if #nearby > 0 then return closest(nearby), 'nachbar' end
     return nil, 'unbekannt'
 end
@@ -919,7 +937,6 @@ do
         nem.ideal_item_container_id = -1
         nem.next_plot_year = -1
         nem.next_plot_season_count = -1
-        nem.flags:resize(32)
 
         -- assign ids and insert only now that everything is built
         hf.id = df.global.hist_figure_next_id
@@ -964,7 +981,7 @@ do
     end
 
     function link_family(child, mother, father)
-        if not CREATE_HISTFIGS then return end
+        if not histfigs_on() then return end
         local child_hf = ensure_histfig(child)
         if not child_hf then return end
         for _, parent in ipairs({{mother, df.histfig_hf_link_motherst}, {father, df.histfig_hf_link_fatherst}}) do
@@ -987,7 +1004,7 @@ end
 
 -- Links young recorded before this feature existed (once per fortress)
 local function backfill_histfigs()
-    if not CREATE_HISTFIGS or state.hf_nachgeholt then return end
+    if not histfigs_on() or state.hf_nachgeholt then return end
     for child_id, c in pairs(state.children) do
         local child = df.unit.find(tonumber(child_id))
         local mother = df.unit.find(c.mother)
@@ -1431,7 +1448,7 @@ local function scan()
     -- a newer script version loaded into a running game may need new fields
     if state.format ~= SAVE_FORMAT then migrate_state(state) end
     fill_missing_fields(state)
-    if CREATE_HISTFIGS and not state.hf_nachgeholt then
+    if histfigs_on() and not state.hf_nachgeholt then
         local ok, err = pcall(backfill_histfigs)
         if not ok then dfhack.printerr('bloodlines: histfig backfill failed: ' .. tostring(err)) end
         state.hf_nachgeholt = true
@@ -1443,9 +1460,18 @@ local function scan()
         if u.pregnancy_timer > 0 and u.pregnancy_genes and is_tracked(u)
             and not dfhack.units.isDead(u) then
             pregnant[key(u.id)] = true
-            if not state.pregnancies[key(u.id)] then
+            local preg = state.pregnancies[key(u.id)]
+            if not preg then
                 on_new_pregnancy(u)
                 changed = true
+            elseif by_genes(preg.method) then
+                -- the game overwrites the genes if the mother is covered again:
+                -- if they no longer belong to the recorded father, search again
+                local father = df.unit.find(preg.father)
+                if father and not genes_equal(u.pregnancy_genes, father.appearance.genes) then
+                    on_new_pregnancy(u)
+                    changed = true
+                end
             end
         end
     end
@@ -1552,7 +1578,7 @@ local function parent_label(id, saved_name)
     if not id or id == -1 then return TC('unknown') end -- EN: "unknown"
     local u = df.unit.find(id)
     if u then return unit_label(u) end
-    return ('%s (#%d)'):format(saved_name or '?', id)
+    return to_console(('%s (#%d)'):format(saved_name or '?', id))
 end
 
 local function show_info()
@@ -2484,7 +2510,7 @@ function SettingsWindow:init()
     -- the value a new fortress starts with, marked "(default)" in the options
     local defaults = {enabled = true, mode = DEFAULTS.mode, defekte = DEFAULTS.defects,
         supergene = DEFAULTS.prime, inzucht = DEFAULTS.inbreeding, namen = DEFAULTS.nicknames,
-        show_mental = DEFAULTS.mental, details = DEFAULTS.details}
+        show_mental = DEFAULTS.mental, relations = DEFAULTS.relations, details = DEFAULTS.details}
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
     -- after: optional function to run after the setting changed
     local function cycle(hotkey, label_key, options, initial, field, after)
@@ -2530,6 +2556,9 @@ function SettingsWindow:init()
     row = row + 1
     entry(cycle('CUSTOM_T', 'set_mental', on_off_options, mental_shown() and true or false, 'show_mental'),
         T('set_mental_help')) -- EN: "Willpower, focus etc. in the window and annou..."
+    entry(cycle('CUSTOM_R', 'set_relations', on_off_options,
+            setting('relations', DEFAULTS.relations) and true or false, 'relations'),
+        T('set_relations_help')) -- EN: "Parents and young on the game's Relations tab..."
     local details = cycle('CUSTOM_W', 'set_details',
         {{label = T('off'), value = 'off', pen = COLOR_LIGHTRED}, -- EN: "Off"
          {label = T('set_details_skill'), value = 'skill', pen = COLOR_LIGHTGREEN}, -- EN: "Skilled keeper"
@@ -2770,6 +2799,17 @@ elseif cmd == 'mental' then
         print(TC('mental_state', on_off(mental_shown()))) -- EN: "bloodlines: mental attributes in the details..."
     else
         qerror(TC('mental_usage')) -- EN: "Usage: bloodlines mental [on|off]"
+    end
+elseif cmd == 'relations' then
+    local value = args[2]
+    if value == 'on' or value == 'off' then
+        state.relations = (value == 'on')
+        persist()
+        print(TC('relations_set', value)) -- EN: "bloodlines: Relations tab links %s."
+    elseif value == nil then
+        print(TC('relations_state', on_off(setting('relations', DEFAULTS.relations)))) -- EN: "bloodlines: Relations tab links are %s."
+    else
+        qerror(TC('relations_usage')) -- EN: "Usage: bloodlines relations [on|off]"
     end
 elseif cmd == 'nicknames' then
     local value = args[2]

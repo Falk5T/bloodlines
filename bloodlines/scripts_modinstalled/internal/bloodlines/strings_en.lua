@@ -110,6 +110,7 @@ STRINGS = {
 
     -- How the father of a pregnancy was found
     method_gene = 'genes',
+    method_gene_multi = 'genes, several males match',
     method_nearby = 'nearby',
     method_unknown = 'unknown',
 
@@ -266,6 +267,8 @@ STRINGS = {
     knows_off = 'window off',
     set_mental = 'Mental attributes',
     set_mental_help = 'Willpower, focus etc. in the window and announcements. Always inherited.',
+    set_relations = 'Relations tab',
+    set_relations_help = "Parents and young on the game's Relations tab. Turn off if it shows wrong family links.",
     set_language = 'Language',   -- max 12
     set_stats = 'Tracked pregnancies: %d    Recorded young: %d',
     set_footer = 'Bloodlines %s, saved per fortress.  ',
@@ -303,6 +306,9 @@ STRINGS = {
     mental_set = 'bloodlines: mental attributes in the details window %s.',
     mental_state = 'bloodlines: mental attributes in the details window are %s.',
     mental_usage = 'Usage: bloodlines mental [on|off]',
+    relations_set = 'bloodlines: Relations tab links %s.',
+    relations_state = 'bloodlines: Relations tab links are %s.',
+    relations_usage = 'Usage: bloodlines relations [on|off]',
     nicknames_set = 'bloodlines: automatic nicknames %s.',
     nicknames_applied = 'bloodlines: %d earlier litter(s) reconstructed, %d young nicknamed.',
     nicknames_state = 'bloodlines: automatic nicknames are %s.',

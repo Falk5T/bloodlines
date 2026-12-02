@@ -49,9 +49,17 @@ the fortress after every change (section 3).
 
 When DF starts a pregnancy it copies the father's appearance genes into the
 mother (`unit.pregnancy_genes`). The mod compares them with every living male
-of the species; the one with identical genes is the father. If none matches
-(the father died or left in the same moment), the closest male within two
-tiles is used and the method is recorded as `nachbar` (nearby).
+of the species whose caste matches `unit.pregnancy_caste` (the father's caste;
+pregnancies made by DFHack tools may carry the mother's own caste, then any
+caste is accepted). The one with identical genes is the father. If several
+males have identical genes, the closest of them is taken and the method is
+recorded as `gene_multi`. If none matches (the father died or left in the same
+moment), the closest male within two tiles is used and the method is recorded
+as `nachbar` (nearby).
+
+The game overwrites `pregnancy_genes` when a pregnant mother is covered again.
+While a pregnancy runs, the mod checks that the genes still belong to the
+recorded father and searches again if not.
 
 Egg layers work differently: a fertile egg item stores `mothers_genes` and
 `fathers_genes`. The mod records each egg with its parents and position. When
@@ -119,10 +127,10 @@ German because the mod started out in German:
 | `traeger[unit_id]` | hidden colours proven by offspring: colour modifier index → pattern id |
 | `wuerfe[race]` | number of litters of this species so far |
 | `eggs[item_id]` | fertile eggs: parents, `race`, position, `n` (stack size), `gone`, `offen` (hatched but not yet matched), `wurf_b`/`wurf_n` |
-| `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen`, `show_mental` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames, mental attributes in the details window. `nil` = default |
+| `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen`, `show_mental`, `relations` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames, mental attributes in the details window, historical figures for the Relations tab. `nil` = default |
 | `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
 
-`method` is `gene`, `nachbar` (nearby) or `unbekannt` (unknown).
+`method` is `gene`, `gene_multi` (several males with these genes, since 1.2.2), `nachbar` (nearby) or `unbekannt` (unknown).
 
 Rules when changing the saved data:
 

@@ -64,6 +64,10 @@ cover everything, and the DFHack console is optional.
 - Animals bred in your fortress become historical figures. The game's own
   **Relations** tab then shows mother, father, grandparents and siblings, and
   the relations show up in Legends.
+- DFHack has no official function for this yet, so the mod creates these
+  records itself. It has been tested over many save/load cycles. If a future
+  DF update causes problems there, turn off *Relations tab* (**r**) in the
+  settings. Breeding, genes and the mod's own family data don't depend on it.
 - If an animal proves to carry a hidden coat colour (an offspring shows the
   recessive colour), its **Overview** tab says so.
 
@@ -174,6 +178,7 @@ bloodlines inbreeding off|mild|strong     extra inbreeding penalty
 bloodlines nicknames on|off|apply         apply = name earlier young now
 bloodlines details off|skill|always       breeding details window
 bloodlines mental on|off                  mental attributes in the details window
+bloodlines relations on|off               parents and young on the Relations tab
 bloodlines window                         breeding details of the selected animal
 bloodlines info                           parents and values in the console
 bloodlines list                           running pregnancies and their fathers

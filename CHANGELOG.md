@@ -3,6 +3,34 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.2.2 – 2026-12-02
+
+**Existing saves:** fully compatible. Older versions show the new father
+method as `gene_multi`.
+
+### Added
+- **Relations tab** setting (key **r**, or `bloodlines relations on|off`, on
+  by default): turns off registering bred animals as historical figures for
+  the game's Relations tab. DFHack has no official function for this, so the
+  mod builds these records itself; the setting is there in case a future DF
+  update causes problems with it.
+
+### Changed
+- **More reliable father detection** (suggestions by rome of oxtrot):
+  - Only males whose caste matches the one the game stored at mating are
+    considered.
+  - If several males have exactly the same genes, the closest of them is
+    taken as before, but the father is marked *genes, several males match*
+    instead of being shown as a sure match.
+  - If a pregnant mother is covered again, the game replaces the father's
+    genes. The mod now notices this and records the new father.
+
+### Fixed
+- Animal names in console output (`bloodlines info`, `bloodlines list`,
+  warnings) now go through `dfhack.df2console`, as DFHack requires. Names with
+  accents could show garbled characters where the console uses UTF-8 (on
+  Windows nothing changes).
+
 ## 1.2.1 – 2026-12-01
 
 **Existing saves:** not affected once they have been saved and reloaded.

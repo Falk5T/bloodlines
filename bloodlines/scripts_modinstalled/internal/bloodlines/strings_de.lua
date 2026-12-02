@@ -50,6 +50,7 @@ STRINGS = {
     role_caretaker = 'Tierpfleger',
 
     method_gene = 'Gene',
+    method_gene_multi = 'Gene, mehrere Männchen passen',
     method_nearby = 'Nähe',
     method_unknown = 'unbekannt',
 
@@ -186,6 +187,8 @@ STRINGS = {
     knows_off = 'Fenster aus',
     set_mental = 'Geistige Attribute',
     set_mental_help = 'Willpower, Focus usw. in Fenster und Meldungen. Werden immer vererbt.',
+    set_relations = 'Relations-Tab',
+    set_relations_help = 'Eltern und Jungtiere im Relations-Tab des Spiels. Ausschalten, falls dort falsche Verwandtschaften erscheinen.',
     set_language = 'Sprache',   -- max 12
     set_stats = 'Erfasste Trächtigkeiten: %d    Jungtiere: %d',
     set_footer = 'Bloodlines %s, pro Festung gespeichert.  ',
@@ -222,6 +225,9 @@ STRINGS = {
     mental_set = 'bloodlines: geistige Attribute im Detailfenster %s.',
     mental_state = 'bloodlines: geistige Attribute im Detailfenster sind %s.',
     mental_usage = 'Aufruf: bloodlines mental [on|off]',
+    relations_set = 'bloodlines: Verknüpfung im Relations-Tab %s.',
+    relations_state = 'bloodlines: Verknüpfung im Relations-Tab ist %s.',
+    relations_usage = 'Aufruf: bloodlines relations [on|off]',
     nicknames_set = 'bloodlines: automatische Spitznamen %s.',
     nicknames_applied = 'bloodlines: %d frühere Würfe rekonstruiert, %d Jungtiere benannt.',
     nicknames_state = 'bloodlines: automatische Spitznamen sind %s.',
