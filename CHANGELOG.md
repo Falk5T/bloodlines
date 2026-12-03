@@ -3,6 +3,17 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.2.4 – 2026-12-03
+
+**Existing saves:** fully compatible.
+
+### Changed
+- **Removing nicknames can be undone:** *Name earlier young now* (key **a**,
+  or `bloodlines nicknames apply`) now also gives young their nickname back
+  after *Remove the mod's nicknames*. Litter and number are kept, so each
+  animal gets exactly its old nickname. Nicknames you gave yourself are never
+  changed.
+
 ## 1.2.3 – 2026-12-03
 
 **Existing saves:** fully compatible. Nicknames given so far stay until you

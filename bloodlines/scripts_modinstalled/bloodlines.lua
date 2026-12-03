@@ -92,7 +92,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.2.3'
+local VERSION = '1.2.4'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -1072,8 +1072,9 @@ end
 
 -- For young recorded without a litter (born before nicknames existed or while
 -- they were off): rebuild litters (same mother, born close together), give
--- them the next free letters in birth order and set nicknames.
--- Returns the number of young named and of litters found.
+-- them the next free letters in birth order and set nicknames. Young that
+-- already have a litter but no nickname (e.g. after remove_nicknames) get
+-- their nickname back. Returns the number of young named and of litters found.
 local function backfill_nicknames()
     local candidates = {}
     for child_id, c in pairs(state.children) do
@@ -1102,6 +1103,15 @@ local function backfill_nicknames()
         c.wurf, c.nr = litter.letter, litter.n
         if not dfhack.units.isDead(u) and (u.name.nickname or '') == '' then
             dfhack.units.setNickname(u, nickname(c.gen, litter.letter, litter.n))
+            named = named + 1
+        end
+    end
+    for child_id, c in pairs(state.children) do
+        local u = df.unit.find(tonumber(child_id))
+        if u and c.wurf and c.nr and dfhack.units.isFortControlled(u) and not dfhack.units.isDead(u)
+            and (u.name.nickname or '') == '' then
+            c.gen = c.gen or generation_of(tonumber(child_id))
+            dfhack.units.setNickname(u, nickname(c.gen, c.wurf, c.nr))
             named = named + 1
         end
     end
