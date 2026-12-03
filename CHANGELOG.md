@@ -3,6 +3,25 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.2.3 – 2026-12-03
+
+**Existing saves:** fully compatible. Nicknames given so far stay until you
+remove them.
+
+### Changed
+- **Nicknames are off by default.** DFHack's autobutcher never butchers named
+  or nicknamed animals, so with nicknames on, bred young were safe from it.
+  Fortresses that never changed this setting no longer name new young after
+  the update; switch nicknames on with **n** if you want them. The setting's
+  help text now mentions autobutcher. Thanks to Order on the Workshop for the
+  report.
+
+### Added
+- **Remove the mod's nicknames** (key **x** in the settings window, or
+  `bloodlines nicknames remove`): takes the nicknames like "G3 B4" off the
+  recorded young, so autobutcher can take them again. Nicknames you gave
+  yourself stay.
+
 ## 1.2.2 – 2026-12-02
 
 **Existing saves:** fully compatible. Older versions show the new father

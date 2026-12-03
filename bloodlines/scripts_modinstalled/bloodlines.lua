@@ -29,9 +29,11 @@ Commands (all optional, the settings window covers everything):
   bloodlines inbreeding off|mild|strong
                         extra penalty on the fitness attributes by the pedigree
                         inbreeding coefficient (default: off)
-  bloodlines nicknames on|off|apply
+  bloodlines nicknames on|off|apply|remove
                         nicknames like "G3 B4" (generation 3, litter B, 4th young);
-                        apply = name young born earlier (default: on)
+                        apply = name young born earlier, remove = remove the
+                        nicknames the mod gave (default: off; DFHack's autobutcher
+                        never butchers named animals)
   bloodlines details off|skill|always
                         breeding details window; skill (default): exact values with a
                         Proficient animal trainer or caretaker, genes from Expert on
@@ -90,7 +92,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.2.2'
+local VERSION = '1.2.3'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -110,7 +112,7 @@ local DEFAULTS = {
     inbreeding = 'off',     -- pedigree penalty: 'off', 'mild' or 'strong'
     defects    = true,      -- recessive defect genes (Mendel only)
     prime      = true,      -- recessive prime genes (Mendel only)
-    nicknames  = true,      -- nicknames like "G3 B4"
+    nicknames  = false,     -- nicknames like "G3 B4" (named animals are safe from autobutcher)
     mental     = false,     -- mental attributes in the details window (and birth announcements)
     relations  = true,      -- register bred animals as historical figures (Relations tab)
 }
@@ -1104,6 +1106,24 @@ local function backfill_nicknames()
         end
     end
     return named, litters
+end
+
+-- Removes the nicknames the mod gave (pattern "G3 B4") from recorded young, so
+-- that DFHack's autobutcher, which skips named animals, can take them again.
+-- Nicknames the player gave stay. Returns the number of young changed.
+local function remove_nicknames()
+    local removed = 0
+    for child_id, c in pairs(state.children) do
+        local u = df.unit.find(tonumber(child_id))
+        local nick = u and u.name.nickname or ''
+        if nick ~= '' and not dfhack.units.isDead(u)
+            and ((c.gen and c.wurf and c.nr and nick == nickname(c.gen, c.wurf, c.nr))
+                 or nick:match('^G%d+ %u+%d+$')) then
+            dfhack.units.setNickname(u, '')
+            removed = removed + 1
+        end
+    end
+    return removed
 end
 
 -- Inbreeding coefficient after Wright, from the recorded pedigree. Unknown
@@ -2551,6 +2571,10 @@ function SettingsWindow:init()
     table.insert(views, widgets.HotkeyLabel{frame = {t = row - 1, l = 4}, key = 'CUSTOM_A',
         label = T('set_nicknames_apply'), -- EN: "Name earlier young now"
         on_activate = function() self:apply_nicknames() end})
+    local apply_width = 3 + #T('set_nicknames_apply') -- EN: "Name earlier young now"
+    table.insert(views, widgets.HotkeyLabel{frame = {t = row - 1, l = 4 + apply_width + 3}, key = 'CUSTOM_X',
+        label = T('set_nicknames_remove'), -- EN: "Remove the mod's nicknames"
+        on_activate = function() self:clear_nicknames() end})
     table.insert(views, widgets.Label{view_id = 'nickname_result', frame = {t = row, l = 4, r = 0, h = 1},
         auto_height = false, text = ''})
     row = row + 1
@@ -2601,6 +2625,16 @@ function SettingsWindow:update_info()
         and wrapped(T('set_details_keeper', keeper_text(), T(knows)), HELP_WIDTH, COLOR_LIGHTCYAN) or '') -- EN: "%s: %s."
 end
 
+function SettingsWindow:clear_nicknames()
+    local ok, removed = pcall(remove_nicknames)
+    local result = self.subviews.nickname_result
+    if ok then
+        result:setText({{text = T('set_nicknames_removed', removed), pen = COLOR_LIGHTCYAN}}) -- EN: "%d nickname(s) removed."
+    else
+        result:setText({{text = T('error_prefix', tostring(removed)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
+    end
+end
+
 function SettingsWindow:apply_nicknames()
     local ok, named, litters = pcall(backfill_nicknames)
     local result = self.subviews.nickname_result
@@ -2617,7 +2651,7 @@ SettingsScreen = defclass(SettingsScreen, gui.ZScreen)
 SettingsScreen.ATTRS{focus_path = 'bloodlines/settings', defocusable = false}   -- see DetailsScreen
 
 function SettingsScreen:init()
-    self:addviews{SettingsWindow{frame_title = T('settings_title'), frame = window_frame(80, 44, 40)}} -- EN: "Breeding settings"
+    self:addviews{SettingsWindow{frame_title = T('settings_title'), frame = window_frame(80, 46, 40)}} -- EN: "Breeding settings"
 end
 
 function SettingsScreen:onDismiss()
@@ -2821,10 +2855,12 @@ elseif cmd == 'nicknames' then
         local named, litters = backfill_nicknames()
         persist()
         print(TC('nicknames_applied', litters, named)) -- EN: "bloodlines: %d earlier litter(s) reconstructe..."
+    elseif value == 'remove' then
+        print(TC('nicknames_removed', remove_nicknames())) -- EN: "bloodlines: %d nickname(s) removed."
     elseif value == nil then
         print(TC('nicknames_state', on_off(nicknames_on()))) -- EN: "bloodlines: automatic nicknames are %s."
     else
-        qerror(TC('nicknames_usage')) -- EN: "Usage: bloodlines nicknames [on|off|apply]"
+        qerror(TC('nicknames_usage')) -- EN: "Usage: bloodlines nicknames [on|off|apply|rem..."
     end
 else
     local pregnancies, children = count_records()

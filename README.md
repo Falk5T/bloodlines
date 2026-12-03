@@ -71,12 +71,16 @@ cover everything, and the DFHack console is optional.
 - If an animal proves to carry a hidden coat colour (an offspring shows the
   recessive colour), its **Overview** tab says so.
 
-### Automatic nicknames
+### Automatic nicknames (optional, off by default)
 - Young animals of fortress-owned parents get a nickname such as **`G3 B4`**:
   generation 3, litter B of this species, 4th young. Eggs from one clutch
   count as one litter.
 - Nicknames you set yourself are never overwritten.
 - One click names young animals born before the feature was switched on.
+- **Note:** DFHack's autobutcher never butchers named or nicknamed animals.
+  If you use autobutcher, leave nicknames off. *Remove the mod's nicknames*
+  (**x** in the settings) takes the mod's nicknames off again; your own
+  nicknames stay.
 
 ### Breeding details: knowledge your fortress has to earn
 Press **Ctrl+Shift+Z** on an animal's sheet, or click the button next to its
@@ -175,7 +179,8 @@ bloodlines mode mendel|blend              inheritance mode
 bloodlines defects on|off                 defect genes
 bloodlines primegenes on|off              prime genes
 bloodlines inbreeding off|mild|strong     extra inbreeding penalty
-bloodlines nicknames on|off|apply         apply = name earlier young now
+bloodlines nicknames on|off|apply|remove  apply = name earlier young now,
+                                          remove = remove the mod's nicknames
 bloodlines details off|skill|always       breeding details window
 bloodlines mental on|off                  mental attributes in the details window
 bloodlines relations on|off               parents and young on the Relations tab
