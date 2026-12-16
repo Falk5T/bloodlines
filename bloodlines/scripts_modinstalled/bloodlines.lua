@@ -1565,7 +1565,10 @@ function metabolism_day(u, brood_left)
     local fat = c.stored_fat
     local _, step_factor = appetite(fat, met.target, met)
     local step = FAT_STEP_PER_DAY * step_factor
-    if brooding then
+    -- only grazers live off their fat on the nest: other animals never eat in
+    -- the game, so they cannot starve there, and draining them only made them
+    -- underfed (found 2026-12-16 on a brooding T-rex with fat 0)
+    if brooding and grazer then
         c.stored_fat = math.max(0, math.floor(fat - brood_drain(met)))
     elseif fat < met.target and fed then
         c.stored_fat = math.floor(math.min(met.target, fat + step))
@@ -4598,7 +4601,8 @@ do
         -- Expert: days to go and how long her fat lasts; Proficient: that she
         -- lives off her fat; without a skilled keeper only a thin grazer
         -- stands out. A grazer whose fat will not last gets the chain advice.
-        if met and brood_left and brood_left > 0 then
+        local caste_ = df.creature_raw.find(u.race).caste[u.caste]
+        if met and brood_left and brood_left > 0 and caste_.flags.GRAZER then
             local left_days = (brood_left + TICKS_PER_DAY - 1) // TICKS_PER_DAY
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
             -- these lines are long: wrapped to the window, indented by one
@@ -5797,7 +5801,8 @@ nest_box_lines = function(b)
     end
     -- the mother lives off her fat (as on the Traits page, same knowledge steps)
     local mother = df.unit.find(b.claimed_by)
-    if mother and left > 0 and metabolism_on() then
+    if mother and left > 0 and metabolism_on()
+        and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then   -- only grazers (see metabolism_day)
         local genes = trait_genes(mother, mother.id, 'meta')
         local met = genes and metabolism_of(genes)
         if met then

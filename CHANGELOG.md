@@ -117,8 +117,9 @@ affected.
   `bloodlines nicknames prune`), **X** all of them.
 - **Daughters' litters:** a male's fertility row shows the litters of his
   daughters (an observation, no skill needed; numbers from Proficient).
-- **Brooding** (with metabolism on): a mother sitting on her fertile clutch
-  lives off her fat, like a brooding emu. Over the 84 days she uses up about
+- **Brooding** (with metabolism on): a grazing mother sitting on her fertile
+  clutch lives off her fat, like a brooding emu (other animals never eat in
+  the game and keep their fat). Over the 84 days she uses up about
   three quarters of her natural fat level (faster with a fast metabolism),
   and a grazer's hunger stays low while she has fat. Elk birds no longer
   starve on the nest (the game's bug 4637). The Traits page shows how many
