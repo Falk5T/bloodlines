@@ -312,6 +312,19 @@ affected.
   will not breed: no interest in the opposite sex, or its species has reached
   the game's limit of 50 adults, or young make up more than 75 % of the herd.
 
+### Dwarf Fortress bugs fixed or worked around
+- **Covering a pregnant animal again restarted her pregnancy:** when a male
+  mates again with a female that is already pregnant, the game sets her
+  pregnancy back to the full six months and makes him the father. With the
+  male staying near her, the birth could be put off again and again. The mod
+  now undoes this right away: the pregnancy goes on where it was and the
+  first father stays the father.
+- **Brooding elk birds starved on the nest** (the game's bug 4637): with
+  metabolism on, a brooding mother lives off her fat, see "Brooding" above.
+- **Dwarves hauled fertile eggs out of the nest box** into food stockpiles,
+  so they never hatched: newly laid fertile eggs are forbidden, see "Protect
+  fertile eggs" above.
+
 ### Fixed
 - **Pair planner:** clicking an animal in the lists only selects it (it saved
   a pair before). Saving asks first: Enter or a click on "save" saves, n

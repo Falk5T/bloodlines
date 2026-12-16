@@ -2108,8 +2108,8 @@ function mate_eligible(u)
     return true
 end
 
--- starts a pregnancy of female f by male m
-function mod_conceive(f, m)
+-- makes male m the father of female f's pregnancy (genes, caste, spouse)
+function set_pregnancy_father(f, m)
     local genes = f.pregnancy_genes
     if not genes then
         genes = df.unit_genes:new()
@@ -2123,7 +2123,33 @@ function mod_conceive(f, m)
     end
     f.pregnancy_caste = m.caste
     f.pregnancy_spouse = m.hist_figure_id   -- the game keeps the father as historical figure
+end
+
+-- starts a pregnancy of female f by male m
+function mod_conceive(f, m)
+    set_pregnancy_father(f, m)
     f.pregnancy_timer = MOD_GESTATION
+end
+
+-- Game bug: a male that covers an already pregnant female restarts her
+-- pregnancy (the timer jumps back to about 200,000 ticks) and overwrites the
+-- father's genes; with the male staying near her the birth may never come
+-- (seen 2026-12-16: draltha 265 reset four times in 30 days). Undone at the
+-- next scan: the timer goes on where it was and the first father stays.
+-- Returns true if a reset was undone.
+function undo_remating(u, preg)
+    local t = u.pregnancy_timer
+    if preg.timer and t >= 150000 and t > preg.timer + 1000 then
+        local elapsed = math.max(0, now() - (preg.seen or now()))
+        u.pregnancy_timer = math.max(POLL_TICKS + 5, preg.timer - elapsed)
+        local father = preg.father and preg.father ~= -1 and df.unit.find(preg.father)
+        if father then set_pregnancy_father(u, father) end
+        preg.remated = (preg.remated or 0) + 1
+        preg.timer, preg.seen = u.pregnancy_timer, now()
+        return true
+    end
+    preg.timer, preg.seen = t, now()
+    return false
 end
 
 -- the matings above the game's cap; true if a pregnancy was started
@@ -3052,6 +3078,11 @@ local function scan()
                 if not ok_b then dfhack.printerr('bloodlines: litter size failed: ' .. tostring(err_b)) end
             end
             local preg = state.pregnancies[key(u.id)]
+            if preg then
+                local ok_r, undone = pcall(undo_remating, u, preg)
+                if ok_r and undone then changed = true end
+                if not ok_r then dfhack.printerr('bloodlines: remating fix failed: ' .. tostring(undone)) end
+            end
             if not preg then
                 on_new_pregnancy(u)
                 changed = true
