@@ -131,15 +131,16 @@ affected.
   warning already while she is fertilized and has not laid yet, when
   chaining her is still safe. A chained mother gets no warning. The nest
   box sheet shows the same below the brooding time.
-- **Adults per species** (setting in the General tab, key **a**): the game
-  stops breeding a species at 50 adults. Raise the cap to 100, 200, 500 or
+- **Animals per species** (setting in the General tab, key **a**): the game
+  stops breeding a species at 50 animals, and its young count too (the wiki
+  says adults only; our logs show otherwise). Raise the cap to 100, 200, 500 or
   1000 and Bloodlines makes the matings above 50 itself: a free, interested,
   fertile female and male standing side by side may mate, as in the game
   (the game's rule of no pregnancy while young are over 75 % of the herd
   stays). The father is found by his genes like for any other pregnancy.
   Off by default. At 90 % of the cap in force an announcement says so, once
-  per species and cap. The herd book shows adults / cap, and the `!`
-  "species limit reached" follows the setting.
+  per species and cap. The herd book counts young and adults against the
+  cap, and the `!` "species limit reached" follows the setting.
 - **Herd book help** (`?` at the top right): what every tab shows and its
   keys, what the colours in the Pairs tab mean, and the usual pitfalls
   (a pair is a plan, not a fence; the pasture button needs a selected
@@ -311,7 +312,8 @@ affected.
   after a warning).
 - **Breeding warning:** a blinking `!` next to the sex symbol when an animal
   will not breed: no interest in the opposite sex, or its species has reached
-  the game's limit of 50 adults, or young make up more than 75 % of the herd.
+  the game's limit of 50 animals (young included), or young make up more
+  than 75 % of the herd.
 
 ### Dwarf Fortress bugs fixed or worked around
 - **Covering a pregnant animal again restarted her pregnancy:** when a male

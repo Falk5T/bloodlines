@@ -2054,10 +2054,10 @@ function fat_scale_tokens(fat, target, cells)
 end
 
 -------------------------------------------------------------------------------
--- 7g. Population cap above the game's 50 adults
+-- 7g. Population cap above the game's 50 animals (young included)
 --
--- The game starts no pregnancy once a species has 50 adult fort animals. With
--- a higher cap (setting "Adults per species") the mod lets such a species
+-- The game starts no pregnancy once a species has 50 fort animals. With
+-- a higher cap (setting "Animals per species") the mod lets such a species
 -- breed on: when an eligible female and male stand next to each other (the
 -- game's rule too: adjacent tiles, the female not in a cage), a
 -- check every MATE_CHECK_TICKS starts a pregnancy with chance MATE_CHANCE,
@@ -2066,6 +2066,9 @@ end
 -- stays: no pregnancy while young make up more than 75 % of the herd.
 -- (Globals: the main chunk is at Lua's limit of local variables.)
 
+-- The game's 50 counts every fort animal of the species, young included
+-- (logger 2026-12-16: smilodons with 32 adults + 24 young and chickens with
+-- 19 + 39 never conceived despite long contact; the wiki says adults only).
 GAME_CAP = 50
 MATE_CHECK_TICKS = 100
 MATE_CHANCE = 0.05           -- per check while the two stand side by side: 12 checks a
@@ -2164,7 +2167,7 @@ function mod_matings()
     last_mate_check = t
     local started = false
     for _, h in pairs(count_herds()) do
-        if h.adults >= GAME_CAP and h.adults < cap and #h.females > 0 and #h.males > 0
+        if h.adults + h.young >= GAME_CAP and h.adults + h.young < cap and #h.females > 0 and #h.males > 0
                 and h.young <= YOUNG_LIMIT * (h.adults + h.young) then
             local at = {}
             for _, m in ipairs(h.males) do
@@ -2198,13 +2201,13 @@ function cap_warnings()
     local changed = false
     for race, h in pairs(count_herds()) do
         local k = key(race)
-        if h.adults >= CAP_WARN_SHARE * cap and (warned[k] or 0) < cap then
+        if h.adults + h.young >= CAP_WARN_SHARE * cap and (warned[k] or 0) < cap then
             warned[k] = cap
             changed = true
             local cr = df.creature_raw.find(race)
             local name = cr and cr.name[1] or '?'
             name = name:sub(1, 1):upper() .. name:sub(2)
-            dfhack.gui.showAnnouncement(T(cap <= GAME_CAP and 'cap_warn_game' or 'cap_warn_mod', name, h.adults, cap, cap),
+            dfhack.gui.showAnnouncement(T(cap <= GAME_CAP and 'cap_warn_game' or 'cap_warn_mod', name, h.adults + h.young, cap, cap),
                 COLOR_YELLOW)
         end
     end
@@ -4312,7 +4315,7 @@ do
         end
         if not dfhack.units.isAdult(u) then return nil end
         local adults, young = herd_counts(u.race)
-        if adults >= species_cap() then return 'warn_species_limit' end
+        if adults + young >= species_cap() then return 'warn_species_limit' end   -- young count too
         if young > YOUNG_SHARE * (adults + young) then return 'warn_too_many_young' end
     end
 
@@ -6855,12 +6858,12 @@ function HerdBookWindow:refresh_species()
     self.subviews.species_head:setText({{text = (' '):rep(ICON_W + 2) .. '  ' .. pad(T('hb_col_prog'), 4) -- EN: "Pr."
         .. pad(T('hb_col_species'), 20) -- EN: "Species"
         .. rpad(GLYPH.female, 5) .. rpad(GLYPH.male, 5) .. rpad(T('hb_col_young'), 8) -- EN: "Young"
-        .. rpad(T('hb_col_adults'), 10) .. '  ' .. T('hb_col_state'), pen = COLOR_YELLOW}}) -- EN: "Adults" | "Breeding"
+        .. rpad(T('hb_col_total'), 10) .. '  ' .. T('hb_col_state'), pen = COLOR_YELLOW}}) -- EN: "All/cap" | "Breeding"
     local choices = {}
     for _, row in ipairs(herd_species()) do
         local state_text, state_pen
         local cap = species_cap()
-        if row.adults >= cap then
+        if row.adults + row.young >= cap then   -- young count too (see GAME_CAP)
             state_text, state_pen = T('warn_species_limit'), COLOR_LIGHTRED -- EN: "species limit reached"
         elseif row.young > 0.75 * (row.adults + row.young) then
             state_text, state_pen = T('warn_too_many_young'), COLOR_LIGHTRED -- EN: "too many young"
@@ -6877,7 +6880,8 @@ function HerdBookWindow:refresh_species()
             {text = rpad(row.females, 5), pen = COLOR_LIGHTMAGENTA},
             {text = rpad(row.males, 5), pen = COLOR_LIGHTCYAN},
             {text = rpad(row.young, 8)},
-            {text = rpad(row.adults .. '/' .. cap, 10), pen = row.adults >= 0.9 * cap and COLOR_YELLOW or nil},
+            -- all animals of the species against the cap (the game counts young too)
+            {text = rpad((row.adults + row.young) .. '/' .. cap, 10), pen = row.adults + row.young >= 0.9 * cap and COLOR_YELLOW or nil},
             '  ', {text = state_text, pen = state_pen}}})
     end
     if #choices == 0 then
@@ -9980,7 +9984,7 @@ function SettingsWindow:init()
             {{label = T('set_pop_cap_off'), value = 50}, {label = '100', value = 100}, {label = '200', value = 200}, -- EN: "off (game: 50)"
              {label = '500', value = 500}, {label = '1000', value = 1000}},
             species_cap(), 'obergrenze'),
-        T('set_pop_cap_help')) -- EN: "The game stops breeding a species at 50 adult..."
+        T('set_pop_cap_help')) -- EN: "The game stops breeding a species at 50 anima..."
     -- statistics on the left (room for 4- and 5-digit numbers), language from
     -- a fixed column, so that longer language names have room to the right
     general.add(widgets.Label{view_id = 'stats', frame = {t = 0, l = 0, w = 48, h = 1}, text = ''},
