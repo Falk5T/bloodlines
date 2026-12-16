@@ -4869,11 +4869,19 @@ end
 -- space that never breaks, e.g. "(g~switches)" stays on one line.
 RICH_PENS = {g = COLOR_LIGHTGREEN, r = COLOR_LIGHTRED, y = COLOR_YELLOW, c = COLOR_LIGHTCYAN,
     m = COLOR_LIGHTMAGENTA, k = COLOR_LIGHTGREEN, d = COLOR_GREY, w = COLOR_WHITE,
-    o = COLOR_BROWN, x = COLOR_RED, b = COLOR_LIGHTBLUE, D = COLOR_DARKGREY}
+    o = COLOR_BROWN, x = COLOR_RED, b = COLOR_LIGHTBLUE, D = COLOR_DARKGREY, G = COLOR_GREEN}
 
--- the text split into pieces of one colour: {{text, pen}, ...}
-function rich_pieces(line)
-    local pieces, pen, pos = {}, COLOR_WHITE, 1
+-- A name put into markup: in the given tag's colour, without characters
+-- that mean something there
+function rich_name(name, tag)
+    return '{' .. tag .. '}' .. tostring(name):gsub('[{}|~]', '') .. '{/}'
+end
+
+-- the text split into pieces of one colour: {{text, pen}, ...}; {/} goes
+-- back to `base` (white if not given)
+function rich_pieces(line, base)
+    base = base or COLOR_WHITE
+    local pieces, pen, pos = {}, base, 1
     while pos <= #line do
         local a, b, tag = line:find('{([%a/])}', pos)
         if not a then
@@ -4881,14 +4889,14 @@ function rich_pieces(line)
             break
         end
         if a > pos then table.insert(pieces, {line:sub(pos, a - 1), pen}) end
-        pen = tag == '/' and COLOR_WHITE or RICH_PENS[tag] or COLOR_WHITE
+        pen = tag == '/' and base or RICH_PENS[tag] or base
         pos = b + 1
     end
     return pieces
 end
 
 -- Label tokens of the text, wrapped to width
-function rich_wrap(markup, width)
+function rich_wrap(markup, width, base)
     local out = {}
     local first = true
     for line in (markup .. '|'):gmatch('(.-)|') do
@@ -4897,7 +4905,7 @@ function rich_wrap(markup, width)
         local indent = line:sub(1, 2) == '- ' and 2 or 0
         -- words made of pieces (a word may change colour, e.g. "red," )
         local words, word = {}, nil
-        for _, piece in ipairs(rich_pieces(line)) do
+        for _, piece in ipairs(rich_pieces(line, base)) do
             local text, pen = piece[1], piece[2]
             local pos = 1
             while pos <= #text do
@@ -6181,6 +6189,20 @@ end
 -- a yellow arrow between picture and text marks the selected row (the mouse
 -- only highlights the row under it, x / w and the other keys act on the
 -- marked one). Also in text mode.
+-- A click on the picture or on the marker column only moves the marker
+-- (no opening); a click on the text works as in every list.
+function IconList:onInput(keys)
+    if keys._MOUSE_L then
+        local x = self:getMousePos()
+        local idx = self:getIdxUnderMouse()
+        if x and idx and x < self.icon_width then
+            self:setSelected(idx)
+            return true
+        end
+    end
+    return IconList.super.onInput(self, keys)
+end
+
 function IconList:onRenderBody(dc)
     self:draw_rows(dc)
     local sel = self:getSelected()
@@ -6615,7 +6637,7 @@ function HerdBookWindow:refresh_programme()
         local text = {{text = T('prog_status', to_sort, why.right or 0), -- EN: "%d to sort, %d already on pastures of their sex."
             pen = to_sort > 0 and COLOR_YELLOW or COLOR_GREY}}
         local stays = {}
-        for _, r in ipairs{'placed', 'box', 'caged', 'pet', 'hunt'} do
+        for _, r in ipairs{'placed', 'box', 'pair', 'caged', 'pet', 'hunt'} do
             if (why[r] or 0) > 0 then table.insert(stays, T('prog_stay_' .. r, why[r])) end
         end
         if #stays > 0 then
@@ -6780,6 +6802,16 @@ end
 function HerdBookWindow:show_species(race)
     self.color_filter = nil
     self.race = race
+    -- the species is also selected on the first tab, so the other tabs
+    -- (Programme, Colours ...) open at it too
+    if type(race) == 'number' then
+        local list = self.subviews.species
+        if #list:getChoices() <= 1 then pcall(self.refresh_species, self) end
+        for i, c in ipairs(list:getChoices()) do
+            if c.race == race then list:setSelected(i) break end
+        end
+        self.cat_race = race
+    end
     self:set_page(2)
 end
 
@@ -7007,6 +7039,9 @@ function HerdBookWindow:refresh_pairs()
         local together = here and pasture_of(f) and pasture_of(f) == pasture_of(m)
         if not here then status, pen = T('pair_gone'), COLOR_GREY -- EN: "one is gone"
         elseif together then status, pen = T('pair_together'), COLOR_LIGHTGREEN -- EN: "same pasture"
+        -- apart because one of them stands with the partner of another pair
+        elseif with_other_pair(m, f.id) then status, pen = T('pair_apart_he'), COLOR_YELLOW -- EN: "he is with another pair"
+        elseif with_other_pair(f, m.id) then status, pen = T('pair_apart_she'), COLOR_YELLOW -- EN: "she is with another pair"
         else status, pen = T('pair_apart'), COLOR_YELLOW end -- EN: "not on one pasture"
         if not together then others = 0 end
         local suffix = others > 0 and T('pair_others', others) or '' -- EN: ", +%d others"
@@ -7042,16 +7077,23 @@ function HerdBookWindow:refresh_pairs()
         end
         local note = pair.note or ''
         local coi = inbreeding_coefficient(pair.w, pair.m)
+        -- an animal in more than one pair: its name yellow, the count after
+        -- the inbreeding (it can only stand on one pasture at a time)
+        local f_pairs, m_pairs = pairs_of(pair.w), pairs_of(pair.m)
+        local shared = math.max(f_pairs, m_pairs)
         -- three lines beside the picture: names, place and inbreeding,
         -- pregnancy and note; the fourth line is the gap to the next pair
         table.insert(choices, {pair = pair, race = f and f.race or m and m.race, text = {
             {text = GLYPH.female .. ' ', pen = COLOR_LIGHTMAGENTA},
-            {text = pad(f and dfhack.units.getReadableName(f) or '?', (self.pair_name_w or 26) - 1) .. ' ', pen = COLOR_WHITE},
+            {text = pad(f and dfhack.units.getReadableName(f) or '?', (self.pair_name_w or 26) - 1) .. ' ',
+                pen = f_pairs > 1 and COLOR_YELLOW or COLOR_WHITE},
             {text = GLYPH.male .. ' ', pen = COLOR_LIGHTCYAN},
-            {text = pad(m and dfhack.units.getReadableName(m) or '?', (self.pair_name_w or 26) - 1) .. ' ', pen = COLOR_WHITE},
+            {text = pad(m and dfhack.units.getReadableName(m) or '?', (self.pair_name_w or 26) - 1) .. ' ',
+                pen = m_pairs > 1 and COLOR_YELLOW or COLOR_WHITE},
             NEWLINE, {text = '  ' .. status, pen = pen},
             {text = pad(suffix, math.max(0, (self.pair_name_w or 26) - #status)), pen = others_pen},
             {text = '  ' .. T('pair_coi', decimal(coi * 100, 1)), pen = coi > 0 and COLOR_YELLOW or COLOR_GREY}, -- EN: "Inbreeding of the young: %s%%"
+            {text = shared > 1 and '  ' .. T('pair_in_pairs', shared) or '', pen = COLOR_YELLOW}, -- EN: "%d pairs"
             NEWLINE, {text = '  ' .. preg, pen = preg_pen},
             {text = (preg ~= '' and nest ~= '' and '  ' or '') .. nest, pen = nest_pen},
             {text = ((preg ~= '' or nest ~= '') and note ~= '' and '  ' or '') .. note, pen = COLOR_LIGHTCYAN},
@@ -7984,6 +8026,28 @@ function selected_pasture()
     if zone and zone.type == df.civzone_type.Pen then return zone end
 end
 
+-- Saved pairs an animal is in (state.paare), and its partners in them
+function pairs_of(id)
+    local n, partners = 0, {}
+    for _, p in ipairs(state.paare or {}) do
+        if p.w == id then n = n + 1 table.insert(partners, p.m)
+        elseif p.m == id then n = n + 1 table.insert(partners, p.w) end
+    end
+    return n, partners
+end
+
+-- A partner from another saved pair that this animal stands with on one
+-- pasture right now (except `not_id`): returns the partner and the pasture
+function with_other_pair(u, not_id)
+    local zone = u and pasture_of(u)
+    if not zone then return nil end
+    local _, partners = pairs_of(u.id)
+    for _, pid in ipairs(partners) do
+        local p = pid ~= not_id and df.unit.find(pid)
+        if p and not dfhack.units.isDead(p) and pasture_of(p) == zone then return p, zone end
+    end
+end
+
 -- Id of the pasture an animal is assigned to, or nil
 function pasture_of(u)
     for _, ref in ipairs(u.general_refs) do
@@ -8043,18 +8107,43 @@ do
             end
         end
         local grazer = is_grazer(pair[1])
-        local w_name, m_name = dfhack.units.getReadableName(pair[1]), dfhack.units.getReadableName(pair[2])
+        -- names for the dialog: animals in the colour of their sex, pastures
+        -- dark green (markup, see rich_wrap)
+        -- (the nickname alone if it has one: the species is clear here)
+        local function uname(u)
+            local nick = u.name.nickname
+            local name = nick ~= '' and '`' .. nick .. "'" or dfhack.units.getReadableName(u)
+            return rich_name(name, dfhack.units.isFemale(u) and 'm' or dfhack.units.isMale(u) and 'c' or 'w')
+        end
+        local function zname(zone) return rich_name(pasture_name(zone), 'G') end
+        local w_name, m_name = uname(pair[1]), uname(pair[2])
 
         -- the text for one pasture (cand.selected: the one chosen in the zone
         -- view); returns lines {text =, warn =}, whether to ask anyway, and
         -- the number of other animals there
         -- adults of the pair's species have to leave the pasture; young and
         -- other species may stay (they cannot father her young)
+        -- females the male is paired with in other saved pairs may stay:
+        -- several females can share one stud (another male never stays)
+        local _, m_partners = pairs_of(m_id)
+        local his_females = {}
+        for _, id in ipairs(m_partners) do his_females[id] = true end
         local function must_leave(id)
-            if id == w_id or id == m_id then return false end
+            if id == w_id or id == m_id or his_females[id] then return false end
             local u = df.unit.find(id)
             if not u or dfhack.units.isDead(u) then return false end
             return u.race == pair[1].race and dfhack.units.isAdult(u)
+        end
+        -- where one of the two stands with its partner from another pair now
+        local elsewhere = {}
+        for i, u in ipairs(pair) do
+            local other, at = with_other_pair(u, pair[3 - i].id)
+            if other then table.insert(elsewhere, {u = u, other = other, zone = at}) end
+        end
+        -- the male's box with another of his females: offered first
+        local shared_zone
+        for _, e in ipairs(elsewhere) do
+            if e.u.id == m_id then shared_zone = df.building.find(e.zone) end
         end
 
         local function lines_for(zone, cand)
@@ -8062,25 +8151,42 @@ do
             for _, id in ipairs(zone.assigned_units) do
                 local u = df.unit.find(id)
                 if must_leave(id) then
-                    table.insert(others, dfhack.units.getReadableName(u))
-                elseif id ~= w_id and id ~= m_id and u and not dfhack.units.isDead(u) then
+                    table.insert(others, uname(u))
+                elseif id ~= w_id and id ~= m_id and not his_females[id] and u and not dfhack.units.isDead(u) then
+                    -- (his other females are named in their own line)
                     if u.race == pair[1].race then young = young + 1 else other_species = other_species + 1 end
                 end
             end
             local st = pasture_stats(zone)
             local no_grass = grazer and st.grass == 0
             local lines = {}
-            if not cand.selected then
+            if cand.shared then
+                local e = elsewhere[1]
+                for _, x in ipairs(elsewhere) do if x.u.id == m_id then e = x end end
+                table.insert(lines, {text = T('pasture_suggest_shared', w_name, zname(zone), m_name, -- EN: "No pasture is selected. Put %1$s on "%2$s" to..."
+                    uname(e.other))})
+            elseif not cand.selected then
                 if cand.empty and (cand.occ or 0) == 0 then
-                    table.insert(lines, {text = T('pasture_suggest_empty', w_name, m_name, pasture_name(zone))}) -- EN: "No pasture is selected and no breeding box is..."
+                    table.insert(lines, {text = T('pasture_suggest_empty', w_name, m_name, zname(zone))}) -- EN: "No pasture is selected and no breeding box is..."
                 elseif cand.empty then
-                    table.insert(lines, {text = T('pasture_suggest_used', w_name, m_name, pasture_name(zone))}) -- EN: "No pasture is selected and no breeding box is..."
+                    table.insert(lines, {text = T('pasture_suggest_used', w_name, m_name, zname(zone))}) -- EN: "No pasture is selected and no breeding box is..."
                 else
-                    table.insert(lines, {text = T('pasture_suggest', w_name, m_name, pasture_name(zone))}) -- EN: "No pasture is selected. Put %s and %s on the..."
+                    table.insert(lines, {text = T('pasture_suggest', w_name, m_name, zname(zone))}) -- EN: "No pasture is selected. Put %s and %s on the..."
                 end
                 if cand.other then table.insert(lines, {text = T('pasture_other_species', cand.other), warn = true}) end -- EN: "No breeding box of this species is free; this..."
             elseif #others == 0 then
                 table.insert(lines, {text = T('pasture_confirm', w_name, m_name)}) -- EN: "Put %s and %s on the selected pasture?"
+            end
+            -- one of the two leaves the partner of another pair
+            for _, e in ipairs(elsewhere) do
+                if e.zone ~= zone.id then
+                    local at = df.building.find(e.zone)
+                    table.insert(lines, {text = T('pasture_leaves_pair', uname(e.u), -- EN: "%s leaves %s on "%s"."
+                        uname(e.other), at and zname(at) or '?'), warn = true})
+                elseif cand.selected and e.u.id == m_id then
+                    table.insert(lines, {text = T('pasture_shares', uname(e.u), -- EN: "%s is already here with %s. She stays as his..."
+                        uname(e.other))})
+                end
             end
             if no_grass then table.insert(lines, {text = T('pasture_no_grass_warn'), warn = true}) end -- EN: "This pasture has no grass, and these animals..."
             if st.area > 9 then table.insert(lines, {text = T('pasture_large'), warn = true}) end -- EN: "The pasture is quite large for breeding."
@@ -8131,14 +8237,27 @@ do
             if on_done then on_done() end
         end
 
+        -- the candidates; the male's shared box first
+        local function find_cands()
+            local list = pasture_candidates({w_id, m_id}, grazer, pair[1].race, pair[1].pos)
+            if shared_zone then
+                for i = #list, 1, -1 do
+                    if list[i].zone.id == shared_zone.id then table.remove(list, i) end
+                end
+                table.insert(list, 1, {zone = shared_zone, shared = true})
+            end
+            return list
+        end
+
         local zone = selected_pasture()
         local cands
         if zone then
             local _, ask = lines_for(zone, {selected = true})
+            if #elsewhere > 0 then ask = true end
             if not ask and not always_ask then apply(zone) return end
             cands = {{zone = zone, selected = true}}
         else
-            cands = pasture_candidates({w_id, m_id}, grazer, pair[1].race, pair[1].pos)
+            cands = find_cands()
             if #cands == 0 then
                 require('gui.dialogs').showMessage(T('pasture_title'), -- EN: "Pasture"
                     table.concat(wrap_lines(T('pasture_none_free'), 70), '\n'), COLOR_YELLOW) -- EN: "No pasture is selected in the zone view, no b..."
@@ -8148,7 +8267,7 @@ do
         hooks = hooks or {}
         PastureChoiceScreen{cands = cands, lines_for = lines_for, apply = apply,
             on_camera = hooks.on_camera, on_close = hooks.on_close,
-            find = function() return pasture_candidates({w_id, m_id}, grazer, pair[1].race, pair[1].pos) end}:show()
+            find = find_cands}:show()
     end
 end
 
@@ -8181,11 +8300,15 @@ function PastureChoiceWindow:show_cand()
     local lines = self.lines_for(cand.zone, cand)
     local text, rows = {}, 0
     for _, line in ipairs(lines) do
-        for _, part in ipairs(wrap_lines(line.text, 70)) do
-            table.insert(text, {text = part, pen = line.warn == 'red' and COLOR_LIGHTRED or line.warn and COLOR_YELLOW or COLOR_WHITE})
-            table.insert(text, NEWLINE)
-            rows = rows + 1
+        -- names in their colours (markup from lines_for), the rest in the
+        -- line's colour
+        local base = line.warn == 'red' and COLOR_LIGHTRED or line.warn and COLOR_YELLOW or COLOR_WHITE
+        rows = rows + 1
+        for _, tok in ipairs(rich_wrap(line.text, 70, base)) do
+            table.insert(text, tok)
+            if tok == NEWLINE then rows = rows + 1 end
         end
+        table.insert(text, NEWLINE)
     end
     if not cand.selected or #self.cands > 1 then
         table.insert(text, NEWLINE)
@@ -8614,8 +8737,13 @@ function sort_reason(u, take_placed, from_breeding)
     if now then
         local k = key(u.id)
         local mine = (state.mod_pasture or {})[k]
+        if from_breeding == true and pasture_role(now) == 'b' then return sex end   -- O: out of the breeding boxes
+        -- standing with a partner of a saved pair (e.g. young females put
+        -- with their future stud): kept together, also by the automatic
+        if with_other_pair(u) then return nil, 'pair' end
         if pasture_role(now) == 'b' then
-            if from_breeding then return sex end   -- O: out of the breeding boxes
+            -- automatic: young born there (recorded as the mod's) leave
+            if from_breeding == 'auto' and mine == now then return sex end
             return nil, 'box'
         end
         if pasture_role(now) == sex then return nil, 'right' end
@@ -8723,10 +8851,19 @@ function auto_sort_daily()
             local caste = df.creature_raw.find(u.race).caste[u.caste]
             local grown = caste.misc.child_age or 0
             local age = dfhack.units.getAge(u, true) or 0
-            if age >= grown - AUTO_SORT_BEFORE and age <= grown + AUTO_SORT_AFTER then table.insert(list, u) end
+            if age >= grown - AUTO_SORT_BEFORE and age <= grown + AUTO_SORT_AFTER then
+                -- the game puts young on their mother's pasture at birth: that
+                -- counts as placed by the mod, not by the player
+                local here, mother = pasture_of(u), df.unit.find(state.children[key(u.id)].mother or -1)
+                state.mod_pasture = state.mod_pasture or {}
+                if here and not state.mod_pasture[key(u.id)] and mother and pasture_of(mother) == here then
+                    state.mod_pasture[key(u.id)] = here
+                end
+                table.insert(list, u)
+            end
         end
     end
-    if #list > 0 then return (sort_onto_pastures(list)) > 0 end
+    if #list > 0 then return (sort_onto_pastures(list, nil, 'auto')) > 0 end
 end
 
 -- Closest relation between two recorded animals, as a text key, or nil

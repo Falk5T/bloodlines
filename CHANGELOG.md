@@ -6,6 +6,13 @@ affected.
 ## Unreleased
 
 ### Changed
+- **One animal in several pairs:** the pairs tab shows its name in yellow
+  with "2 pairs", and says "he is with another pair" when that is why a pair
+  is apart. Putting such a pair on a pasture warns that the animal leaves
+  its other partner, and a male in two pairs gets his breeding box offered
+  first, so both females can share him (his other female stays there).
+  Animals that stand with their partner of a saved pair are never sorted
+  away, also not by the automatic sorting of young.
 - **Historical figures are now made by the game itself:** bred animals and
   their parents get their historical figure (for the Relations tab) through
   Dwarf Fortress's own function instead of the mod's hand-built copy, which
