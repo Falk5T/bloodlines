@@ -71,15 +71,17 @@ cover everything, and the DFHack console is optional.
 - If an animal proves to carry a hidden coat colour (an offspring shows the
   recessive colour), its **Overview** tab says so.
 
-### Automatic nicknames (optional, off by default)
+### Automatic nicknames (breeding programme by default)
 - Young animals of fortress-owned parents get a nickname such as **`G3 B4`**:
   generation 3, litter B of this species, 4th young. Eggs from one clutch
   count as one litter.
+- By default only species you ticked for your breeding programme in the herd
+  book get nicknames; the setting also offers all animals or none.
 - Nicknames you set yourself are never overwritten.
 - One click (**a**) names young animals born before the feature was switched
   on, and gives removed nicknames back.
 - **Note:** DFHack's autobutcher never butchers named or nicknamed animals.
-  If you use autobutcher, leave nicknames off. *Remove the mod's nicknames*
+  If you use autobutcher, set nicknames to none. *Remove the mod's nicknames*
   (**x** in the settings) takes the mod's nicknames off again; your own
   nicknames stay. **a** brings them back.
 
@@ -180,16 +182,21 @@ bloodlines mode mendel|blend              inheritance mode
 bloodlines defects on|off                 defect genes
 bloodlines primegenes on|off              prime genes
 bloodlines inbreeding off|mild|strong     extra inbreeding penalty
-bloodlines nicknames on|off|apply|remove  apply = name earlier young now or give
-                                          removed nicknames back,
-                                          remove = remove the mod's nicknames
+bloodlines nicknames all|programme|off|apply|prune|remove
+                                          programme = only species in the breeding
+                                          programme (default); apply = name earlier
+                                          young now or give removed nicknames back,
+                                          prune = remove them outside the programme,
+                                          remove = remove all of the mod's nicknames
 bloodlines details off|skill|always       breeding details window
 bloodlines mental on|off                  mental attributes in the details window
 bloodlines relations on|off               parents and young on the Relations tab
+bloodlines eggs on|off                    forbid newly laid fertile eggs (default on)
 bloodlines window                         breeding details of the selected animal
 bloodlines info                           parents and values in the console
 bloodlines list                           running pregnancies and their fathers
 bloodlines language [code]                language of the mod's texts
+bloodlines uninstall                      take the mod's effects back before removing it
 enable bloodlines / disable bloodlines    switch it on or off for this fortress
 ```
 
@@ -235,8 +242,17 @@ Bug reports, ideas and pull requests are welcome in the
 
 ## Uninstalling
 
-Unsubscribe or delete the mod folder. Animals keep their current attributes,
-and the historical figures created for them stay in the world.
+1. In each fortress that used Bloodlines, type `bloodlines uninstall` in the
+   DFHack console. It takes the fat modifiers off the animals' attributes,
+   gives hairless animals their hair back and switches the mod off for this
+   fortress. (Optional: `bloodlines nicknames remove` takes the mod's
+   nicknames off.)
+2. Save the game.
+3. Unsubscribe or delete the mod folder.
+
+Without step 1 the fat modifiers stay in the attributes for good, and
+hairless animals stay hairless. Animals keep their size and bred attributes
+either way, and the historical figures created for them stay in the world.
 
 ## License
 

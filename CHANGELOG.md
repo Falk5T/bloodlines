@@ -3,6 +3,323 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Changed
+- **Historical figures are now made by the game itself:** bred animals and
+  their parents get their historical figure (for the Relations tab) through
+  Dwarf Fortress's own function instead of the mod's hand-built copy, which
+  is safer. Figures created by earlier versions stay as they are and keep
+  working. Thanks to rome of oxtrot for pointing out the function.
+- **Egg protection needs a keeper who can tell fertile eggs apart:** with
+  skill-based details (the default) fertile eggs are only forbidden once the
+  fort has a Proficient animal caretaker or trainer. With details always on
+  or off it works as before.
+- **Herd book** is a bit wider (100 columns) for the new Programme tab.
+- **Settings in five tabs:** General, Genes, Size, Traits, Display. The
+  details window and colour catalogue settings (who sees the genes) moved to
+  Genes, the size settings got their own tab, so every tab fits the window
+  again and it opens below the unit sheet's tabs as before. The herd book
+  opens the settings with **Ctrl+S**.
+- **Saving is much faster:** the mod now keeps the saved text of the genes,
+  heritable values and young between saves and rebuilds it only when one of
+  them changes (births, new animals). In a fortress with about 500 animals a
+  save took 160 ms and now takes about 10 ms; it happens once a game day
+  now (metabolism, wool), so the short stutter is gone. The saved data is a
+  quarter smaller (no indentation) and in exactly the same format: older
+  versions read it. When the game is paused, everything is written once in
+  full as a safety net. Existing saves: nothing to do.
+- Saved data of dead animals is cleaned up daily (fat modifiers, wool
+  growth). A fortress saved by a newer version of the mod prints a warning
+  and keeps the data it does not know.
+- **Clearer birth announcements for weak young:** physical defects (and
+  inbreeding) still make a young *sickly*, mental defects now make it *dull*
+  (DE *geistig schwach*). The announcement names the weak attributes, e.g.
+  "A dull Smilodon cub was born (poor spatial sense)." Mental defects are only
+  announced while mental attributes are shown.
+
+### Added
+- **Breeding programme:** tick species in the herd book (Species tab, **z**
+  or a click on `[ ]`). A new herd book tab, **Programme**, lists every
+  pasture with its tiles, grass tiles and animals. Mark pastures as **male**,
+  **female** or **breeding** pastures (keys m, f, b; several species can
+  share them, and there can be any number of each); Enter shows a pasture on
+  the map. **o** puts the chosen species onto the pastures of its sex, each
+  animal where it takes the smallest share (grazers by grass, others by
+  room, counting every animal's size). The mod only moves animals without a
+  pasture and ones it placed itself; for animals you placed it asks first.
+  Breeding pastures, cages, chains and pets are never touched. **O** moves
+  all of the species' animals out of the breeding boxes onto the pastures
+  of their sex (pairs and young too; brooding mothers stay). **a** sorts
+  the species' young a week before they grow up (off by default). Grazers
+  on a pasture without grass show a red warning. A column shows which
+  species a pasture is for (marked, else the species most of its animals
+  belong to). The selected row has a blue background (arrow keys or click);
+  **c** shows the pasture on the map, **r** names it by role and species ("Male Dog Pasture 1", "Dog Breeding Box 2"), **R** or
+  a double click renames it. **Ctrl+M** shrinks the herd book to a small
+  window with only the pastures that have a role and one row for the pasture
+  picked with the zone tool, so pastures can be marked one after another
+  while looking around the fort.
+- **Breeding programme, more help:** ticking a species asks whether its young
+  should be separated automatically before they grow up (yes / no / don't
+  ask again); yes opens the Programme tab and, without male and female
+  pastures for the species, says how to mark them. Options **p** (leave
+  animals you placed, on by default) and **h** (hunting and war animals too,
+  off). The status line says which animals stay and why (placed by you, in
+  breeding boxes, caged, pets, hunting/war). Male and female pastures of one
+  species that touch get a red **(!)** and a warning (animals mate across the
+  border).
+- **Animals tab:** column heads are clickable to sort (again: reverse), a sex
+  column, an Attributes head (physical attributes, with mental ones shown also
+  Willpower, Kinesthetic and Spatial sense, each against the species median)
+  and a Traits head (size times known fertility); both sort best first, show
+  no number and open the details window on their page. They use only what
+  the keepers know: with levels only they sort by the levels. A new sort order
+  starts at the top of the list. The details window opened from there steps through this
+  list ("2/84 Dogs") instead of the litter.
+- **Details window:** Shift+B marks the animal for butchering, Shift+G a male
+  for gelding (in place of the rules line, which is gone).
+- **Shortcuts:** the unit sheet gets "Herd book (this species)" under the
+  details button; the game's pasture sheet gets a link to the herd book's
+  breeding programme at that pasture.
+- **Hints:** the details window says in yellow when a Proficient or Expert
+  keeper would see more; a nest box with eggs the fort cannot tell apart
+  suggests forbidding them to keep them from the kitchen.
+- **Free breeding box:** putting a pair on a pasture (pairs tab and pair
+  planner, **w**) with no pasture selected offers the nearest breeding
+  box without adults of the species (same level first; its own species
+  first, then unmarked, then one marked for another species, which it names;
+  empty ones first, other species may share it), else the smallest empty
+  pasture (not a male or female pasture), then pastures with only other
+  species, then ones that also hold young of the species (warns when
+  automatic sorting is off for it); the dialog counts the pastures
+  that could take them, **n** steps to the next, **c** moves the camera
+  there (from the pairs tab the herd book shrinks to the pair meanwhile);
+  warnings (no grass for grazers, a pasture larger than 9 tiles) are
+  yellow. Only adults of the pair's species leave the pasture (red warning);
+  young and other species stay (other species in yellow). For egg layers it
+  counts the nest boxes on the pasture against the laying females there:
+  "Nest box available", not enough (yellow, how many to build) or none
+  (red). The pairs tab says "no nest box" / "too few nest boxes" for an egg
+  laying pair on one pasture. Breeding pastures remember the species they were
+  marked or first used for.
+- **Nicknames for the breeding programme:** the nickname setting is now
+  *all animals*, *breeding programme* (default) or *none*. A fortress that
+  had nicknames on keeps them for all animals. In the settings **x** removes
+  the mod's nicknames of species outside the programme (console:
+  `bloodlines nicknames prune`), **X** all of them.
+- **Daughters' litters:** a male's fertility row shows the litters of his
+  daughters (an observation, no skill needed; numbers from Proficient).
+- **Brooding** (with metabolism on): a mother sitting on her fertile clutch
+  lives off her fat, like a brooding emu. Over the 84 days she uses up about
+  three quarters of her natural fat level (faster with a fast metabolism),
+  and a grazer's hunger stays low while she has fat. Elk birds no longer
+  starve on the nest (the game's bug 4637). The Traits page shows how many
+  days are left and how long her fat lasts. When it runs out first it warns
+  in yellow (she will go hungry) or red (she would starve before the eggs
+  hatch: once her fat is gone, hunger grows as usual and the game lets her
+  die at 100,000); chain her next to the nest box so a caretaker feeds her,
+  though she may leave her clutch when moved. An Expert keeper sees the same
+  warning already while she is fertilized and has not laid yet, when
+  chaining her is still safe. A chained mother gets no warning. The nest
+  box sheet shows the same below the brooding time.
+- **Adults per species** (setting in the General tab, key **a**): the game
+  stops breeding a species at 50 adults. Raise the cap to 100, 200, 500 or
+  1000 and Bloodlines makes the matings above 50 itself: a free, interested,
+  fertile female and male standing side by side may mate, as in the game
+  (the game's rule of no pregnancy while young are over 75 % of the herd
+  stays). The father is found by his genes like for any other pregnancy.
+  Off by default. At 90 % of the cap in force an announcement says so, once
+  per species and cap. The herd book shows adults / cap, and the `!`
+  "species limit reached" follows the setting.
+- **Herd book help** (`?` at the top right): what every tab shows and its
+  keys, what the colours in the Pairs tab mean, and the usual pitfalls
+  (a pair is a plan, not a fence; the pasture button needs a selected
+  pasture; nest boxes and protected eggs). Coloured like the herd book.
+  The help of the details window is laid out the same way now: one point
+  per line, keys in green, and every gene mark shown in its own colour
+  next to its explanation.
+- **Pairs tab:** the third line says who the father is: green
+  "fertilized"/"pregnant" when it is the male of the pair, red "... by
+  another male" when it is not, cyan when the father is not known. Where the
+  two are (same pasture, others on it) is always shown now, also during a
+  pregnancy, and the lines sit beside the picture.
+- **`bloodlines uninstall`**: run it before removing the mod. It takes the
+  fat modifiers off the animals' attributes, gives hairless animals their hair
+  back and switches metabolism, wool and the mod off for this fortress. The
+  README's "Uninstalling" section explains the steps.
+- **Size genetics** (Traits tab of the settings, key **g**, on by default, Mendel
+  inheritance only): height, length and broadness are inherited through 5 gene
+  pairs, like the attributes. Siblings still differ a little (±2 % per
+  dimension, not inherited). Animals from before the update get genes that fit
+  their current size; no animal changes size through the update.
+- **Gigantism and stunting** (key **h**, on by default): very rare giant and
+  stunting genes inside the size genes, as rare as prime genes. An expressed
+  pair takes the size beyond the natural range; several pairs add up (+4, +7,
+  +10, +13, +16 % per dimension), to at most 3 times the volume or down to a
+  third. Giant species (giant grizzly bear and the like) get half steps and at
+  most 1.5 times their volume, and can be left out (key **v**). With an Expert
+  keeper the traits page shows the size genes and the heritable size.
+- **Metabolism and fat** (Traits tab, key **f**, on by default, Mendel
+  inheritance only): 5 gene pairs of fast and slow genes give a metabolism of
+  80-120 % (prime pair: faster and eats a fifth less, stays agile when fat;
+  defect pair: slower and fatter, eats a fifth more). Each day the animal's
+  fat moves slowly towards its natural fat level (gaining only on days it
+  ate).
+  Lean animals are a little quicker (Agility up to +6 %, Endurance +4 %), fat
+  ones clearly slower (-30 %, -20 %). Far below its natural fat level an animal
+  is underfed: Recuperation and Disease resistance up to -25 %, Toughness
+  -10 %. Grazers eat by metabolism and body size, so
+  giant animals eat more (never past the game's 8 grass units a day); below
+  its natural fat level an animal eats up to 1.7 times as much and gains faster
+  until it is back (prime genes damp that: an efficient metabolism craves
+  less), far above it, it eats down to half and loses faster (defect genes
+  damp that: it keeps eating too much and loses slowly). Young
+  start with about their mother's fat. Existing animals get genes close to
+  normal. Switching the setting off takes the modifiers back. On the Traits page the
+  Fat row shows a scale from 0 to 100 % fat: two white blocks mark the
+  natural fat level, a light blue block the fat now once it is 5 points or
+  more away.
+- **Wool genes** (Traits tab, key **s**, on by default, Mendel inheritance
+  only): sheep, llamas, alpacas and other shearable animals inherit how fast
+  their wool grows (average genes: vanilla, every 300 days; all strong 240,
+  all weak 375 days) and how much a shearing gives. A prime pair grows wool
+  1.2 times as fast and adds wool to every shearing (+2, +3, +4, +5, +6 per
+  pair; normal 7), so five pairs mean shearing about every 100 days and 27
+  wool. A defect pair halves the growth; two defect pairs make the animal
+  hairless (its wool is gone and never grows back while the genes say so).
+  No animal becomes hairless through the update.
+- **Fertility genes** (Traits tab, key **y**, on by default, Mendel inheritance
+  only): litter and clutch size are inherited. Only the mother's genes decide
+  how many young she has; fathers pass the genes on. Average genes give the
+  vanilla range (a dog 1 to 3), strong genes push to its top, weak ones to its
+  bottom. Prime pairs add young in growing steps (a dog with five prime pairs
+  has 16 pups; egg layers at most 2.5 times their usual maximum). Livestock
+  that almost always has single young gets twins more often with strong genes,
+  and the first prime pair lifts the limit. One defect pair: smaller litters.
+  **Two defect pairs: infertile**, male or female; such a mating ends at once
+  and shows as "mated, not pregnant". Infertility is shown with the `!` once
+  the keeper can know it (Proficient after a failed mating, Expert from the
+  genes). No animal becomes infertile through the update. The Traits page
+  shows fertility for young too; for males it shows what their daughters
+  would have (egg layers: the clutch size).
+- **Fresh blood, wildness and depth** (always on, no setting): young of a bought
+  parent get prime and giant genes 1.5 times as often, young of a wild-caught
+  parent 3 times as often, if the parents are not related. The bonus fades
+  over that parent's first five litters (wild-caught: x3, x3, x3, x2, x1.5;
+  bought: x1.5, x1.5, x1.5, x1.25, x1.125), then the blood counts as part of
+  the herd. In a savage biome
+  giant genes appear twice as often. The deeper a mother conceives, the more
+  mutations of every kind her young get (flips, defect and prime genes): first
+  cavern layer x1.25, second x1.5, third and magma sea x2, underworld x6. The
+  mod learns an animal's origin by watching it: seen wild or as caravan goods,
+  later tame and the fortress's. The traits page shows the origin (bought,
+  wild-caught, founder).
+- **Brooding time on the nest box sheet:** how many days the clutch has been
+  brooded and how many eggs it has. With a Proficient keeper also roughly how
+  long until hatching and whether the eggs are infertile; with an Expert keeper
+  (or the details window set to *always*) the exact days left. An abandoned
+  clutch is shown as such. Eggs hatch after 84 brooded days.
+- **Protect fertile eggs** (key **o** in the settings, or
+  `bloodlines eggs on|off`, on by default): newly laid fertile eggs are
+  forbidden, so dwarves leave them in the nest box instead of hauling them to a
+  food stockpile. Infertile eggs stay free for the kitchen. Allowing a clutch
+  again by hand is respected.
+- **Settings in tabs:** General, Genes, Traits and Display, switched by click
+  or Ctrl+T / Ctrl+Y. The window is much shorter.
+- **Traits page in the details window** (tab, or key **a**): colours per body
+  zone, size, fat, wool length, interest in the opposite sex and pregnancy.
+  Words for everyone; numbers, due dates and hidden colours seen in offspring
+  with a Proficient keeper; hidden colours straight from the genes with an
+  Expert. Size, metabolism, fat and wool form a table like the attributes
+  (Now, Herit., Genes, Level), with the same gene view (bars or pairs, key
+  **g**). A help window (**?**, top right) explains the columns, the genes and
+  every trait with its numbers. The attribute column "Gen." is now "Herit.".
+- **Colours and body zones translated** (German: all 136 game colours); colours
+  with several shades say whether they are striped, spotted or mottled.
+- **Click on a birth announcement** (key **j** in the settings, on by
+  default): jumps to the young animal, wherever it has wandered by then. The
+  game's own zoom only goes to the place of birth.
+- The details window's buttons are shorter (*Mother*, *Father*) to make room
+  for the star.
+- **Browse a litter or clutch** in the details window: `◄ Litter B · 3/4 ►`
+  right of the tabs, click the arrows or use Left/Right. Young that died or
+  left are skipped and counted. **b** goes back across litter steps too.
+- **Favourites:** a star in front of the name in the details window. **v**
+  (button *Star*) sets or removes a yellow favourite star; a click on the star
+  (or **Shift+V**) picks one of 14 colours, e.g. green for "Agility" and red for
+  "Strength". Stars are saved per fortress and stay after death or sale.
+- **Unit sheet follows** (key **u**) and **Camera follows** (key **c**), both on
+  by default: when the details window switches to another animal (mother,
+  father, back, litter), the game's unit sheet shows it too, and the map
+  centres on it.
+- **Herd book** (Ctrl+Shift+H, or the book button next to the DFHack logo): tabs *Species* (breeding females and males,
+  young, adults against the limit of 50, whether a pair is possible), *Animals*
+  (of one species or, from a star, of all; filters for sex, age and star,
+  Shift + the filter key sets it back to all),
+  *Stars* (rename the star colours, e.g. green = AGI; the names apply in every
+  fortress) and *Pairs*. Species pictures and row backgrounds as in the game's
+  creature lists. Species that cannot breed (mules) are left out.
+- **Colour catalogue** (herd book tab *Colours*, or **c** on the Traits page):
+  the colours per body part with a swatch in the real colour and how many of
+  the fort's animals show it or carry it hidden. With an Expert keeper: every
+  colour the species can have and how often it shows in a random animal (with
+  a rarity word); below that only the colours present in the fort. Setting
+  *Colour catalogue* (Traits tab, key **k**): *Skilled keeper* (default) or
+  *Always*. **Enter** lists the
+  animals that show or carry the colour (carriers last, marked). Sexes with different colours (peafowl) are
+  switched with **x**.
+- **Pedigree** (**t** in the details window): the animal, its parents,
+  grandparents and great-grandparents side by side, each with star, main
+  colour, sex, generation and litter. An ancestor that appears more than once
+  gets its own colour, so inbreeding loops show at a glance. The animal itself
+  with its portrait (once the game has shown its unit sheet; else the species
+  picture), birth date, age and kills (if any). Under every animal the one thing that stands
+  out: an expressed prime pair (Expert), else its best attribute (physical
+  first, Willpower only if it beats them, mental ones only when shown), else a
+  large size, a lot of fat or a rare colour. A smaller tree sits in the middle of the
+  window; at the right edge the arrow keys move on to older generations. Arrows or click select, Enter (or a
+  second click) shows that ancestor's pedigree, **o** its details, **b** goes
+  back (all keys also clickable).
+- **Offspring** (herd book tab, or **o** in the details window and on the
+  Animals tab): all recorded young of an animal by litter, with birth date
+  and the other parent of each litter, so half siblings from different
+  partners show at a glance. For an animal without young it opens its
+  mother's list with the animal selected (its siblings). **o** on a young
+  shows its own young, **b** goes back, Enter opens its details.
+- **Nickname:** a double click on the animal's name in the details window
+  gives it a nickname (empty removes it).
+- The key hints on the Traits page (**c**, **n**, **p**, **t**) can be clicked.
+- **Colour swatches** on the Traits page: a small box in the real colour next
+  to every colour and hidden colour.
+- **Notes:** **n** in the details window writes a short note on an animal,
+  shown on the Traits page and in the herd book; kept after death or sale.
+- **Pair planner** (**p** in the details window or in the herd book): females
+  on the left, males on the right, each with a slim details window (heritable
+  values and genes only). The males are sorted by the inbreeding of the young
+  with the selected female, relatives are named (**l** keeps their order
+  while you step through the females). **Enter** saves the pair,
+  **w** puts both on the pasture selected in the game (other animals leave it
+  after a warning).
+- **Breeding warning:** a blinking `!` next to the sex symbol when an animal
+  will not breed: no interest in the opposite sex, or its species has reached
+  the game's limit of 50 adults, or young make up more than 75 % of the herd.
+
+### Fixed
+- **Pair planner:** clicking an animal in the lists only selects it (it saved
+  a pair before). Saving asks first: Enter or a click on "save" saves, n
+  saves with a note, Esc or a right click closes without saving.
+  The key hints at the bottom of the planner and of the question can be
+  clicked, and the planner says when the selected two are a saved pair
+  already; the hints light up under the mouse. "Show on map" at the top
+  right of both animals closes the mod's windows and shows the animal on the
+  map, marked by the game. Putting a pair on a pasture
+  from the planner always asks first (also when the pasture is empty) and
+  saves the pair only then. Egg layers show "fertilized" instead of
+  "pregnant".
+- Young from a clutch that got larger after the mod first saw it were not all
+  recorded (only as many as the clutch had at first).
+
 ## 1.2.4 – 2026-12-03
 
 **Existing saves:** fully compatible.
