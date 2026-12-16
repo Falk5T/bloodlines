@@ -8588,14 +8588,25 @@ function pasture_species_set(zone)
 end
 
 -- Do two pastures touch (a tile of one next to a tile of the other)?
+-- An animal can stand on this tile (a zone also covers the walls drawn over)
+function walkable_tile(x, y, z)
+    local tt = dfhack.maps.getTileType(x, y, z)
+    if not tt then return false end
+    local shape = df.tiletype.attrs[tt].shape
+    return df.tiletype_shape.attrs[shape].walkable and true or false
+end
+
 function pastures_touch(a, b)
     if a.z ~= b.z or a.x1 > b.x2 + 1 or b.x1 > a.x2 + 1 or a.y1 > b.y2 + 1 or b.y1 > a.y2 + 1 then return false end
     for x = math.max(a.x1, b.x1 - 1), math.min(a.x2, b.x2 + 1) do
         for y = math.max(a.y1, b.y1 - 1), math.min(a.y2, b.y2 + 1) do
-            if dfhack.buildings.containsTile(a, x, y) then
+            if dfhack.buildings.containsTile(a, x, y) and walkable_tile(x, y, a.z) then
                 for dx = -1, 1 do
                     for dy = -1, 1 do
-                        if dfhack.buildings.containsTile(b, x + dx, y + dy) then return true end
+                        -- only tiles both animals can stand on: walls between
+                        -- the two pastures keep them apart
+                        if dfhack.buildings.containsTile(b, x + dx, y + dy)
+                            and walkable_tile(x + dx, y + dy, a.z) then return true end
                     end
                 end
             end
