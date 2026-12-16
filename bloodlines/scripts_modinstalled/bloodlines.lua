@@ -2071,8 +2071,10 @@ end
 -- 19 + 39 never conceived despite long contact; the wiki says adults only).
 GAME_CAP = 50
 MATE_CHECK_TICKS = 100
-MATE_CHANCE = 0.05           -- per check while the two stand side by side: 12 checks a
-                             -- day, so even odds after about a day together (to tune)
+MATE_CHANCE = 0.02           -- per check while the two stand side by side (12 checks a
+                             -- day): about one conception per 5,000 ticks together, as
+                             -- logged for the game's own matings in region18 (2026-12-16:
+                             -- 54 conceptions in 276,000 ticks, 95 % range 3,900-6,800)
 MOD_GESTATION = 201600       -- 168 days, as the game's own animal pregnancies
 YOUNG_LIMIT = 0.75
 CAP_WARN_SHARE = 0.9         -- warn at 90 % of the cap in force
