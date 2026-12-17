@@ -3213,6 +3213,9 @@ end
 dfhack.onStateChange[GLOBAL_KEY] = function(sc)
     if sc == SC_MAP_UNLOADED then
         pcall(restore_old_birth_slots, true)   -- never leave a changed litter size behind
+        -- creature pictures get new texpos values when the next world loads
+        -- (other mods, other graphics); the mod's own tiles are reserved and stay
+        species_texpos_cache = {}
         state.enabled = false
         loaded_site = nil
         set_details_key(false)
