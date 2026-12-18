@@ -3,7 +3,7 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
-## 1.3.0 – 2026-12-19
+## 1.3.0 – 2026-12-18
 
 ### Changed
 - **One animal in several pairs:** the pairs tab shows its name in yellow
