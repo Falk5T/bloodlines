@@ -4,19 +4,21 @@
 
 In vanilla Dwarf Fortress a newborn animal gets random attributes, and the game
 forgets who its father was. **[Bloodlines](https://falk5t.github.io/bloodlines/)** records every mating, passes
-attributes on from both parents through gene pairs, and lets you breed
-stronger, tougher and braver animals generation by generation. Watch out for
-hidden defects along the way.
+attributes, size, metabolism, wool and fertility on from both parents through
+gene pairs, and lets you breed stronger, tougher and braver animals generation
+by generation. A herd book keeps track of every animal, pair and pedigree.
+Watch out for hidden defects along the way.
 
-After you install it you play through the normal game interface. Two hotkeys
-cover everything, and the DFHack console is optional.
+After you install it you play through the normal game interface. Three hotkeys
+cover everything (**Ctrl+Shift+Z** details, **Ctrl+Shift+H** herd book,
+**Ctrl+Shift+B** settings), and the DFHack console is optional.
 
 > **Honest note: this mod is vibe-coded.** I described what I wanted, made the
 > design decisions and tested everything in game. The code, the texts and the
 > presentation page were written by an AI assistant (Claude). It works in my
 > tests, but expect rough edges, and please report bugs in the issues.
 
-![Breeding details window](screenshots/closeups/01_breeding_details_genes_closeup.png)
+![Pedigree of a foal](screenshots/v130/03_pedigree.jpg)
 
 ---
 
@@ -53,6 +55,66 @@ cover everything, and the DFHack console is optional.
   example *"A remarkably strong Puppy was born!"*. One with a newly expressed
   defect is announced as *"A sickly Puppy was born."*. Identical messages are
   combined, so a big litter doesn't flood your log.
+
+### Size, metabolism, wool and fertility (Mendel mode)
+Each of these traits rests on 5 gene pairs too, with its own prime and defect
+genes. Every part can be switched off in the settings (Size and Traits tabs).
+- **Size:** height, length and broadness together. Very rare giant genes take an
+  animal beyond the natural range (+4, +7, +10, +13, +16 % per dimension for
+  each expressed pair, at most 3 times the volume); stunting genes do the
+  opposite. Giant species get half steps and can be left out.
+- **Metabolism and fat:** a fast or slow metabolism sets an animal's natural
+  fat level, and its fat drifts there day by day. Lean animals are a little
+  quicker (Agility up to +6 %), fat ones clearly slower (-30 %). Grazers eat by
+  metabolism and size. Brooding grazers live off their fat on the nest.
+- **Wool:** how fast it grows and how much a shearing gives. Two defect pairs
+  leave an animal hairless.
+- **Fertility:** litter and clutch size, decided by the mother's genes (a dog
+  with five prime pairs has 16 pups). **Two defect pairs make an animal
+  infertile**, male or female.
+- **Fresh blood:** young of bought or wild-caught parents get prime and giant
+  genes more often, as long as the parents are not related. Where a mother
+  conceives matters too: some breeders swear by the deep.
+- No animal changes size, becomes infertile or hairless through the update.
+
+![Traits page](screenshots/v130/02_breeding_details_traits.jpg)
+
+### The herd book
+Press **Ctrl+Shift+H**, or click the book next to the DFHack logo.
+- **Species:** breeding females and males, young, animals against the cap,
+  whether a pair is possible.
+- **Animals:** sort by attributes or traits (best first, using only what your
+  keepers know), filter by sex, age and star. Opening an animal from here lets
+  you step through the whole list in the details window, so you can mark the
+  weak ones for butchering (**Shift+B**) one after another.
+- **Stars:** favourites in 14 colours; name them yourself (e.g. green = AGI).
+  Stars and notes stay after an animal dies or is sold.
+- **Pairs** and the **pair planner** (**p**): females left, males right, ranked
+  by the inbreeding of their young. **w** puts a pair on a free breeding box.
+- **Colours:** the colour catalogue of a species, with rarity, who shows a
+  colour and who carries it hidden.
+- **Offspring** and **pedigree** (**t** in the details window): all litters of
+  an animal and its ancestors three generations deep; an ancestor who appears
+  more than once gets its own colour.
+- **Programme:** mark pastures as male, female or breeding pastures; **o** sorts
+  a species onto them, **a** separates young automatically before they grow up.
+  Warnings for pastures that touch, pastures without grass and hungry grazers,
+  and how long a pasture's grass will last.
+
+![Herd book, Animals tab](screenshots/v130/05_herd_book_animals.jpg)
+
+### More animals per species
+The game stops breeding a species at 50 animals. Raise the cap to 100, 200, 500
+or 1000 in the settings, for all species or for one (click its *All/cap* in the
+herd book). More animals cost FPS; how much depends on your processor.
+
+### Dwarf Fortress bugs fixed or worked around
+- Brooding elk birds and other grazing egg layers starved on the nest.
+- Dwarves hauled fertile eggs out of the nest box (*Protect fertile eggs*, on by
+  default).
+- Hens claimed nest boxes on other pastures that they could never reach (DF bug
+  8668); such claims are released.
+- A male covering a pregnant animal again restarted her pregnancy.
 
 ### Inbreeding
 - The inbreeding coefficient is calculated from the recorded pedigree (Wright's
@@ -101,10 +163,11 @@ the window to *Always* (no skill needed) or *Off*, and hide the mental
 attributes if you only care about the physical ones.
 
 ### One settings window
-Press **Ctrl+Shift+B** anywhere in fortress mode. Each option has a short
-explanation and is saved with the fortress.
+Press **Ctrl+Shift+B** anywhere in fortress mode. Five tabs (General, Genes,
+Size, Traits, Display); each option has a short explanation and is saved with
+the fortress.
 
-![Settings window](screenshots/closeups/04_settings_window_closeup.png)
+![Settings window](screenshots/v130/11_settings_traits.jpg)
 
 ---
 
@@ -112,16 +175,16 @@ explanation and is saved with the fortress.
 
 | | |
 |---|---|
-| ![Genes visible with an Expert keeper](screenshots/closeups/01_breeding_details_genes_closeup.png) | ![Gene pairs view](screenshots/closeups/08_breeding_details_pairs_closeup.png) |
-| *Expert keeper, gene bars: good pairs as squares, single good genes as dashes, an expressed prime pair (gold)* | *The same animal with **g**: the gene pairs in their real order* |
-| ![Values only with a Proficient keeper](screenshots/closeups/02_breeding_details_values_only_closeup.png) | ![Language choice](screenshots/closeups/09_language_choice_closeup.png) |
-| *Proficient: exact values, no genes* | *Settings with the language choice (**l**)* |
-| ![Levels only](screenshots/closeups/03_breeding_details_locked_closeup.png) | ![Family tree](screenshots/closeups/06_relations_family_tree_closeup.png) |
-| *No skilled keeper yet: rough levels only* | *Vanilla Relations tab: parents, grandfather, half-siblings* |
-| ![Nicknames](screenshots/closeups/05_nicknames_pet_list_closeup.png) | ![Birth announcements](screenshots/07_birth_announcements.png) |
-| *Nicknames in the pet list* | *Birth announcements* |
+| ![Attributes](screenshots/v130/01_breeding_details_attributes.jpg) | ![Pair planner](screenshots/v130/07_pair_planner.jpg) |
+| *Expert keeper: one prime pair (gold), a single prime gene and a hidden defect (red)* | *Pair planner: both details side by side* |
+| ![Breeding programme](screenshots/v130/06_breeding_programme.jpg) | ![Colour catalogue](screenshots/v130/09_colour_catalogue.jpg) |
+| *Programme tab: pastures, roles and the grass estimate* | *Colour catalogue of the donkeys, very rare colours in purple* |
+| ![Species](screenshots/v130/04_herd_book_species.jpg) | ![Offspring](screenshots/v130/10_offspring.jpg) |
+| *Species tab: who can breed, animals against the cap* | *Offspring: all litters of an animal* |
+| ![Family tree](screenshots/closeups/06_relations_family_tree_closeup.png) | ![Birth announcements](screenshots/07_birth_announcements.png) |
+| *Vanilla Relations tab: parents, grandfather, half-siblings* | *Birth announcements* |
 
-Full 4K screenshots are in [`screenshots/`](screenshots/). A presentation page is in [`docs/index.html`](docs/index.html).
+All screenshots are in [`screenshots/v130/`](screenshots/v130/). A presentation page is in [`docs/index.html`](docs/index.html).
 
 > The screenshots come from a test fortress. Some test animals were given
 > boosted genes on purpose to show every feature at once. Expressed prime
@@ -132,7 +195,7 @@ Full 4K screenshots are in [`screenshots/`](screenshots/). A presentation page i
 ## Installation
 
 **Requirements:** Dwarf Fortress (Steam, itch.io or Classic) with **DFHack**. Tested with
-DF 53.17 and DFHack 53.17-r1.
+DF 53.18 and DFHack 53.18-r1.
 
 **Steam Workshop:** subscribe to the mod. DFHack picks up the script from the
 subscribed mod in every world, existing saves included. You don't need to add
@@ -146,13 +209,17 @@ it switches itself on in every fortress. Press **Ctrl+Shift+B** for the
 settings. Each fortress can switch it off there.
 
 Animals that are already in an existing fortress are treated as founders.
+Saves from Bloodlines 1.0 on are upgraded automatically.
 
 ---
 
 ## Tips for breeding
 
-- Keep the best animals and cull the rest. The nickname tells you the
-  generation and litter at a glance.
+- Keep the best animals and cull the rest: open a species on the herd book's
+  Animals tab, sort it by attributes, step through it in the details window
+  and mark the weak ones for butchering with **Shift+B**.
+- Keep male and female pastures a tile apart, or they mate across the border.
+- It pays to bring fresh blood into your breeding.
 - Train an animal caretaker or trainer early. At Proficient you see the numbers,
   at Expert the genes.
 - Inbreeding can fix a rare prime gene in your line, but it also brings hidden
@@ -178,6 +245,7 @@ Everything is in the settings window. For console users:
 ```
 bloodlines                                status
 bloodlines settings                       open the settings window
+bloodlines herdbook                       open the herd book
 bloodlines mode mendel|blend              inheritance mode
 bloodlines defects on|off                 defect genes
 bloodlines primegenes on|off              prime genes
@@ -206,8 +274,10 @@ enable bloodlines / disable bloodlines    switch it on or off for this fortress
 
 - Only animals are affected. Dwarves and other intelligent creatures are left
   alone for now.
-- Body size and horn length are not inherited yet. Coat and eye colours follow
-  DF's own genetics.
+- Horn length is not inherited. Coat and eye colours follow DF's own genetics
+  (the colour catalogue shows them).
+- Aquatic egg layers cannot breed: the game has them lay under water, where no
+  nest box works.
 - Young of wild animals breeding among themselves are tracked for inheritance
   but get no nickname.
 - Animals born before the mod was enabled have no recorded parents.
