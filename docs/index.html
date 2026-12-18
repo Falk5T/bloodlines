@@ -262,13 +262,11 @@
   dl.traits { margin: 1.5rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.25rem; max-width: var(--measure); }
   dl.traits dt { font-family: var(--sc); color: var(--ember); }
   dl.traits dd { margin: 0; color: var(--tallow-dim); }
-  .litter { font-family: var(--term); font-size: clamp(1.2rem, 2vw, 1.5rem); margin-top: 1.75rem; background: rgba(18,15,12,.82); border: 2px solid var(--seam); padding: .7rem 1rem; width: max-content; max-width: 100%; }
-  .litter .lrow { display: grid; grid-template-columns: 13ch auto; gap: 1ch; align-items: center; }
-  .litter .lwho { color: var(--tallow-dim); }
-  .dots { display: inline-flex; flex-wrap: wrap; gap: .3em; color: var(--moss); max-width: 17em; }
-  .dots.gold { color: var(--prime); }
-  .dots i { display: inline-block; width: .6em; height: .6em; background: currentColor; opacity: 0; transform: translateY(-1em); }
-  .litter.on .dots i { animation: drop .4s cubic-bezier(.2,.9,.3,1.2) forwards; }
+  .strand { margin-top: 1.75rem; }
+  .strand .row { grid-template-columns: 6ch auto 6ch; }
+  .strand .g { opacity: 0; transform: translateY(-1.2em); animation: drop .45s cubic-bezier(.2,.9,.3,1.2) forwards; animation-play-state: paused; }
+  .strand .pup .val { animation-play-state: paused; }
+  .strand.on .g, .strand.on .pup .val { animation-play-state: running; }
   .book .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 2rem; margin-top: 3rem; }
   .book figure.wide { margin-top: 2.5rem; }
   .book .gallery figcaption b, #genetics figcaption b { color: var(--tallow); font-weight: 600; }
@@ -289,7 +287,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pup .g, .cross .pup .val { animation: none; opacity: 1; transform: none; }
-    .litter.on .dots i, .dots i { animation: none; opacity: 1; transform: none; }
+    .strand .g, .strand .pup .val { animation: none; opacity: 1; transform: none; }
   }
 </style>
 </head>
@@ -388,9 +386,9 @@
         <dt>Wool</dt><dd>How fast it grows and how much a shearing gives. Two defect pairs leave an animal hairless.</dd>
         <dt>Fertility</dt><dd>Litter and clutch size, decided by the mother's genes. Two defect pairs make an animal infertile.</dd>
       </dl>
-      <div class="litter" role="img" aria-label="A dog litter: one to three pups with average genes, up to sixteen with five prime pairs.">
-        <div class="lrow"><span class="lwho">Average</span><span class="dots" data-n="3"></span></div>
-        <div class="lrow"><span class="lwho">5 prime pairs</span><span class="dots gold" data-n="16"></span></div>
+      <div class="cross strand" role="img" aria-label="The Strength genes of one dog: a prime pair, a single prime gene, a strong pair, a mixed pair and a weak pair with a hidden defect gene.">
+        <div class="title">Strength of one dog</div>
+        <div class="row pup"><span class="who">Genes</span><span id="gs" data-genes="sss11110d0"></span><span class="val prime">1928</span></div>
       </div>
       <p class="muted" style="margin-top:1.5rem">Bought and wild-caught blood brings new mutations into a herd. Some breeders swear by the deep.</p>
     </div>
@@ -588,18 +586,22 @@
   })();
 </script>
 <script>
-  // Litter sizes: the pups drop in one by one once the box scrolls into view.
+  // One dog's Strength genes drop in once the box scrolls into view.
   (function () {
-    var box = document.querySelector(".litter");
-    if (!box) return;
-    box.querySelectorAll(".dots").forEach(function (row, r) {
-      var n = +row.getAttribute("data-n");
-      for (var i = 0; i < n; i++) {
-        var d = document.createElement("i");
-        d.style.animationDelay = (r * 0.9 + i * 0.09) + "s";
-        row.appendChild(d);
-      }
-    });
+    var box = document.querySelector(".strand"), el = document.getElementById("gs");
+    if (!box || !el) return;
+    var genes = el.getAttribute("data-genes");
+    function cls(c) { return c === "1" ? "s" : c === "d" ? "d" : c === "s" ? "p" : "w"; }
+    for (var i = 0; i < genes.length; i++) {
+      var c = genes.charAt(i), mate = genes.charAt(i % 2 ? i - 1 : i + 1);
+      var g = document.createElement("span");
+      g.className = "g " + cls(c);
+      if ((c === "s" || c === "d") && mate === c) g.className += " x";
+      if (i % 2 === 1) g.className += " pair-end";
+      g.style.animationDelay = (0.2 + i * 0.2) + "s";
+      el.appendChild(g);
+    }
+    box.querySelector(".val").style.animationDelay = (0.4 + genes.length * 0.2) + "s";
     if (!("IntersectionObserver" in window)) { box.classList.add("on"); return; }
     var seen = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { box.classList.add("on"); seen.disconnect(); } });
