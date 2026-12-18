@@ -4841,7 +4841,9 @@ do
         end
         if met and knowledge >= 1 and caste.flags.GRAZER and not (brood_left and brood_left > 0) then
             local factor = appetite(fat, met.target, met)
-            add(' ' .. T(factor > 1 and 'meta_food_catch_up' or factor < 1 and 'meta_food_hold_back' or 'meta_food', math.floor(food_need(u, met) * 100 + 0.5)), COLOR_GREY)
+            -- wrapped like the warnings above (the German text did not fit)
+            append(t, wrapped(' ' .. T(factor > 1 and 'meta_food_catch_up' or factor < 1 and 'meta_food_hold_back' or 'meta_food',
+                math.floor(food_need(u, met) * 100 + 0.5)), DETAILS_WIDTH, COLOR_GREY, 1))
             nl()
         end
         nl()
@@ -8876,16 +8878,29 @@ function walkable_tile(x, y, z)
 end
 
 function pastures_touch(a, b)
-    if a.z ~= b.z or a.x1 > b.x2 + 1 or b.x1 > a.x2 + 1 or a.y1 > b.y2 + 1 or b.y1 > a.y2 + 1 then return false end
-    for x = math.max(a.x1, b.x1 - 1), math.min(a.x2, b.x2 + 1) do
-        for y = math.max(a.y1, b.y1 - 1), math.min(a.y2, b.y2 + 1) do
-            if dfhack.buildings.containsTile(a, x, y) and walkable_tile(x, y, a.z) then
-                for dx = -1, 1 do
-                    for dy = -1, 1 do
+    -- within two tiles: a single free tile between two pastures does not
+    -- keep the animals apart (2026-12-18: ten dog conceptions between
+    -- Pasture 8 and Pasture 9, one grass tile apart)
+    if a.z ~= b.z or a.x1 > b.x2 + 2 or b.x1 > a.x2 + 2 or a.y1 > b.y2 + 2 or b.y1 > a.y2 + 2 then return false end
+    local z = a.z
+    for x = math.max(a.x1, b.x1 - 2), math.min(a.x2, b.x2 + 2) do
+        for y = math.max(a.y1, b.y1 - 2), math.min(a.y2, b.y2 + 2) do
+            if dfhack.buildings.containsTile(a, x, y) and walkable_tile(x, y, z) then
+                for dx = -2, 2 do
+                    for dy = -2, 2 do
+                        local bx, by = x + dx, y + dy
                         -- only tiles both animals can stand on: walls between
                         -- the two pastures keep them apart
-                        if dfhack.buildings.containsTile(b, x + dx, y + dy)
-                            and walkable_tile(x + dx, y + dy, a.z) then return true end
+                        if dfhack.buildings.containsTile(b, bx, by) and walkable_tile(bx, by, z) then
+                            if math.abs(dx) <= 1 and math.abs(dy) <= 1 then return true end
+                            -- two apart: a free tile next to both joins them
+                            for cx = math.max(x, bx) - 1, math.min(x, bx) + 1 do
+                                for cy = math.max(y, by) - 1, math.min(y, by) + 1 do
+                                    if math.abs(cx - x) <= 1 and math.abs(cy - y) <= 1 and math.abs(cx - bx) <= 1
+                                        and math.abs(cy - by) <= 1 and walkable_tile(cx, cy, z) then return true end
+                                end
+                            end
+                        end
                     end
                 end
             end

@@ -78,8 +78,8 @@ affected.
   animals you placed, on by default) and **h** (hunting and war animals too,
   off). The status line says which animals stay and why (placed by you, in
   breeding boxes, caged, pets, hunting/war). Male and female pastures of one
-  species that touch get a red **(!)** and a warning (animals mate across the
-  border).
+  species that touch, or lie only one free tile apart, get a red **(!)** and a
+  warning (animals mate across the border).
 - **Animals tab:** column heads are clickable to sort (again: reverse), a sex
   column, an Attributes head (physical attributes, with mental ones shown also
   Willpower, Kinesthetic and Spatial sense, each against the species median)
