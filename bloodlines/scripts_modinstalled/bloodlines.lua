@@ -9091,7 +9091,13 @@ function nest_claim_away(b)
     if not here then return nil end
     local box_zone = pasture_at(b.x1, b.y1, b.z)
     if box_zone and box_zone.id == here then return nil end
-    return u, df.building.find(here)
+    -- only while she is on her pasture: an animal assigned but not yet led
+    -- there (or just trained somewhere else) still walks around and can
+    -- reach the box (2026-12-18: elk bird G1 D2, trained on the surface,
+    -- claimed a box next to her while her pasture was a level below)
+    local zone = df.building.find(here)
+    if not zone or u.pos.z ~= zone.z or not dfhack.buildings.containsTile(zone, u.pos.x, u.pos.y) then return nil end
+    return u, zone
 end
 
 -- Hens on a pasture keep claiming nest boxes outside it, which they can

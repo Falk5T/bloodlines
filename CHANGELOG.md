@@ -350,7 +350,9 @@ affected.
 ### Dwarf Fortress bugs fixed or worked around
 - **Nest boxes claimed from another pasture** (the game's bug 8668): hens on a
   pasture claim nest boxes outside it, which they can never reach, so no
-  other hen can use them (one peahen held three). Such claims are released.
+  other hen can use them (one peahen held three). Such claims are released
+  once the hen stands on her own pasture (not while she still walks around,
+  e.g. assigned but not yet led there).
   The game also broods a clutch by the claim alone, even with the mother
   moved away: now a mother moved to another pasture has a day to come back
   (the nest box sheet says so in red, with the hours left); then the eggs
