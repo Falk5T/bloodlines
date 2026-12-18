@@ -8981,9 +8981,10 @@ function grass_line(zone, level)
     local days, guess = grass_estimate(zone)
     if not days then return nil end
     local name = pasture_name(zone)
+    if #name > 28 then name = name:sub(1, 26) .. '..' end   -- the line has one row
     level = level or knowledge_level()
     if days == 0 then return T('grass_empty', name), COLOR_LIGHTRED end -- EN: "%s: the grass is used up."
-    if guess and days == math.huge then return T('grass_measuring', name), COLOR_GREY end -- EN: "%s: the grass is being measured; an estimate..."
+    if guess and days == math.huge then return T('grass_measuring', name), COLOR_GREY end -- EN: "%s: grass is being measured; estimate in a fe..."
     local pen = days < 28 and COLOR_LIGHTRED or days < 84 and COLOR_YELLOW or COLOR_GREEN
     local text
     if days == math.huge then
@@ -9000,7 +9001,7 @@ function grass_line(zone, level)
         text = T(days < 56 and 'grass_short' or 'grass_enough', name)
         if days >= 56 then pen = COLOR_GREEN end
     end
-    if guess and level >= 1 and days ~= math.huge then text = text .. T('grass_guess') end -- EN: "(first guess, measured over the next days)"
+    if guess and level >= 1 and days ~= math.huge then text = text .. T('grass_guess') end -- EN: "(first guess)"
     return text, pen
 end
 
