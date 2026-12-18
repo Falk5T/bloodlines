@@ -127,6 +127,7 @@ local DEFAULTS = {
     relations  = true,      -- register bred animals as historical figures (Relations tab)
     protect_eggs = true,    -- forbid newly laid fertile eggs (dwarves haul them away otherwise)
     announce_follow = true, -- a click on a birth announcement jumps to where the animal is now
+    hunger_alarm = 'pause', -- grazers going hungry: 'off', 'on' (announcements) or 'pause' (and pause once one starves)
     sheet_follow = true,    -- the game's unit sheet shows the animal the details window switched to
     camera_follow = true,   -- the map centres on the animal the details window switched to
     catalog    = 'skill',   -- colour catalogue: all colours and rarity 'skill' (Expert keeper) or 'always'
@@ -356,6 +357,8 @@ local function default_state()
         relations = nil,   -- historical figures for the Relations tab: true | false
         protect_eggs = nil, -- forbid newly laid fertile eggs: true | false
         announce_follow = nil, -- birth announcements jump to where the animal is now: true | false
+        hunger_alarm = nil, -- grazers going hungry: 'off' | 'on' | 'pause'
+        -- hunger_warned: [unit_id] = 1 hungry / 2 starving, announced (section 12)
         sheet_follow = nil,  -- unit sheet follows the details window: true | false
         camera_follow = nil, -- map centres on the animal of the details window: true | false
         catalog = nil,     -- colour catalogue shows every colour and rarity: 'skill' | 'always'
@@ -2937,6 +2940,91 @@ do
     end
 end
 
+-- Grazers going hungry (the game only says it once they starve, in the
+-- DFHack panel). A grazer on a pasture with too little grass, like a pair
+-- in a two-tile breeding box, starves within a few weeks while nobody
+-- watches (2026-12: the user's draltha pair). Once a day: one announcement
+-- per pasture when an animal gets hungry, another when it starves; with
+-- 'pause' the game pauses at the second one.
+HUNGER_WARN, HUNGER_STARVE, HUNGER_CALM = 50000, 75000, 40000
+
+-- Is an animal away from its pasture? Returns the level difference
+-- (0 = beside it on the same level), nil when it stands on the pasture.
+function off_pasture(u, zone)
+    if not zone or u.pos.x < 0 then return nil end
+    if u.pos.z == zone.z and dfhack.buildings.containsTile(zone, u.pos.x, u.pos.y) then return nil end
+    return u.pos.z - zone.z
+end
+function hunger_alarm_daily()
+    local mode = setting('hunger_alarm', DEFAULTS.hunger_alarm)
+    if mode == 'off' then return false end
+    state.hunger_warned = state.hunger_warned or {}
+    local warned, changed = state.hunger_warned, false
+    local groups, order = {}, {}
+    local seen = {}
+    for _, u in ipairs(df.global.world.units.active) do
+        if dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
+            and dfhack.units.isActive(u) and not dfhack.units.isDead(u) and is_grazer(u) then
+            local k = key(u.id)
+            seen[k] = true
+            local hunger = u.counters2.hunger_timer
+            local level = hunger >= HUNGER_STARVE and 2 or hunger >= HUNGER_WARN and 1 or 0
+            if level == 0 and warned[k] and hunger < HUNGER_CALM then
+                warned[k] = nil
+                changed = true
+            elseif level > (warned[k] or 0) then
+                warned[k] = level
+                changed = true
+                local zone = pasture_of(u)
+                local away = zone and off_pasture(u, df.building.find(zone))
+                local g = away and ('away' .. u.id) or zone or -1   -- a stuck animal gets its own line
+                if not groups[g] then groups[g] = {zone = zone, units = {}, level = 0, away = away} table.insert(order, g) end
+                table.insert(groups[g].units, u)
+                groups[g].level = math.max(groups[g].level, level)
+            end
+        end
+    end
+    for k in pairs(warned) do
+        if not seen[k] then warned[k] = nil changed = true end
+    end
+    for _, g in ipairs(order) do
+        local grp = groups[g]
+        local names = {}
+        for i, u in ipairs(grp.units) do
+            if i > 3 then break end
+            local cr = df.creature_raw.find(u.race)
+            local nick = u.name.nickname
+            local species = cr and cr.name[0] or '?'
+            table.insert(names, nick ~= '' and nick .. ' (' .. species .. ')' or species)
+        end
+        local who = table.concat(names, ', ')
+        if #grp.units > 3 then who = T('reasons_more', who) end -- EN: "%s and more"
+        local zone = grp.zone and df.building.find(grp.zone)
+        local text
+        if grp.away then
+            -- grass enough, but it cannot get there (up a tree, walled in ...)
+            local dz = grp.away
+            local how = dz > 0 and T('hunger_levels_up', dz) or dz < 0 and T('hunger_levels_down', -dz) -- EN: "%d level(s) above it" | "%d level(s) below it"
+                or T('hunger_beside') -- EN: "beside it"
+            text = T(grp.level == 2 and 'hunger_stuck_starving' or 'hunger_stuck_hungry', who, pasture_name(zone), how)
+        else
+            local where = zone and T('hunger_on', pasture_name(zone), pasture_stats(zone).grass) -- EN: "on %s (%d grass tiles)"
+                or T('hunger_no_pasture') -- EN: "without a pasture"
+            text = T(grp.level == 2 and 'hunger_starving' or 'hunger_hungry', who, where)
+        end
+        table.insert(pending_announcements, {text = text, unit = grp.units[1].id})
+    end
+    if #order > 0 then
+        pcall(flush_announcements)   -- now, before the game pauses
+        -- pause only for starving animals: the last chance, about three weeks
+        -- before they die (hungry ones only get the announcement)
+        local starving = false
+        for _, g in ipairs(order) do if groups[g].level == 2 then starving = true end end
+        if starving and mode == 'pause' then df.global.pause_state = true end
+    end
+    return changed
+end
+
 -- A pregnancy ended: process all newborn young of this mother
 local function on_birth(mother_id, preg)
     local litter
@@ -3183,6 +3271,8 @@ local function scan()
         metabolism_all()
         local ok_h, err_h = pcall(hold_wild_while_brooding)
         if not ok_h then dfhack.printerr('bloodlines: holding training failed: ' .. tostring(err_h)) end
+        local ok_g, err_g = pcall(hunger_alarm_daily)
+        if not ok_g then dfhack.printerr('bloodlines: hunger alarm failed: ' .. tostring(err_g)) end
         wool_all()
         local ok_c, err_c = pcall(cap_warnings)
         if not ok_c then dfhack.printerr('bloodlines: cap warning failed: ' .. tostring(err_c)) end
@@ -6798,7 +6888,7 @@ function HerdBookWindow:pasture_action(what)
     local _, choice = self.subviews.pastures:getSelected()
     if not choice or not choice.zone then return end
     if what == 'show' then
-        toggle_programme_strip(true)
+        toggle_programme_strip(true, choice.zone)
         center_on_pasture(choice.zone)
     elseif what == 'autoname' then
         if auto_name_pasture(choice.zone, self.prog_race) then self:refresh_programme() end
@@ -7965,9 +8055,13 @@ function ProgrammeStrip:refresh()
             table.insert(rows, {zone = zone, make = function(w) return pasture_cells(zone, race, w) end})
         end
     end
+    -- the free row: the pasture opened from the big window (c), else the
+    -- one picked with the zone tool, if the list does not hold it already
     local sel = selected_pasture()
-    if sel and not (pasture_role(sel.id) and pasture_for_species(sel, race)) then
-        table.insert(rows, {zone = sel, make = function(w) return pasture_cells(sel, race, w) end})
+    local focus = self.focus_zone and df.building.find(self.focus_zone)
+    local extra = focus or sel
+    if extra and not (pasture_role(extra.id) and pasture_for_species(extra, race)) then
+        table.insert(rows, {zone = extra, make = function(w) return pasture_cells(extra, race, w) end})
     else
         table.insert(rows, {cells = {{text = '  ' .. T('prog_pick_zone'), fg = COLOR_GREY}}}) -- EN: "Choose a pasture with the zone tool."
     end
@@ -7977,14 +8071,15 @@ function ProgrammeStrip:refresh()
     list.frame.h = #rows
     self.frame.h = #rows + 5
     if herdbook_screen then herdbook_screen:updateLayout() else self:updateLayout() end
-    list:set_rows(rows, self.pick_zone and sel and sel.id or nil)
-    self.pick_zone = false
+    list:set_rows(rows, self.focus_pick and focus and focus.id or self.pick_zone and sel and sel.id or nil)
+    self.pick_zone, self.focus_pick = false, false
 end
 
 function ProgrammeStrip:onRenderBody(dc)
     local sel = selected_pasture()
     if (sel and sel.id or -1) ~= self.zone_sel then
         self.pick_zone = true
+        self.focus_zone = nil   -- the zone tool takes over
         self:refresh()
     end
 end
@@ -8008,8 +8103,9 @@ function ProgrammeStrip:action(what)
 end
 
 -- Switches the herd book between the big window and the small one
--- (small = true / false, or nil to toggle)
-function toggle_programme_strip(small)
+-- (small = true / false, or nil to toggle); focus_zone: the pasture the
+-- small window selects (shown in its free row if the list lacks it)
+function toggle_programme_strip(small, focus_zone)
     local screen = herdbook_screen
     if not screen then return end
     local book, strip = screen.subviews.book, screen.subviews.strip
@@ -8020,6 +8116,8 @@ function toggle_programme_strip(small)
     screen.pass_movement_keys = small   -- look around the fort with the map keys
     if small then
         strip.pick_zone = true
+        strip.focus_zone = focus_zone and focus_zone.id or nil
+        strip.focus_pick = focus_zone ~= nil
         strip:refresh()
     else
         book.prog_race = prog_state.race
@@ -10051,7 +10149,7 @@ function SettingsWindow:init()
     local defaults = {enabled = true, mode = DEFAULTS.mode, defekte = DEFAULTS.defects,
         supergene = DEFAULTS.prime, inzucht = DEFAULTS.inbreeding, nick_mode = DEFAULTS.nick_mode,
         show_mental = DEFAULTS.mental, relations = DEFAULTS.relations,
-        protect_eggs = DEFAULTS.protect_eggs, details = DEFAULTS.details,
+        protect_eggs = DEFAULTS.protect_eggs, details = DEFAULTS.details, hunger_alarm = DEFAULTS.hunger_alarm,
         announce_follow = DEFAULTS.announce_follow, sheet_follow = DEFAULTS.sheet_follow,
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
@@ -10059,7 +10157,7 @@ function SettingsWindow:init()
         obergrenze = DEFAULTS.pop_cap}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
-    for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
+    for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
             'set_sheet_follow', 'set_camera_follow', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility'}) do
         label_w = math.max(label_w, #T(k) + 1)
@@ -10126,6 +10224,12 @@ function SettingsWindow:init()
     general.entry(cycle('CUSTOM_O', 'set_eggs', on_off_options,
             setting('protect_eggs', DEFAULTS.protect_eggs) and true or false, 'protect_eggs'),
         T('set_eggs_help')) -- EN: "Newly laid fertile eggs are forbidden, so dwa..."
+    general.entry(cycle('CUSTOM_H', 'set_hunger',
+            {{label = T('set_hunger_pause'), value = 'pause', pen = COLOR_LIGHTGREEN}, -- EN: "on, pause when starving"
+             {label = T('set_hunger_on'), value = 'on', pen = COLOR_LIGHTGREEN}, -- EN: "on"
+             {label = T('off'), value = 'off', pen = COLOR_LIGHTRED}}, -- EN: "Off"
+            setting('hunger_alarm', DEFAULTS.hunger_alarm), 'hunger_alarm'),
+        T('set_hunger_help')) -- EN: "Grazers going hungry, e.g. in a small breedin..."
     general.entry(cycle('CUSTOM_A', 'set_pop_cap',
             {{label = T('set_pop_cap_off'), value = 50}, {label = '100', value = 100}, {label = '200', value = 200}, -- EN: "off (game: 50)"
              {label = '500', value = 500}, {label = '1000', value = 1000}},

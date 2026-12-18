@@ -241,6 +241,14 @@ affected.
   map (e.g. a trained animal that goes wild), nobody broods the eggs any
   more: the mod allows them again and says so in an announcement. The nest
   box then shows the clutch as abandoned.
+- **Hunger alarm** (settings, General tab, key **h**): grazers going hungry,
+  e.g. a pair in a small breeding box, get an announcement once a day per
+  pasture (which animals, which pasture, how many grass tiles; a click jumps
+  to the first animal), and again when they starve. An animal stuck outside
+  its pasture (up a tree, a level below, beside it) gets its own line saying
+  where. By default the game pauses at the second announcement (about three
+  weeks before the animal dies), so animals do not starve while nobody
+  watches; it can be set to announcements only or off.
 - **Brooding mothers do not go wild:** trained animals that are not domestic
   (elk birds, smilodons ...) slowly forget their training and go wild in the
   end. A mother sitting on her clutch for 84 days could not be trained
