@@ -2762,12 +2762,50 @@ end
 -- litter = {letter, n} for fortress animals, nil otherwise.
 -- layer: underground layer the mother conceived in (section 7c), nil = surface
 -- litter_key: the same for all young of one litter or clutch (section 7c)
+-- Name of a parent no longer on the map, from its historical figure, or nil
+function parent_name_from_histfig(unit_id)
+    if not unit_id or unit_id == -1 then return nil end
+    for _, hf in ipairs(df.global.world.history.figures) do
+        if hf.unit_id == unit_id then
+            local ok, name = pcall(dfhack.translation.translateName, hf.name, false)
+            local cr = df.creature_raw.find(hf.race)
+            local species = cr and cr.name[0] or ''
+            if ok and name and name ~= '' then return name .. ', ' .. species end
+            return species ~= '' and species or nil
+        end
+    end
+end
+
+-- Recorded young without a father whose father the game knows: the father
+-- is filled in (once per load; the genes stay as they were inherited)
+function backfill_parents()
+    local n = 0
+    for k, rec in pairs(state.children or {}) do
+        if rec.father == -1 then
+            local u = df.unit.find(tonumber(k))
+            local f = u and u.relationship_ids.Father or -1
+            if f ~= -1 then
+                rec.father = f
+                local fu = df.unit.find(f)
+                rec.fname = fu and dfhack.units.getReadableName(fu) or parent_name_from_histfig(f)
+                n = n + 1
+            end
+        end
+    end
+    if n > 0 then big_changed('children') end
+    return n
+end
+
 local function process_offspring(u, mother_id, father_id, method, litter, layer, litter_key)
+    -- the game keeps the parents too, also a father who has left the map
+    -- since (found 2026-12-18: elk bird hatchlings of a father gone wild)
+    if father_id == -1 then father_id = u.relationship_ids.Father end
+    if mother_id == -1 then mother_id = u.relationship_ids.Mother end
     local mother = mother_id ~= -1 and df.unit.find(mother_id) or nil
     local father = father_id ~= -1 and df.unit.find(father_id) or nil
     local record = {mother = mother_id, father = father_id, method = method,
-        mname = mother and dfhack.units.getReadableName(mother) or nil,
-        fname = father and dfhack.units.getReadableName(father) or nil}
+        mname = mother and dfhack.units.getReadableName(mother) or parent_name_from_histfig(mother_id),
+        fname = father and dfhack.units.getReadableName(father) or parent_name_from_histfig(father_id)}
     state.children[key(u.id)] = record   -- filled in below, before the next save
     big_changed('children')
 
@@ -3407,6 +3445,7 @@ local function load_state()
         state.enabled = not save_blocked   -- new fortress: the mod runs by itself
     end
     fill_missing_fields(state)
+    pcall(backfill_parents)
     loaded_site = df.global.plotinfo.site_id
     data_version = data_version + 1
     set_details_key(details_mode() ~= 'off')

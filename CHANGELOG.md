@@ -371,6 +371,9 @@ affected.
   fertile eggs" above.
 
 ### Fixed
+- Young whose father had left the map before the birth or hatching (e.g. a
+  trained animal gone wild) were recorded without a father. The mod now
+  takes the father the game itself keeps, also for young recorded before.
 - **Pair planner:** clicking an animal in the lists only selects it (it saved
   a pair before). Saving asks first: Enter or a click on "save" saves, n
   saves with a note, Esc or a right click closes without saving.
