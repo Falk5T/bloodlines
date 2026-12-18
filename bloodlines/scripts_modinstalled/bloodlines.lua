@@ -101,7 +101,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.2.4'
+local VERSION = '1.3.0'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
