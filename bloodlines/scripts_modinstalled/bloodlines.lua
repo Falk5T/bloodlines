@@ -351,6 +351,8 @@ local function default_state()
         -- pasture_species: [zone id] = {[creature_id] = true}: species a pasture was marked for
         -- pasture_roles: [zone id] = 'm' | 'f' | 'b' (male, female, breeding pasture)
         -- auto_sort: [creature_id] = true: young are put on the sex pastures at birth
+        -- cap_arten: [creature_id] = own cap of a species (nil: the setting obergrenze)
+        -- nest_away: [nest box id] = tick the brooding mother was first seen on another pasture
         -- wild_hold: [unit_id] = RevertWildTimer held while she broods (section 7d)
         -- mod_pasture: [unit id] = zone id the mod put the animal on (others are never moved)
         show_mental = nil, -- mental attributes in the details window: true | false
@@ -557,9 +559,24 @@ function day_count(n, dative)
     return T(dative and 'days_dat' or 'days_n', n)
 end
 
--- adults per species from which no animal conceives (see section 7g)
-function species_cap()
-    return tonumber(state.obergrenze) or DEFAULTS.pop_cap
+-- animals per species from which no animal conceives (see section 7g):
+-- the species' own cap (herd book, click on All/cap), else the setting
+function species_cap(race)
+    local own = race and species_cap_own(race)
+    return own or tonumber(state.obergrenze) or DEFAULTS.pop_cap
+end
+
+-- the species' own cap, or nil when it follows the setting
+function species_cap_own(race)
+    local t = race_token(race)
+    return t and tonumber((state.cap_arten or {})[t]) or nil
+end
+
+function set_species_cap(race, cap)
+    local t = race_token(race)
+    if not t then return end
+    state.cap_arten = state.cap_arten or {}
+    state.cap_arten[t] = cap
 end
 
 local function setting(field, default)
@@ -2203,13 +2220,15 @@ end
 
 -- the matings above the game's cap; true if a pregnancy was started
 function mod_matings()
-    local cap = species_cap()
-    if cap <= GAME_CAP then return false end
+    local any = species_cap() > GAME_CAP
+    for _, v in pairs(state.cap_arten or {}) do if tonumber(v) and tonumber(v) > GAME_CAP then any = true end end
+    if not any then return false end
     local t = now()
     if t >= last_mate_check and t - last_mate_check < MATE_CHECK_TICKS then return false end
     last_mate_check = t
     local started = false
-    for _, h in pairs(count_herds()) do
+    for race, h in pairs(count_herds()) do
+        local cap = species_cap(race)
         if h.adults + h.young >= GAME_CAP and h.adults + h.young < cap and #h.females > 0 and #h.males > 0
                 and h.young <= YOUNG_LIMIT * (h.adults + h.young) then
             local at = {}
@@ -2238,11 +2257,11 @@ end
 -- Once a day: a warning when a species reaches 90 % of the cap in force,
 -- once per species and cap value (state.grenze_gewarnt[race] = cap)
 function cap_warnings()
-    local cap = species_cap()
     local warned = state.grenze_gewarnt or {}
     state.grenze_gewarnt = warned
     local changed = false
     for race, h in pairs(count_herds()) do
+        local cap = species_cap(race)
         local k = key(race)
         if h.adults + h.young >= CAP_WARN_SHARE * cap and (warned[k] or 0) < cap then
             warned[k] = cap
@@ -2855,6 +2874,7 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
     if dfhack.units.isFortControlled(u) then
         local text = birth_text(dfhack.units.getReadableName(u), remarkable, poor)
         if text then table.insert(pending_announcements, {text = text, unit = u.id}) end
+        pcall(link_game_birth, u)
     end
 end
 
@@ -2867,7 +2887,7 @@ end
 announce_watch_generation = announce_watch_generation or 0   -- global: see loop_generation
 local flush_announcements
 do
-    local MAX_LINKED = 20        -- newest announcements kept up to date
+    local MAX_LINKED = 40        -- newest announcements kept up to date
     local WATCH_FRAMES = 2       -- how often the positions are updated
 
     local function linked()
@@ -2896,6 +2916,31 @@ do
     function start_announce_watch()
         announce_watch_generation = announce_watch_generation + 1
         watch(announce_watch_generation)
+    end
+
+    -- The game's own birth announcement ("... has given birth to ...",
+    -- "... have hatched") points at the place of birth. It is linked to the
+    -- first young found there, so a click on it jumps to the young too (no
+    -- extra announcement). Matched by type, time (last two days) and place.
+    function link_game_birth(u)
+        if not setting('announce_follow', DEFAULTS.announce_follow) or u.pos.x < 0 then return end
+        local links = linked()
+        local taken = {}
+        for _, l in ipairs(links) do taken[l.r] = true end
+        local rs = df.global.world.status.reports
+        local year, tick = df.global.cur_year, df.global.cur_year_tick
+        for i = #rs - 1, math.max(0, #rs - 60), -1 do
+            local r = rs[i]
+            if r.type == df.announcement_type.BIRTH_ANIMAL and not taken[r.id]
+                and r.year == year and r.time <= tick and tick - r.time <= 2400
+                and r.pos.z == u.pos.z and math.abs(r.pos.x - u.pos.x) <= 3 and math.abs(r.pos.y - u.pos.y) <= 3 then
+                table.insert(links, {r = r.id, u = u.id})
+                if #links > MAX_LINKED then table.remove(links, 1) end
+                persist()
+                start_announce_watch()
+                return true
+            end
+        end
     end
 
     -- Shows an announcement about an animal; linked to it if the setting is on
@@ -2948,6 +2993,14 @@ end
 -- 'pause' the game pauses at the second one.
 HUNGER_WARN, HUNGER_STARVE, HUNGER_CALM = 50000, 75000, 40000
 
+-- "G1 A1 (draltha)", or the species alone without a nickname
+function short_animal_name(u)
+    local cr = df.creature_raw.find(u.race)
+    local species = cr and cr.name[0] or '?'
+    local nick = u.name.nickname
+    return nick ~= '' and nick .. ' (' .. species .. ')' or species
+end
+
 -- Is an animal away from its pasture? Returns the level difference
 -- (0 = beside it on the same level), nil when it stands on the pasture.
 function off_pasture(u, zone)
@@ -2992,10 +3045,7 @@ function hunger_alarm_daily()
         local names = {}
         for i, u in ipairs(grp.units) do
             if i > 3 then break end
-            local cr = df.creature_raw.find(u.race)
-            local nick = u.name.nickname
-            local species = cr and cr.name[0] or '?'
-            table.insert(names, nick ~= '' and nick .. ' (' .. species .. ')' or species)
+            table.insert(names, short_animal_name(u))
         end
         local who = table.concat(names, ', ')
         if #grp.units > 3 then who = T('reasons_more', who) end -- EN: "%s and more"
@@ -3283,6 +3333,9 @@ local function scan()
     local ok_m, mated = pcall(mod_matings)
     if not ok_m then dfhack.printerr('bloodlines: mating above the cap failed: ' .. tostring(mated))
     elseif mated then changed = true end
+    local ok_r, claims_changed = pcall(release_stale_claims)
+    if not ok_r then dfhack.printerr('bloodlines: nest box claims failed: ' .. tostring(claims_changed))
+    elseif claims_changed then changed = true end
     local ok_w, shorn = pcall(watch_shorn_wool)
     if not ok_w then dfhack.printerr('bloodlines: wool watch failed: ' .. tostring(shorn)) end
     local ok, eggs_changed = pcall(scan_eggs)
@@ -4470,7 +4523,7 @@ do
         end
         if not dfhack.units.isAdult(u) then return nil end
         local adults, young = herd_counts(u.race)
-        if adults + young >= species_cap() then return 'warn_species_limit' end   -- young count too
+        if adults + young >= species_cap(u.race) then return 'warn_species_limit' end   -- young count too
         if young > YOUNG_SHARE * (adults + young) then return 'warn_too_many_young' end
     end
 
@@ -4932,6 +4985,8 @@ function set_favourite(id, color)
     state.favoriten = state.favoriten or {}
     state.favoriten[key(id)] = color
     persist()
+    -- the pair planner's lists show the stars too
+    if pair_screen then pcall(pair_screen.refresh_stars, pair_screen) end
 end
 
 function favourite_name(color)
@@ -5927,6 +5982,20 @@ local function nest_box_text(b)
     if egg and not egg.flags.forbid and setting('protect_eggs', DEFAULTS.protect_eggs) and not eggs_protected() then
         table.insert(lines, {text = T('nest_cannot_tell'), pen = COLOR_YELLOW}) -- EN: "Your dwarves can't tell whether these eggs ar..."
     end
+    -- claimed by an animal on another pasture: it cannot come here
+    local u, zone = nest_claim_away(b)
+    if u then
+        lines = lines or {}
+        local since = (state.nest_away or {})[key(b.id)]
+        if egg and since then
+            -- her eggs get cold: the hours left until the clutch is given up
+            local hours = math.max(1, math.ceil((EGGS_COLD_TICKS - (now() - since)) / (TICKS_PER_DAY / 24)))
+            table.insert(lines, {text = T('nest_mother_moved', short_animal_name(u), pasture_name(zone), hours), -- EN: "The mother, %s, was moved to %s. Bring her ba..."
+                pen = COLOR_LIGHTRED})
+        else
+            table.insert(lines, {text = T('nest_claim_away', short_animal_name(u), pasture_name(zone)), pen = COLOR_YELLOW}) -- EN: "Claimed by %s on %s: she cannot reach this ne..."
+        end
+    end
     return lines
 end
 
@@ -6591,6 +6660,9 @@ function HerdBookWindow:init()
                 widgets.HotkeyLabel{frame = {b = 0, l = 0, h = 1, w = 3 + #T('hb_programme_toggle')}, key = 'CUSTOM_Z', -- EN: "Breeding programme on/off"
                     label = T('hb_programme_toggle'), -- EN: "Breeding programme on/off"
                     on_activate = function() self:toggle_programme() end},
+                widgets.HotkeyLabel{frame = {b = 0, l = 6 + #T('hb_programme_toggle'), h = 1, w = 3 + #T('hb_cap_key')}, key = 'CUSTOM_K', -- EN: "Breeding programme on/off" | "Species cap"
+                    label = T('hb_cap_key'), -- EN: "Species cap"
+                    on_activate = function() self:ask_species_cap() end},
             }},
             widgets.Panel{subviews = {
                 widgets.Label{view_id = 'animals_title', frame = {t = 0, l = 0}, text = ''},
@@ -6780,6 +6852,12 @@ function HerdBookWindow:onInput(keys)
             self:toggle_programme(idx)
             return true
         end
+        -- a click on All/cap: the species' own cap
+        if x and idx and x >= ICON_W + 44 and x <= ICON_W + 53 then
+            list:setSelected(idx)
+            self:ask_species_cap(idx)
+            return true
+        end
     end
     if self.subviews.pages:getSelected() == 2 then
         for code, view in pairs({CUSTOM_SHIFT_X = 'sex_filter', CUSTOM_SHIFT_J = 'age_filter', CUSTOM_SHIFT_T = 'star_filter'}) do
@@ -6833,7 +6911,7 @@ function HerdBookWindow:refresh_programme()
         local text = {{text = T('prog_status', to_sort, why.right or 0), -- EN: "%d to sort, %d already on pastures of their sex."
             pen = to_sort > 0 and COLOR_YELLOW or COLOR_GREY}}
         local stays = {}
-        for _, r in ipairs{'placed', 'box', 'pair', 'caged', 'pet', 'hunt'} do
+        for _, r in ipairs{'placed', 'box', 'pair', 'brooding', 'caged', 'pet', 'hunt'} do
             if (why[r] or 0) > 0 then table.insert(stays, T('prog_stay_' .. r, why[r])) end
         end
         if #stays > 0 then
@@ -7019,7 +7097,7 @@ function HerdBookWindow:refresh_species()
     local choices = {}
     for _, row in ipairs(herd_species()) do
         local state_text, state_pen
-        local cap = species_cap()
+        local cap = species_cap(row.race)
         if row.adults + row.young >= cap then   -- young count too (see GAME_CAP)
             state_text, state_pen = T('warn_species_limit'), COLOR_LIGHTRED -- EN: "species limit reached"
         elseif row.young > 0.75 * (row.adults + row.young) then
@@ -7038,13 +7116,45 @@ function HerdBookWindow:refresh_species()
             {text = rpad(row.males, 5), pen = COLOR_LIGHTCYAN},
             {text = rpad(row.young, 8)},
             -- all animals of the species against the cap (the game counts young too)
-            {text = rpad((row.adults + row.young) .. '/' .. cap, 10), pen = row.adults + row.young >= 0.9 * cap and COLOR_YELLOW or nil},
+            -- (white: the species has its own cap; a click on it changes it)
+            {text = rpad((row.adults + row.young) .. '/' .. cap, 10), pen = row.adults + row.young >= 0.9 * cap and COLOR_YELLOW
+                or species_cap_own(row.race) and COLOR_WHITE or nil},
             '  ', {text = state_text, pen = state_pen}}})
     end
     if #choices == 0 then
         table.insert(choices, {text = {{text = T('hb_none'), pen = COLOR_GREY}}}) -- EN: "No animals in the fortress."
     end
     self.subviews.species:setChoices(choices)
+end
+
+-- The cap of the selected species: its own, or the setting for all
+SPECIES_CAPS = {100, 200, 500, 1000}   -- 50 is the game's own (default)
+function HerdBookWindow:ask_species_cap(idx)
+    local list = self.subviews.species
+    local choice = list:getChoices()[idx or list:getSelected() or 0]
+    if not choice or not choice.race then return end
+    local race = choice.race
+    local name = species_title(race, true)
+    local own = species_cap_own(race)
+    local general = tonumber(state.obergrenze) or DEFAULTS.pop_cap
+    local options = {{key = 'CUSTOM_D', text = T('cap_choice_default', general), fn = function() -- EN: "default (%d)"
+        set_species_cap(race, nil)
+        persist()
+        self:refresh_species()
+    end}}
+    for i, n in ipairs(SPECIES_CAPS) do
+        table.insert(options, {key = ('STRING_A%03d'):format(48 + i), text = tostring(n), fn = function()   -- keys 1 to 4
+            local before = species_cap(race)
+            set_species_cap(race, n)
+            persist()
+            self:refresh_species()
+            if n > before then
+                ask_choice(T('cap_title'), T('cap_raised', species_title(race, false), n), COLOR_YELLOW, -- EN: "Species cap" | "%s cap raised to %d. Warning: Keep an eye on..."
+                    {{key = 'SELECT', text = T('input_ok'), fn = function() end}}, true) -- EN: "OK"
+            end
+        end})
+    end
+    ask_choice(T('cap_title'), T(own and 'cap_question_own' or 'cap_question', name, species_cap(race)), COLOR_WHITE, options) -- EN: "Species cap"
 end
 
 -- Ticks or unticks the selected species for the breeding programme
@@ -7220,13 +7330,15 @@ function HerdBookWindow:refresh_pairs()
         local others, others_pen = 0, COLOR_YELLOW
         local zone = here and pasture_of(f) and df.building.find(pasture_of(f)) or nil
         if zone then
-            -- other animals on the female's pasture: young or other species
-            -- only (yellow), or one that could mate with the pair (red)
+            -- other animals on the female's pasture: young, other species or
+            -- other females (yellow), or a male that could father her young
+            -- (red; another female, e.g. of a shared male's second pair, is no
+            -- threat)
             for _, uid in ipairs(zone and zone.assigned_units or {}) do
                 if uid ~= f.id and uid ~= m.id then
                     others = others + 1
                     local o = df.unit.find(uid)
-                    if o and o.race == f.race and not dfhack.units.isDead(o) and can_breed(o) then
+                    if o and o.race == f.race and not dfhack.units.isDead(o) and dfhack.units.isMale(o) and can_breed(o) then
                         others_pen = COLOR_LIGHTRED
                     end
                 end
@@ -8578,7 +8690,7 @@ end
 -- A question with its answers as keys (all shown and clickable); Esc
 -- cancels. options: {{key =, text =, fn =}, ...}
 AskChoiceWindow = defclass(AskChoiceWindow, widgets.Window)
-AskChoiceWindow.ATTRS{text = '', pen = COLOR_WHITE, options = {}, resizable = false, draggable = false,
+AskChoiceWindow.ATTRS{text = '', pen = COLOR_WHITE, options = {}, no_cancel = false, resizable = false, draggable = false,
     frame_inset = {t = 0, b = 0, l = 1, r = 1}}
 
 function AskChoiceWindow:init()
@@ -8592,8 +8704,10 @@ function AskChoiceWindow:init()
         table.insert(keys, {key = o.key, key_sep = ': ', text = o.text .. '   ',
             on_activate = function() self.parent_view:dismiss() o.fn() end})
     end
-    table.insert(keys, {key = 'LEAVESCREEN', key_sep = ': ', text = T('pasture_key_cancel'), -- EN: "cancel"
-        on_activate = function() self.parent_view:dismiss() end})
+    if not self.no_cancel then
+        table.insert(keys, {key = 'LEAVESCREEN', key_sep = ': ', text = T('pasture_key_cancel'), -- EN: "cancel"
+            on_activate = function() self.parent_view:dismiss() end})
+    end
     self.frame.h = #text // 2 + 4
     self:addviews{
         widgets.Label{frame = {t = 0, l = 0, r = 0}, text = text},
@@ -8602,15 +8716,17 @@ function AskChoiceWindow:init()
 end
 
 AskChoiceScreen = defclass(AskChoiceScreen, gui.ZScreen)
-AskChoiceScreen.ATTRS{focus_path = 'bloodlines/ask', title = '', text = '', pen = COLOR_WHITE, options = {}, defocusable = false}
+AskChoiceScreen.ATTRS{focus_path = 'bloodlines/ask', title = '', text = '', pen = COLOR_WHITE, options = {}, no_cancel = false,
+    defocusable = false}
 
 function AskChoiceScreen:init()
     self:addviews{AskChoiceWindow{frame_title = self.title, frame = {w = 90, h = 8},
-        text = self.text, pen = self.pen, options = self.options}}
+        text = self.text, pen = self.pen, options = self.options, no_cancel = self.no_cancel}}
 end
 
-function ask_choice(title, text, pen, options)
-    AskChoiceScreen{title = title, text = text, pen = pen, options = options}:show()
+-- no_cancel: a message with only its options (Esc still closes it)
+function ask_choice(title, text, pen, options, no_cancel)
+    AskChoiceScreen{title = title, text = text, pen = pen, options = options, no_cancel = no_cancel}:show()
 end
 
 PastureChoiceScreen = defclass(PastureChoiceScreen, gui.ZScreen)
@@ -8940,10 +9056,129 @@ end
 -- As sort_role, but says why an animal stays: 'caged', 'pet', 'hunt',
 -- 'box' (breeding box), 'placed' (by the player), 'right' (already on a
 -- pasture of its sex) or nil (not a fort animal)
+-- Pasture (zone) at a tile, or nil
+function pasture_at(x, y, z)
+    for _, zone in ipairs(all_pastures()) do
+        if zone.z == z and dfhack.buildings.containsTile(zone, x, y) then return zone end
+    end
+end
+
+-- The animal that claimed a nest box and its pasture, if that pasture does
+-- not hold the box: a pastured animal cannot leave its pasture, so it never
+-- sits on that box. (The game broods her eggs there anyway: the incubation
+-- counts on with the claim alone, measured 2026-12-18 with elk bird 760 a
+-- level away. But no other hen can use the box.)
+function nest_claim_away(b)
+    if not b.claimed_by or b.claimed_by < 0 then return nil end
+    local u = df.unit.find(b.claimed_by)
+    if not u or dfhack.units.isDead(u) then return nil end
+    local here = pasture_of(u)
+    if not here then return nil end
+    local box_zone = pasture_at(b.x1, b.y1, b.z)
+    if box_zone and box_zone.id == here then return nil end
+    return u, df.building.find(here)
+end
+
+-- Hens on a pasture keep claiming nest boxes outside it, which they can
+-- never reach (seen 2026-12-18: one peahen held three boxes at once, a
+-- T-rex's box went to a peahen on another pasture). Every 100 ticks such
+-- claims are released, unless the box holds the claimant's own eggs: the
+-- game broods them as long as the claim stands (user 2026-12-18: keep
+-- those). The claim lives on the box alone (claimed_by, claim_timeout).
+-- A mother moved to another pasture away from her clutch (by hand: the
+-- sorting leaves brooding mothers alone) has a day to come back, like a
+-- real clutch that survives some hours without warmth (user 2026-12-18).
+-- After that the eggs are cold: the claim is released, so the game stops
+-- brooding them, and the eggs are allowed again for the kitchen.
+-- state.nest_away: [nest box id] = tick the mother was first seen away.
+STALE_CLAIM_TICKS = 100
+EGGS_COLD_TICKS = 1200   -- a day
+last_claim_check = last_claim_check or 0
+function release_stale_claims()
+    local t = now()
+    if t >= last_claim_check and t - last_claim_check < STALE_CLAIM_TICKS then return false end
+    last_claim_check = t
+    state.nest_away = state.nest_away or {}
+    local away, changed = state.nest_away, false
+    local seen = {}
+    for _, b in ipairs(df.global.world.buildings.other.NEST_BOX) do
+        local u = nest_claim_away(b)
+        if u then
+            local own = {}
+            for _, egg in ipairs(df.global.world.items.other.EGG) do
+                if egg.hatchling_mother_id == u.id then
+                    local x, y, z = dfhack.items.getPosition(egg)
+                    if x == b.x1 and y == b.y1 and z == b.z then table.insert(own, egg) end
+                end
+            end
+            local k = key(b.id)
+            if #own == 0 then
+                b.claimed_by = -1
+                b.claim_timeout = 0
+            elseif not away[k] then
+                away[k] = t
+                seen[k] = true
+                changed = true
+            elseif t - away[k] >= EGGS_COLD_TICKS then
+                -- cold: given up
+                local n = 0
+                for _, egg in ipairs(own) do
+                    egg.flags.forbid = false
+                    n = n + egg.stack_size
+                    local rec = state.eggs and state.eggs[key(egg.id)]
+                    if rec then rec.freed = true end
+                end
+                b.claimed_by = -1
+                b.claim_timeout = 0
+                local cr = df.creature_raw.find(u.race)
+                table.insert(pending_announcements, {text = T('announce_clutch_cold', n, cr and cr.name[0] or '?'), -- EN: "A clutch of %d %s eggs got cold: its mother w..."
+                    unit = u.id})
+                away[k] = nil
+                changed = true
+            else
+                seen[k] = true
+            end
+        end
+    end
+    for k in pairs(away) do
+        if not seen[k] then away[k] = nil changed = true end   -- she is back, or the clutch is gone
+    end
+    return changed
+end
+
+-- unit id -> true for mothers with fertile eggs in a nest box they claimed
+-- and can reach; built once per tick
+brood_claims_cache = brood_claims_cache or {}
+function brooding_claim(u)
+    local t = now()
+    if brood_claims_cache.t ~= t then
+        local boxes, map = {}, {}
+        for _, b in ipairs(df.global.world.buildings.other.NEST_BOX) do
+            if b.claimed_by and b.claimed_by >= 0 then boxes[b.x1 .. ',' .. b.y1 .. ',' .. b.z] = b end
+        end
+        if next(boxes) then
+            for _, egg in ipairs(df.global.world.items.other.EGG) do
+                if egg.egg_flags.fertile then
+                    local x, y, z = dfhack.items.getPosition(egg)
+                    local b = x and boxes[x .. ',' .. y .. ',' .. z]
+                    if b and egg.hatchling_mother_id == b.claimed_by and not nest_claim_away(b) then
+                        map[b.claimed_by] = true
+                    end
+                end
+            end
+        end
+        brood_claims_cache = {t = t, map = map}
+    end
+    return brood_claims_cache.map[u.id] == true
+end
+
 function sort_reason(u, take_placed, from_breeding)
     if dfhack.units.isDead(u) or not dfhack.units.isFortControlled(u) or dfhack.units.isCitizen(u)
         or not dfhack.units.isAnimal(u) then return end
     if u.flags1.caged or u.flags1.chained then return nil, 'caged' end
+    -- a mother on her clutch stays with it (moved away she can no longer
+    -- reach her nest box)
+    if brooding_claim(u) then return nil, 'brooding' end
     if u.relationship_ids.PetOwner ~= -1 then return nil, 'pet' end
     if not setting('sort_hunters', false) and hunt_or_war(u) then return nil, 'hunt' end
     local sex = dfhack.units.isFemale(u) and 'f' or dfhack.units.isMale(u) and 'm'
@@ -9103,7 +9338,7 @@ function breeding_box_animals(race)
     for _, u in ipairs(herd_animals(race)) do
         local here = pasture_of(u)
         if here and pasture_role(here) == 'b' then
-            if brooding[u.id] then stay = stay + 1 else table.insert(list, u) end
+            if brooding[u.id] or brooding_claim(u) then stay = stay + 1 else table.insert(list, u) end
         end
     end
     return list, stay
@@ -9126,6 +9361,7 @@ end
 -- sorting), so they can be looked at in the breeding box until then. Young
 -- that grew up in the last four weeks are caught too.
 AUTO_SORT_BEFORE = 7 / 336    -- years
+YOUNG_HUNGER_SORT = 20000     -- young grazers without grass go at this hunger (fed ones stay near 10,000)
 AUTO_SORT_AFTER = 28 / 336
 function auto_sort_daily()
     if not next(state.auto_sort or {}) then return end
@@ -9135,7 +9371,14 @@ function auto_sort_daily()
             local caste = df.creature_raw.find(u.race).caste[u.caste]
             local grown = caste.misc.child_age or 0
             local age = dfhack.units.getAge(u, true) or 0
-            if age >= grown - AUTO_SORT_BEFORE and age <= grown + AUTO_SORT_AFTER then
+            -- young grazers without grass (a breeding box without grass, or
+            -- no pasture at all) go at once, before they get hungry
+            local here_ = pasture_of(u)
+            -- (once they start to get hungry, so they can still be seen in
+            -- the breeding box for a while: about one to two weeks)
+            local no_grass = is_grazer(u) and age < grown and u.counters2.hunger_timer >= YOUNG_HUNGER_SORT
+                and (not here_ or pasture_stats(df.building.find(here_)).grass == 0)
+            if no_grass or (age >= grown - AUTO_SORT_BEFORE and age <= grown + AUTO_SORT_AFTER) then
                 -- the game puts young on their mother's pasture at birth: that
                 -- counts as placed by the mod, not by the player
                 local here, mother = pasture_of(u), df.unit.find(state.children[key(u.id)].mother or -1)
@@ -9408,6 +9651,15 @@ function PairPlannerScreen:fill_females(select_id)
         return x.name < y.name
     end)
     self:set_rows(self.females, rows, select_id)
+end
+
+-- both lists again after a star changed, the same animals selected
+function PairPlannerScreen:refresh_stars()
+    local _, f = self.females:getSelected()
+    local _, m = self.males:getSelected()
+    local fid, mid = f and f.id, m and m.id
+    self:fill_females(fid)
+    self:fill_males(mid)
 end
 
 -- males, the least related to the selected female first
@@ -10354,8 +10606,9 @@ function SettingsWindow:init()
         pg.layout(HELP_WIDTH)
         needed = math.max(needed, pg.row)
     end
-    -- tall enough for the longest page: tabs 3, footer 2, frame 2
-    needed = needed + 7
+    -- tall enough for the longest page: tabs 3, footer 2, frame and insets 4
+    -- (measured: a page row at + 8 was still cut off)
+    needed = needed + 9
     local _, screen_h = dfhack.screen.getWindowSize()
     if self.frame and self.frame.h and self.frame.h < needed then
         self.frame.h = math.min(needed, screen_h - 2)
@@ -10384,7 +10637,17 @@ function SettingsWindow:postUpdateLayout(frame_body)
     local width = math.max(40, frame_body.width - 5)
     if width == self.help_width then return end
     self.help_width = width
-    for _, pg in ipairs(self.setting_pages) do pg.layout(width) end
+    local needed = 0
+    for _, pg in ipairs(self.setting_pages) do
+        pg.layout(width)
+        needed = math.max(needed, pg.row)
+    end
+    -- the real width may wrap the help texts into more rows than at init
+    needed = needed + 9
+    local _, screen_h = dfhack.screen.getWindowSize()
+    if self.frame and self.frame.h and self.frame.h < needed then
+        self.frame.h = math.min(needed, screen_h - 2)
+    end
     self:updateLayout()
 end
 

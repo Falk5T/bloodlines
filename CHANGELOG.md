@@ -241,6 +241,19 @@ affected.
   map (e.g. a trained animal that goes wild), nobody broods the eggs any
   more: the mod allows them again and says so in an announcement. The nest
   box then shows the clutch as abandoned.
+- **Brooding mothers stay:** sorting (o, O and automatic) leaves a mother with
+  fertile eggs in a nest box she claimed where she is ("brooding" in the
+  status line).
+- **Young grazers without grass** (born in a breeding box without grass, or
+  without a pasture) are sorted onto the pastures of their sex once they
+  start to get hungry (after about one to two weeks, so they can still be
+  watched in the breeding box) when automatic sorting is on, not only a week
+  before they grow up.
+- **Cap per species:** a click on a species' **All/cap** in the herd book (or
+  **k**) asks how high its cap should be: default (the setting "Animals per
+  species", normally the game's 50), 100, 200, 500 or 1000. A species with its own cap shows it in
+  white. Raising it brings a reminder to watch the FPS. So the dogs can go up
+  to 100 while every other species stays at 50.
 - **Hunger alarm** (settings, General tab, key **h**): grazers going hungry,
   e.g. a pair in a small breeding box, get an announcement once a day per
   pasture (which animals, which pasture, how many grass tiles; a click jumps
@@ -335,6 +348,14 @@ affected.
   than 75 % of the herd.
 
 ### Dwarf Fortress bugs fixed or worked around
+- **Nest boxes claimed from another pasture** (the game's bug 8668): hens on a
+  pasture claim nest boxes outside it, which they can never reach, so no
+  other hen can use them (one peahen held three). Such claims are released.
+  The game also broods a clutch by the claim alone, even with the mother
+  moved away: now a mother moved to another pasture has a day to come back
+  (the nest box sheet says so in red, with the hours left); then the eggs
+  are cold, the claim is released and the eggs are allowed again for the
+  kitchen (with an announcement).
 - **Covering a pregnant animal again restarted her pregnancy:** when a male
   mates again with a female that is already pregnant, the game sets her
   pregnancy back to the full six months and makes him the father. With the
