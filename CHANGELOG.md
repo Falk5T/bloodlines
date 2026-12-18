@@ -262,6 +262,16 @@ affected.
   where. By default the game pauses at the second announcement (about three
   weeks before the animal dies), so animals do not starve while nobody
   watches; it can be set to announcements only or off.
+- **How long the grass lasts:** the Programme tab shows under the table, for
+  the selected pasture with grazers, how long its grass will probably last or
+  that it grows back as fast as it is eaten. The mod measures the grass of
+  such pastures once a day and estimates from the trend of the last two
+  weeks; before that it guesses from the grazers' need, so a small box with
+  too little grass is flagged at once. How exact it is depends on the best
+  animal caretaker or trainer: without skill "running short" or "probably
+  enough", from Proficient in seasons, from Expert in days (with details
+  always on: days). No effect on existing saves; the measurements start the
+  day after loading.
 - **Brooding mothers do not go wild:** trained animals that are not domestic
   (elk birds, smilodons ...) slowly forget their training and go wild in the
   end. A mother sitting on her clutch for 84 days could not be trained

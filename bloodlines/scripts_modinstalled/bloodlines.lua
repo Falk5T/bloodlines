@@ -353,6 +353,7 @@ local function default_state()
         -- auto_sort: [creature_id] = true: young are put on the sex pastures at birth
         -- cap_arten: [creature_id] = own cap of a species (nil: the setting obergrenze)
         -- nest_away: [nest box id] = tick the brooding mother was first seen on another pasture
+        -- grass_hist: [zone id] = daily grass measurements of a pasture with grazers (section 19)
         -- wild_hold: [unit_id] = RevertWildTimer held while she broods (section 7d)
         -- mod_pasture: [unit id] = zone id the mod put the animal on (others are never moved)
         show_mental = nil, -- mental attributes in the details window: true | false
@@ -3359,6 +3360,8 @@ local function scan()
         metabolism_all()
         local ok_h, err_h = pcall(hold_wild_while_brooding)
         if not ok_h then dfhack.printerr('bloodlines: holding training failed: ' .. tostring(err_h)) end
+        local ok_gr, err_gr = pcall(grass_daily)
+        if not ok_gr then dfhack.printerr('bloodlines: grass measurement failed: ' .. tostring(err_gr)) end
         local ok_g, err_g = pcall(hunger_alarm_daily)
         if not ok_g then dfhack.printerr('bloodlines: hunger alarm failed: ' .. tostring(err_g)) end
         wool_all()
@@ -6848,8 +6851,11 @@ function HerdBookWindow:init()
                         on_activate = function() self:toggle_option('sort_hunters', false) end}}}),
                 widgets.Label{view_id = 'prog_result', frame = {t = 6, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 widgets.Label{view_id = 'prog_head', frame = {t = 7, l = 0}, text = ''},
-                PastureList{view_id = 'pastures', frame = {t = 8, l = 0, r = 0, b = 3},
+                PastureList{view_id = 'pastures', frame = {t = 8, l = 0, r = 0, b = 4},
+                    on_select = function(_, choice) self:update_grass_line(choice) end,
                     on_double_click = function(_, choice) if choice and choice.zone then rename_pasture(choice.zone, function() self:refresh_programme() end) end end},
+                -- how long the grass of the selected pasture lasts
+                widgets.Label{view_id = 'prog_grass', frame = {b = 3, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 widgets.Label{view_id = 'prog_touch', frame = {b = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 clickable_tokens(ClickLabel{frame = {b = 1, l = 0}, text = {
                     {key = 'CUSTOM_M', key_sep = ': ', text = T('role_m') .. '   ', on_activate = function() self:set_role('m') end}, -- EN: "male pasture"
@@ -6982,6 +6988,15 @@ function HerdBookWindow:refresh_programme()
     self.subviews.prog_touch:setText(next(touching_pastures()) and {{text = T('prog_touch_warn'), pen = COLOR_LIGHTRED}} or '') -- EN: "(!) Male and female pastures of one species t..."
     self.subviews.pastures:set_rows(rows, not self.prog_picked and sel and sel.id or nil)
     self.prog_picked = true
+    local _, choice = self.subviews.pastures:getSelected()
+    self:update_grass_line(choice)
+end
+
+function HerdBookWindow:update_grass_line(choice)
+    local label = self.subviews.prog_grass
+    if not label then return end
+    local ok, text, pen = pcall(grass_line, choice and choice.zone)
+    label:setText(ok and text and {{text = text, pen = pen}} or '')
 end
 
 -- The zone view's pasture changed: mark it and select its row
@@ -8864,6 +8879,129 @@ end
 function is_grazer(u)
     local caste = df.creature_raw.find(u.race).caste[u.caste]
     return caste.flags.GRAZER and true or false
+end
+
+-- How long the grass of a pasture lasts. Measured 2026-12-18 (grass.csv,
+-- 200 days, spring to autumn): on most pastures the grass grows back about
+-- as fast as it is eaten, a few lose a little every day, and small boxes
+-- run empty within days (the user's draltha pair starved in one). So the
+-- mod measures each pasture's grass once a day and estimates from the trend
+-- of the last days. Until there are three measurements with about the same
+-- grazers it only guesses, to warn about small boxes at once: the grazers
+-- eat about 2.5 per need unit a day (1200 / the caste's grazer value), and a
+-- grass tile grew back up to about 8 a day (Pasture 4, 125 grass tiles,
+-- 156 grazers, lost only 19 a day).
+-- state.grass_hist: [zone id] = {{d = day, a = amount, n = need}, ...}
+GRASS_HISTORY = 14
+
+-- all grass on a pasture (each tile up to 100 per grass type)
+function grass_amount(zone)
+    local total = 0
+    for x = zone.x1, zone.x2 do
+        for y = zone.y1, zone.y2 do
+            if dfhack.buildings.containsTile(zone, x, y) then
+                local b = dfhack.maps.getTileBlock(x, y, zone.z)
+                if b then
+                    for _, ev in ipairs(b.block_events) do
+                        if df.block_square_event_grassst:is_instance(ev) then total = total + ev.amount[x % 16][y % 16] end
+                    end
+                end
+            end
+        end
+    end
+    return total
+end
+
+-- grass the grazers assigned to a pasture need a day, and how many they are
+function pasture_grazer_need(zone)
+    local need, n = 0, 0
+    for _, id in ipairs(zone.assigned_units) do
+        local u = df.unit.find(id)
+        if u and not dfhack.units.isDead(u) and is_grazer(u) then
+            n = n + 1
+            need = need + 1200 / math.max(1, df.creature_raw.find(u.race).caste[u.caste].misc.grazer)
+        end
+    end
+    return need, n
+end
+
+-- once a day: the grass of every pasture with grazers
+function grass_daily()
+    state.grass_hist = state.grass_hist or {}
+    local hist = state.grass_hist
+    local day = df.global.cur_year * 336 + df.global.cur_year_tick // 1200
+    local seen = {}
+    for _, zone in ipairs(all_pastures()) do
+        local need, n = pasture_grazer_need(zone)
+        if n > 0 then
+            local k = key(zone.id)
+            seen[k] = true
+            local h = hist[k] or {}
+            if not h[#h] or h[#h].d ~= day then
+                table.insert(h, {d = day, a = grass_amount(zone), n = math.floor(need * 10 + 0.5) / 10})
+                while #h > GRASS_HISTORY do table.remove(h, 1) end
+            end
+            hist[k] = h
+        end
+    end
+    for k in pairs(hist) do if not seen[k] then hist[k] = nil end end
+    return true
+end
+
+-- days the grass lasts (math.huge: it grows back as fast as it is eaten),
+-- whether that is only a guess, and the grazers on it; nil without grazers
+function grass_estimate(zone)
+    local need, n = pasture_grazer_need(zone)
+    if n == 0 then return nil end
+    local amount = grass_amount(zone)
+    local pts = {}
+    for _, e in ipairs((state.grass_hist or {})[key(zone.id)] or {}) do
+        if math.abs(e.n - need) <= 0.25 * math.max(need, 1) then table.insert(pts, e) end
+    end
+    local loss, guess
+    if #pts >= 3 then
+        -- slope of the amount over the days (least squares)
+        local sx, sy, sxx, sxy = 0, 0, 0, 0
+        for _, e in ipairs(pts) do sx, sy, sxx, sxy = sx + e.d, sy + e.a, sxx + e.d * e.d, sxy + e.d * e.a end
+        local m = #pts
+        local den = m * sxx - sx * sx
+        loss = den ~= 0 and -(m * sxy - sx * sy) / den or 0
+    else
+        loss = need * 2.5 - pasture_stats(zone).grass * 8
+        guess = true
+    end
+    if amount <= 0 then return 0, guess, n end
+    if loss <= 0.5 then return math.huge, guess, n end
+    return amount / loss, guess, n
+end
+
+-- the line under the programme table for a pasture: text and pen, or nil
+-- (level: the fort's knowledge, given by the tests)
+function grass_line(zone, level)
+    local days, guess = grass_estimate(zone)
+    if not days then return nil end
+    local name = pasture_name(zone)
+    level = level or knowledge_level()
+    if days == 0 then return T('grass_empty', name), COLOR_LIGHTRED end -- EN: "%s: the grass is used up."
+    if guess and days == math.huge then return T('grass_measuring', name), COLOR_GREY end -- EN: "%s: the grass is being measured; an estimate..."
+    local pen = days < 28 and COLOR_LIGHTRED or days < 84 and COLOR_YELLOW or COLOR_GREEN
+    local text
+    if days == math.huge then
+        text = T('grass_keeps_up', name) -- EN: "%s: the grass grows back as fast as it is eaten."
+    elseif level >= 2 then
+        local d = math.floor(days + 0.5)
+        text = days >= 336 and T('grass_year', name) or d <= 1 and T('grass_day1', name) -- EN: "%s: the grass will probably last a year or more." | "%s: the grass will probably last about a day."
+            or T('grass_days', name, d) -- EN: "%s: the grass will probably last about %d days."
+    elseif level == 1 then
+        local key_ = days < 84 and 'grass_season_less' or days < 168 and 'grass_season_1' or days < 252 and 'grass_season_2'
+            or days < 336 and 'grass_season_3' or 'grass_year'
+        text = T(key_, name)
+    else
+        text = T(days < 56 and 'grass_short' or 'grass_enough', name)
+        if days >= 56 then pen = COLOR_GREEN end
+    end
+    if guess and level >= 1 and days ~= math.huge then text = text .. T('grass_guess') end -- EN: "(first guess, measured over the next days)"
+    return text, pen
 end
 
 -- How much room an animal takes: its species' adult size (young grow into it)
