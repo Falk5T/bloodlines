@@ -350,6 +350,7 @@ local function default_state()
         -- pasture_species: [zone id] = {[creature_id] = true}: species a pasture was marked for
         -- pasture_roles: [zone id] = 'm' | 'f' | 'b' (male, female, breeding pasture)
         -- auto_sort: [creature_id] = true: young are put on the sex pastures at birth
+        -- wild_hold: [unit_id] = RevertWildTimer held while she broods (section 7d)
         -- mod_pasture: [unit id] = zone id the mod put the animal on (others are never moved)
         show_mental = nil, -- mental attributes in the details window: true | false
         relations = nil,   -- historical figures for the Relations tab: true | false
@@ -1603,6 +1604,43 @@ function metabolism_restore()
         end
     end
     state.fett_mod = {}
+end
+
+-- A trained animal that is not domestic forgets its training over time:
+-- its RevertWildTimer counts down, at 0 it drops a level, and a semi-wild
+-- one goes wild and leaves the map. A mother sitting on her clutch for 84
+-- days cannot be trained meanwhile, so the mod holds her timer where it was
+-- when she started brooding (a trainer can still raise it). Found
+-- 2026-12-18: nine elk birds went wild, one of them off her eggs.
+function hold_wild_while_brooding()
+    local ok_b, brood = pcall(brooding_mothers)
+    if not ok_b then brood = {} end
+    state.wild_hold = state.wild_hold or {}
+    local changed = false
+    for id, left in pairs(brood) do
+        local u = df.unit.find(id)
+        if u and left > 0 then
+            for _, m in ipairs(u.status.misc_traits) do
+                if m.id == df.misc_trait_type.RevertWildTimer then
+                    local k = key(id)
+                    local hold = state.wild_hold[k]
+                    if not hold or m.value > hold then
+                        state.wild_hold[k] = m.value   -- started brooding, or trained meanwhile
+                        changed = true
+                    elseif m.value < hold then
+                        m.value = hold
+                    end
+                end
+            end
+        end
+    end
+    for k in pairs(state.wild_hold) do
+        if not brood[tonumber(k)] then
+            state.wild_hold[k] = nil
+            changed = true
+        end
+    end
+    return changed
 end
 
 -- Once a day for all fortress animals
@@ -2957,6 +2995,15 @@ do
         return hf and df.unit.find(hf.unit_id) or nil
     end
 
+    -- True if the mother of a clutch is dead or no longer on the map
+    function clutch_orphaned(egg, rec)
+        local id = egg.hatchling_mother_id
+        if id == -1 then id = rec.mother or -1 end
+        if id == -1 then return false end   -- unknown mother: cannot tell
+        local u = df.unit.find(id)
+        return not u or dfhack.units.isDead(u) or not dfhack.units.isActive(u)
+    end
+
     -- Records new fertile eggs, follows them when moved and notices hatching.
     -- Returns true if the state changed.
     function scan_eggs()
@@ -2986,6 +3033,17 @@ do
                         changed = true
                     end
                 elseif x then
+                    -- a clutch whose mother is gone (dead, gone wild and left
+                    -- the map ...) is never brooded again: the protection
+                    -- ends, so the eggs can go to the kitchen
+                    if egg.flags.forbid and not rec.freed and clutch_orphaned(egg, rec) then
+                        rec.freed = true
+                        egg.flags.forbid = false
+                        local cr = df.creature_raw.find(egg.race)
+                        table.insert(pending_announcements, {text = T('announce_clutch_freed', -- EN: "A clutch of %d %s eggs has lost its mother. T..."
+                            egg.stack_size, cr and cr.name[0] or '?')})
+                        changed = true
+                    end
                     if rec.x ~= x or rec.y ~= y or rec.z ~= z then
                         rec.x, rec.y, rec.z = x, y, z
                         changed = true
@@ -3123,6 +3181,8 @@ local function scan()
     if state.meta_tag ~= day then
         state.meta_tag = day
         metabolism_all()
+        local ok_h, err_h = pcall(hold_wild_while_brooding)
+        if not ok_h then dfhack.printerr('bloodlines: holding training failed: ' .. tostring(err_h)) end
         wool_all()
         local ok_c, err_c = pcall(cap_warnings)
         if not ok_c then dfhack.printerr('bloodlines: cap warning failed: ' .. tostring(err_c)) end
@@ -5792,7 +5852,9 @@ nest_box_lines = function(b)
     local counter = egg.incubation_counter
     if counter <= 0 then return {{text = T('nest_eggs', n)}} end -- EN: "Eggs: %d."
     local days = counter // TICKS_PER_DAY
-    if b.claimed_by ~= egg.hatchling_mother_id then
+    local claimant = b.claimed_by ~= -1 and df.unit.find(b.claimed_by)
+    if b.claimed_by ~= egg.hatchling_mother_id or not claimant or dfhack.units.isDead(claimant)
+        or not dfhack.units.isActive(claimant) then
         return {{text = T('nest_abandoned', day_count(days), n), pen = COLOR_YELLOW}} -- EN: "Clutch abandoned (%s brooded). Eggs: %d."
     end
     local left = math.max(0, INCUBATION_TICKS - counter)
@@ -8817,14 +8879,63 @@ end
 -- share: grazers by grass tiles, others by tiles, counting every species
 -- already there. Returns moved, stayed (already right), and a table of the
 -- sexes with no pasture ({f = n, m = n}).
+-- How well a pasture of the right sex fits a species, lower is better:
+-- 1 marked for it, 2 not marked and the species already stands there,
+-- 3 not marked and empty, 4 not marked with only other species, 5 marked
+-- for other species. Shared pastures (one for all species) still work, a
+-- pasture of another species is only used when nothing else is left.
+-- self_here: the animal itself stands there (it does not count)
+function pen_tier(p, race, token, self_here)
+    if p.marked then return (token and p.marked[token]) and 1 or 5 end
+    local own = self_here and 1 or 0
+    if (p.races[race] or 0) > own then return 2 end
+    if (p.n or 0) <= own then return 3 end
+    return 4
+end
+
+-- An animal on a pasture of its sex moves on when the mod put it there (or
+-- the player allows moving placed ones) and a pasture that fits its species
+-- better exists, e.g. a young smilodon the old sorting put with the dogs
+function better_pen_free(u, here, pens, take_placed, from_breeding)
+    local _, why = sort_reason(u, take_placed, from_breeding)
+    if why ~= 'right' then return false end   -- pair, cage, pet ... stay
+    if take_placed == nil then take_placed = not setting('sort_respect', true) end
+    if not take_placed and (state.mod_pasture or {})[key(u.id)] ~= here then return false end
+    local token, now_tier = race_token(u.race), nil
+    for _, p in ipairs(pens) do
+        if p.zone.id == here then now_tier = pen_tier(p, u.race, token, true) end
+    end
+    if not now_tier then return false end
+    local grazer = is_grazer(u)
+    for _, p in ipairs(pens) do
+        if p.zone.id ~= here and not (grazer and p.grass == 0)
+            and pen_tier(p, u.race, token, false) < now_tier then
+            return true
+        end
+    end
+    return false
+end
+
+-- Compares two lists of numbers, first entry first
+function sort_key_less(a, b)
+    for i = 1, #a do
+        if a[i] ~= b[i] then return a[i] < b[i] end
+    end
+    return false
+end
+
 function sort_onto_pastures(units, take_placed, from_breeding)
     local pens = {f = {}, m = {}}
     for _, zone in ipairs(all_pastures()) do
         local role = pasture_role(zone.id)
         if pens[role] then
             local st, o = pasture_stats(zone), pasture_occupants(zone)
+            local races = {}   -- race -> animals of it there
+            for r, c in pairs(o.by_race) do races[r] = c.f + c.m end
+            local marked = (state.pasture_species or {})[key(zone.id)]
             table.insert(pens[role], {zone = zone, area = st.area, grass = st.grass,
-                load = o.load, grazer_load = o.grazer_load})
+                load = o.load, grazer_load = o.grazer_load, races = races, n = o.n,
+                marked = marked and next(marked) and marked or nil})
         end
     end
     local moved, stayed, missing = 0, 0, {}
@@ -8834,7 +8945,11 @@ function sort_onto_pastures(units, take_placed, from_breeding)
         local sex = dfhack.units.isFemale(u) and 'f' or dfhack.units.isMale(u) and 'm'
         local here = pasture_of(u)
         if sex and here and pasture_role(here) == sex and not dfhack.units.isDead(u) then
-            stayed = stayed + 1   -- already on a pasture of its sex, whoever put it there
+            if better_pen_free(u, here, pens[sex], take_placed, from_breeding) then
+                table.insert(list, {u = u, role = sex, w = pasture_weight(u), from = here})
+            else
+                stayed = stayed + 1   -- already on a fitting pasture of its sex
+            end
         else
             local role = sort_role(u, take_placed, from_breeding)
             if role then table.insert(list, {u = u, role = role, w = pasture_weight(u)}) end
@@ -8845,20 +8960,35 @@ function sort_onto_pastures(units, take_placed, from_breeding)
         local u, role = item.u, item.role
         local here = pasture_of(u)
         local grazer = is_grazer(u)
-        local best, best_share
+        local token = race_token(u.race)
+        local best, best_key
         for _, p in ipairs(pens[role]) do
             local share = grazer and (p.grazer_load + item.w) / math.max(p.grass, 0.5)
                 or (p.load + item.w) / math.max(p.area, 1)
-            if grazer and p.grass == 0 then share = share + 1e12 end   -- only if nothing else
-            if not best or share < best_share then best, best_share = p, share end
+            local k = {grazer and p.grass == 0 and 1 or 0,   -- a grazer needs grass first
+                pen_tier(p, u.race, token, p.zone.id == here), share}
+            if not best or sort_key_less(k, best_key) then best, best_key = p, k end
         end
         if not best then
             missing[role] = (missing[role] or 0) + 1
+        elseif best.zone.id == item.from then
+            stayed = stayed + 1   -- nothing better left after all
         else
             assign_pasture(u, best.zone)
             state.mod_pasture = state.mod_pasture or {}
             state.mod_pasture[key(u.id)] = best.zone.id
-            best.load = best.load + item.w
+            if item.from then
+                for _, p in ipairs(pens[role]) do
+                    if p.zone.id == item.from then
+                        p.load, p.n = p.load - item.w, p.n - 1
+                        p.races[u.race] = (p.races[u.race] or 1) - 1
+                        if p.races[u.race] <= 0 then p.races[u.race] = nil end
+                        if grazer then p.grazer_load = p.grazer_load - item.w end
+                    end
+                end
+            end
+            best.load, best.n = best.load + item.w, best.n + 1
+            best.races[u.race] = (best.races[u.race] or 0) + 1   -- the next ones of the species follow it
             if grazer then best.grazer_load = best.grazer_load + item.w end
             moved = moved + 1
         end

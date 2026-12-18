@@ -51,9 +51,13 @@ affected.
   pasture with its tiles, grass tiles and animals. Mark pastures as **male**,
   **female** or **breeding** pastures (keys m, f, b; several species can
   share them, and there can be any number of each); Enter shows a pasture on
-  the map. **o** puts the chosen species onto the pastures of its sex, each
-  animal where it takes the smallest share (grazers by grass, others by
-  room, counting every animal's size). The mod only moves animals without a
+  the map. **o** puts the chosen species onto the pastures of its sex:
+  first the ones marked for the species, then ones where it already stands,
+  then empty ones; a pasture of other species only when nothing else is
+  left. Among equal ones each animal goes where it takes the smallest share
+  (grazers by grass, others by room, counting every animal's size). Animals
+  the mod placed on a pasture that fits worse (e.g. young smilodons with the
+  dogs) move to a better one when sorting again. The mod only moves animals without a
   pasture and ones it placed itself; for animals you placed it asks first.
   Breeding pastures, cages, chains and pets are never touched. **O** moves
   all of the species' animals out of the breeding boxes onto the pastures
@@ -233,7 +237,14 @@ affected.
   `bloodlines eggs on|off`, on by default): newly laid fertile eggs are
   forbidden, so dwarves leave them in the nest box instead of hauling them to a
   food stockpile. Infertile eggs stay free for the kitchen. Allowing a clutch
-  again by hand is respected.
+  again by hand is respected. When the mother of a clutch dies or leaves the
+  map (e.g. a trained animal that goes wild), nobody broods the eggs any
+  more: the mod allows them again and says so in an announcement. The nest
+  box then shows the clutch as abandoned.
+- **Brooding mothers do not go wild:** trained animals that are not domestic
+  (elk birds, smilodons ...) slowly forget their training and go wild in the
+  end. A mother sitting on her clutch for 84 days could not be trained
+  meanwhile, so the mod holds her training where it was while she broods.
 - **Settings in tabs:** General, Genes, Traits and Display, switched by click
   or Ctrl+T / Ctrl+Y. The window is much shorter.
 - **Traits page in the details window** (tab, or key **a**): colours per body
