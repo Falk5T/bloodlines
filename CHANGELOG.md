@@ -31,7 +31,7 @@ affected.
 - **Nickname dialog:** Ctrl+R (or a click) puts in a free name from the list,
   again for another one; Ctrl+G the generation code. Enter confirms.
 - **Switch name lists on and off:** the Names tab lists every file with a box
-  in front. Enter or a double click switches it off for this fortress, so you
+  in front. Enter or a click switches it off for this fortress, so you
   can, say, leave out the racehorse names and only use a Workshop name pack.
 - **When a species' names run out:** a new setting picks between the list for
   all species (default) or the species' own names again with a number

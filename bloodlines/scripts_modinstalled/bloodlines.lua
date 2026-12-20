@@ -11247,11 +11247,10 @@ function SettingsWindow:init()
     names.add(widgets.Label{view_id = 'names_summary', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
         function(row) return {t = row, l = 3 + #T('names_reload') + 2, r = 0, h = 1} end, 2) -- EN: "Reload lists"
     names.add(widgets.WrappedLabel{frame = {t = 0, l = 0, r = 0, h = 2}, auto_height = false,
-        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Loaded name lists. Enter or double click: swi..."
+        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Loaded name lists. Enter or a click: switch a..."
         function(row) return {t = row, l = 0, r = 0, h = 2} end, 2)
-    names.add(widgets.List{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
-        on_submit = function(_, choice) self:name_list_submit(choice) end,
-        on_double_click = function(_, choice) self:name_list_submit(choice) end},
+    names.add(MarkedList{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
+        on_submit = function(_, choice) self:name_list_submit(choice) end},
         function(row) return {t = row, l = 0, r = 0, h = NAME_LIST_ROWS} end, NAME_LIST_ROWS)
 
     -- Display: mental attributes, Relations tab, details window
@@ -11367,7 +11366,7 @@ function SettingsWindow:refresh_name_lists(reload)
                 (src.kinds or {}).beasts or 0)
             or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
         if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
-        table.insert(choices, {text = {{text = text, pen = COLOR_LIGHTCYAN}}})
+        table.insert(choices, {text = {{text = ' ' .. text, pen = COLOR_LIGHTCYAN}}})
         for _, file in ipairs(src.files) do
             local off = name_file_off(file.key)
             local _, cname = creature_name(file.id)
@@ -11382,7 +11381,7 @@ function SettingsWindow:refresh_name_lists(reload)
         end
     end
     -- the species and their name style (Enter switches it)
-    table.insert(choices, {text = {{text = T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
+    table.insert(choices, {text = {{text = ' ' .. T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
     local tokens, seen = {}, {}
     for token in pairs(data.lists) do
         if token ~= 'ALL' then seen[token] = true table.insert(tokens, token) end
@@ -11411,7 +11410,7 @@ function SettingsWindow:refresh_name_lists(reload)
     self.subviews.names_summary:setText({{text = T('names_reloaded', total, on_files, files), pen = COLOR_GREY}}) -- EN: "%d names from %d of %d file(s)."
 end
 
--- Enter (or double click) on a row: a file on or off, or a species' name style
+-- Enter or a click on a row: a file on or off, or a species' name style
 function SettingsWindow:name_list_submit(choice)
     if not choice then return end
     if choice.file_key then
