@@ -10049,13 +10049,24 @@ end
 -- carry their own colours, so the usual cursor colour would not show), with a
 -- yellow arrow in the first column. The rows leave that column free. A click
 -- on the arrow column only moves the arrow (no opening); a click on the text
--- works as in every list.
+-- works as in every list. Rows with skip = true (headings) are passed over.
 MarkedList = defclass(MarkedList, widgets.List)
+
+function MarkedList:moveCursor(delta, force_cb)
+    MarkedList.super.moveCursor(self, delta, force_cb)
+    local step = (delta or 0) < 0 and -1 or 1
+    for _ = 1, #self.choices do
+        local choice = self.choices[self.selected]
+        if not (choice and choice.skip) then return end
+        MarkedList.super.moveCursor(self, step, force_cb)
+    end
+end
 
 function MarkedList:onInput(keys)
     if keys._MOUSE_L then
         local x = self:getMousePos()
         local idx = self:getIdxUnderMouse()
+        if idx and self.choices[idx] and self.choices[idx].skip then return true end
         if x and idx and x < 1 then
             self:setSelected(idx)
             return true
@@ -11366,7 +11377,7 @@ function SettingsWindow:refresh_name_lists(reload)
                 (src.kinds or {}).beasts or 0)
             or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
         if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
-        table.insert(choices, {text = {{text = ' ' .. text, pen = COLOR_LIGHTCYAN}}})
+        table.insert(choices, {source = src, text = {{text = ' ' .. text, pen = COLOR_LIGHTCYAN}}})
         for _, file in ipairs(src.files) do
             local off = name_file_off(file.key)
             local _, cname = creature_name(file.id)
@@ -11381,7 +11392,7 @@ function SettingsWindow:refresh_name_lists(reload)
         end
     end
     -- the species and their name style (Enter switches it)
-    table.insert(choices, {text = {{text = ' ' .. T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
+    table.insert(choices, {skip = true, text = {{text = ' ' .. T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
     local tokens, seen = {}, {}
     for token in pairs(data.lists) do
         if token ~= 'ALL' then seen[token] = true table.insert(tokens, token) end
@@ -11410,10 +11421,19 @@ function SettingsWindow:refresh_name_lists(reload)
     self.subviews.names_summary:setText({{text = T('names_reloaded', total, on_files, files), pen = COLOR_GREY}}) -- EN: "%d names from %d of %d file(s)."
 end
 
--- Enter or a click on a row: a file on or off, or a species' name style
+-- Enter or a click on a row: a file on or off, all files of a source (its
+-- heading: all off if any is on, else all on), or a species' name style
 function SettingsWindow:name_list_submit(choice)
     if not choice then return end
-    if choice.file_key then
+    if choice.source then
+        local any_on = false
+        for _, file in ipairs(choice.source.files) do
+            if not name_file_off(file.key) then any_on = true break end
+        end
+        for _, file in ipairs(choice.source.files) do set_name_file_off(file.key, any_on) end
+        persist()
+        self:refresh_name_lists()
+    elseif choice.file_key then
         set_name_file_off(choice.file_key, not name_file_off(choice.file_key))
         persist()
         self:refresh_name_lists()
