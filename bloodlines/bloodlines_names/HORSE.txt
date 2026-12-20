@@ -1,0 +1,65 @@
+# Bloodlines name list: horses
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Arion
+Bucephalus
+Comet
+Copper
+Dakota
+Diablo
+Eclipse
+Falcon
+Galahad
+Hidalgo
+Jupiter
+Maverick
+Midnight
+Mustang
+Onyx
+Orion
+Pegasus
+Phoenix
+Rocinante
+Samson
+Sirocco
+Sleipnir
+Spirit
+Stormwind
+Tempest
+Thunder
+Trigger
+Valiant
+Whirlwind
+
+[female]
+Arwen
+Aurora
+Blossom
+Bonny
+Clover
+Duchess
+Elegance
+Epona
+Fable
+Fiona
+Gala
+Grace
+Juniper
+Lady Grey
+Lucky Star
+Marigold
+Melody
+Misty
+Nutmeg
+Pearl
+Primrose
+Rosalind
+Sable
+Saffron
+Starlight
+Sunny
+Velvet
+Willow
+Zara

@@ -1,0 +1,51 @@
+# Bloodlines name list: cattle
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Angus
+Bertram
+Big Ben
+Bosco
+Brutus
+Bull
+Butch
+Dozer
+Ferdinand
+Hamish
+Hercules
+Horace
+Ox
+Rumble
+Samson
+Tank
+Taurus
+Thunder
+Toro
+
+[female]
+Annabelle
+Bessie
+Blossom
+Bluebell
+Buttercup
+Clara
+Clover
+Daisy
+Dolly
+Elsa
+Flora
+Gertie
+Henrietta
+Hilda
+Ida
+Liesl
+Mabel
+Milka
+Moo
+Moona
+Nelly
+Paula
+Rosie
+Rosalie
+Vera

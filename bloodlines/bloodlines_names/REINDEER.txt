@@ -1,0 +1,21 @@
+# Bloodlines name list: reindeer
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Blitzen
+Comet
+Cupid
+Dasher
+Donner
+Prancer
+Rudolph
+Sven
+
+[female]
+Aurora
+Dancer
+Frost
+Snowflake
+Tundra
+Vixen

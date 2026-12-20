@@ -1,0 +1,20 @@
+# Bloodlines name list: yaks
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Dorje
+Everest
+Karakoram
+Lhasa
+Sherpa
+Tenzing
+Yeti
+
+[female]
+Dolma
+Himali
+Kunga
+Lhamo
+Pema
+Tashi

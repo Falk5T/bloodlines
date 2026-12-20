@@ -3,6 +3,34 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Added
+- **Name lists for nicknames:** young can now get real names instead of
+  generation codes like "G3 B4". Bloodlines brings lists for all species and
+  its own for dogs, cats, horses, donkeys, cattle, sheep, goats, pigs, poultry,
+  llamas, alpacas, yaks, water buffalo, reindeer and elk birds, with a dwarven
+  touch. Each species uses its own list first, then the one for all species;
+  when every name is taken, a name gets a number ("Bella II"). Names stay unique
+  within a species, so pedigrees stay readable.
+- **Your own names and name packs:** put text files into
+  `dfhack-config/bloodlines/names/` (they survive updates), or subscribe to a
+  name pack: any mod with a `bloodlines_names/` folder is found by itself. File
+  names are the creature IDs (`DOG.txt`, `ALL.txt` …) with `[male]`,
+  `[female]` and `[any]` sections. See "Making a name pack" in the README.
+- **New settings tab "Names":** nicknames, the name style (name list or
+  generation code), the loaded lists with their sources and the number of names
+  per species. Enter on a species gives it its own style. "Reload lists" picks
+  up changed files without restarting.
+- **Nickname dialog:** Ctrl+R (or a click) puts in a free name from the list,
+  again for another one; Ctrl+G the generation code. Enter confirms.
+
+### Changed
+- The name style for nicknames is "name list" by default, also in existing
+  fortresses; animals named so far keep their names. Switch back to generation
+  codes in the Names tab. "Remove the mod's nicknames" and "Name earlier young
+  now" work with list names too and give back exactly the same name.
+
 ## 1.3.0 – 2026-12-18
 
 ### Changed

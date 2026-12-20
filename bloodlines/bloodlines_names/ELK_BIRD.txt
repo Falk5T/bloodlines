@@ -1,0 +1,19 @@
+# Bloodlines name list: elk birds
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Antler
+Beaky
+Hornbill
+Kodiak
+Moose
+Stomper
+
+[female]
+Antlerina
+Feather
+Hollie
+Plume
+Twiggy
+Wren

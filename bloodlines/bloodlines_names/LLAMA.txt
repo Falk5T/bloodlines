@@ -1,0 +1,24 @@
+# Bloodlines name list: llamas
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Como
+Dalai
+Fuzzy
+Kuzco
+Lloyd
+Llarry
+Llewellyn
+Pablo
+Pedro
+
+[female]
+Alma
+Dolly
+Inca
+Lima
+Llucy
+Paloma
+Pancha
+Quinoa

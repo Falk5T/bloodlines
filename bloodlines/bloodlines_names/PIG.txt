@@ -1,0 +1,37 @@
+# Bloodlines name list: pigs
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+
+[male]
+Bacon
+Babe
+Boris
+Chops
+Hamlet
+Hambone
+Hogan
+Lardo
+Napoleon
+Oinker
+Porky
+Pumba
+Snort
+Sausage
+Truffle
+Wilbur
+
+[female]
+Daisy
+Dottie
+Hamelia
+Hazel
+Lulu
+Olivia
+Pepper
+Petunia
+Piglet
+Pinky
+Rosie
+Sally
+Snout
+Trudy
