@@ -6802,7 +6802,7 @@ function HerdBookWindow:init()
             }},
             widgets.Panel{subviews = {
                 widgets.Label{view_id = 'off_head', frame = {t = 0, l = 0, h = 2}, text = ''},
-                widgets.List{view_id = 'offspring', frame = {t = 3, l = 0, r = 0, b = 2},
+                MarkedList{view_id = 'offspring', frame = {t = 3, l = 0, r = 0, b = 2},
                     -- a young: its details; a litter line: the partner's young
                     on_submit = function(_, choice)
                         if choice and choice.id then self:open_animal(choice.id)
@@ -7903,7 +7903,7 @@ function HerdBookWindow:refresh_offspring()
         lw, dw, nw = math.max(lw, #h.label), math.max(dw, #h.date), math.max(nw, #h.count)
     end
     local width = (self.body_width or 80) - 4   -- room for the scroll bar
-    local pw = math.max(12, width - lw - dw - nw - 6)
+    local pw = math.max(12, width - lw - dw - nw - 7)   -- 7: the arrow column and the gaps
     -- a partner of several litters gets a colour of its own, like repeated
     -- ancestors in the pedigree (yellow stays for the litter lines)
     local pens, used = {}, 0
@@ -7927,7 +7927,7 @@ function HerdBookWindow:refresh_offspring()
         local after = e1 and h.partner:sub(e1 + 1) or ''
         local name = (s1 and h.partner_name or h.partner):sub(1, math.max(0, pw - #before - #after))
         table.insert(rows, {partner = h.partner_id, text = {
-            {text = pad(h.label, lw) .. '  ' .. pad(h.date, dw) .. '  ' .. before, pen = COLOR_YELLOW},
+            {text = ' ' .. pad(h.label, lw) .. '  ' .. pad(h.date, dw) .. '  ' .. before, pen = COLOR_YELLOW},
             {text = name, pen = pen},
             {text = pad(after, math.max(0, pw - #before - #name)) .. '  ' .. h.count, pen = COLOR_YELLOW}}})
         for _, kid in ipairs(litter.young) do
@@ -9613,8 +9613,23 @@ function relation_key(a, b)
 end
 
 -- List whose selected row lies on the hatched band of DF's lists (the rows
--- carry their own colours, so the usual cursor colour would not show)
+-- carry their own colours, so the usual cursor colour would not show), with a
+-- yellow arrow in the first column. The rows leave that column free. A click
+-- on the arrow column only moves the arrow (no opening); a click on the text
+-- works as in every list.
 MarkedList = defclass(MarkedList, widgets.List)
+
+function MarkedList:onInput(keys)
+    if keys._MOUSE_L then
+        local x = self:getMousePos()
+        local idx = self:getIdxUnderMouse()
+        if x and idx and x < 1 then
+            self:setSelected(idx)
+            return true
+        end
+    end
+    return MarkedList.super.onInput(self, keys)
+end
 
 function MarkedList:onRenderBody(dc)
     MarkedList.super.onRenderBody(self, dc)
