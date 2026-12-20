@@ -2737,7 +2737,7 @@ function forget_name_lists() NAME_CACHE = nil end
 -- 'list' (names from the lists) or 'gen' (generation codes) for a species:
 -- its own choice in the settings, else the fortress-wide one
 function name_style(race)
-    local t = race_token(race)
+    local t = race and race_token(race)
     local own = t and (state.name_style_sp or {})[t]
     if own == 'list' or own == 'gen' then return own end
     local v = state.name_style
