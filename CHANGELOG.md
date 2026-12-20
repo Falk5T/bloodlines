@@ -3,6 +3,13 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Fixed
+- **Offspring list:** a yellow arrow marks the selected row, so Up/Down and o
+  (young of the selected animal) show what they act on. A click on the arrow
+  column only moves the arrow instead of opening the animal.
+
 ## 1.3.0 – 2026-12-18
 
 ### Changed
