@@ -14,10 +14,11 @@ affected.
   every name is taken, a name gets a number ("Bella II"). Names stay unique
   within a species, so pedigrees stay readable. With name lists, founders and
   animals brought in get a name too.
-- **Legends of your world as names:** the gods of your civilisation, its
-  rulers and nobles past and present, and the megabeasts, titans, forgotten
-  beasts and demons of the world lend their first names - one more list in the
-  Names tab, made fresh for every world.
+- **Legends of your world as names:** the first names of the figures your
+  civilisation knows - its gods, its rulers past and present (monarchs too),
+  the generals who won its battles, heroes with many kills, and the
+  megabeasts, titans, forgotten beasts and demons of the world. One more list
+  in the Names tab, made fresh for every world.
 - **Your own names and name packs:** put text files into
   `dfhack-config/bloodlines/names/` (they survive updates), or subscribe to a
   name pack: any mod with a `bloodlines_names/` folder is found by itself. File

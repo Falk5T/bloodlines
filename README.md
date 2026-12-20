@@ -315,8 +315,9 @@ longer than 20 characters or with letters the game's font lacks are left out
 (the Names tab says how many). All files switched on are merged, duplicates
 removed. A species uses its own lists first, then the `ALL` lists; when every
 name is taken, a name gets a number ("Bella II"). Besides the files, the Names
-tab offers the legends of your world: first names of your civilisation's gods
-and rulers and of the world's great beasts. After changing a file, press **r** (Reload
+tab offers the legends of your world: first names of your civilisation's gods,
+rulers and victorious generals, of heroes with many kills and of the world's
+great beasts. After changing a file, press **r** (Reload
 lists) in the Names tab. Note: DFHack's autobutcher never butchers named
 animals.
 

@@ -2694,60 +2694,108 @@ function capitalize_df(name)
     return (ok and first or name:sub(1, 1):upper()) .. name:sub(2)
 end
 
--- The legends of this world as a name source: first names of the gods of the
--- fortress's civilisation, of everyone who held an office in it or in the
--- fortress, and of the megabeasts, titans, forgotten beasts and demons.
--- Read once per loaded world (the cache is dropped on unload).
+-- The legends of this world as a name source: first names of the figures
+-- the fortress's civilisation knows of -
+--   gods: the gods of the civilisation
+--   rulers: everyone who held an office in it or in the fortress (monarchs too)
+--   generals: who led the winning side of a battle the civilisation fought
+--   heroes: who killed many (LEGEND_NOTABLE notable kills or LEGEND_KILLS in all)
+--   beasts: megabeasts, titans, forgotten beasts and demons
+-- Read once per loaded world (the cache is dropped on unload); only the
+-- figures and the battles are walked, not the whole history.
+LEGEND_NOTABLE = 3
+LEGEND_KILLS = 10
 function read_world_names()
-    local source = {label = 'world', files = {}, names = 0, skipped = 0}
-    local lists, seen = {ALL = {male = {}, female = {}, any = {}}}, {}
-    local count = 0
-    local function add(hf)
-        local name = hf and hf.name.first_name or ''
+    local source = {label = 'world', files = {}, names = 0, skipped = 0, kinds = {}}
+    local list = {male = {}, female = {}, any = {}}
+    local seen, taken, count = {}, {}, 0
+    local function add(hf, kind)
+        if not hf or taken[hf.id] then return end
+        local name = hf.name.first_name or ''
         if name == '' or #name > NAME_MAX_LEN then return end
+        taken[hf.id] = true
         name = capitalize_df(name)
         local section = hf.sex == 1 and 'male' or hf.sex == 0 and 'female' or 'any'
-        local k = section .. ':' .. name
-        if seen[k] then return end
-        seen[k] = true
-        table.insert(lists.ALL[section], name)
+        if seen[section .. ':' .. name] then return end
+        seen[section .. ':' .. name] = true
+        table.insert(list[section], name)
+        source.kinds[kind] = (source.kinds[kind] or 0) + 1
         count = count + 1
     end
     local ok = pcall(function()
         local civ, group = df.global.plotinfo.civ_id, df.global.plotinfo.group_id
         local ent = df.historical_entity.find(civ)
         if ent then
-            for _, id in ipairs(ent.relations.deities) do add(df.historical_figure.find(id)) end
+            for _, id in ipairs(ent.relations.deities) do add(df.historical_figure.find(id), 'gods') end
         end
         local POS, FORMER = df.histfig_entity_link_type.POSITION, df.histfig_entity_link_type.FORMER_POSITION
         local beast_flags = {'HAS_ANY_MEGABEAST', 'HAS_ANY_TITAN', 'HAS_ANY_FEATURE_BEAST', 'HAS_ANY_DEMON'}
         local beast_race = {}
+        local function is_beast(race)
+            if race < 0 then return false end
+            if beast_race[race] == nil then
+                local cr = df.creature_raw.find(race)
+                local beast = false
+                for _, f in ipairs(beast_flags) do
+                    local ok2, v = pcall(function() return cr.flags[f] end)
+                    if ok2 and v then beast = true break end
+                end
+                beast_race[race] = beast
+            end
+            return beast_race[race]
+        end
+        local function kills(hf)
+            local k = hf.info and hf.info.kills
+            if not k then return 0, 0 end
+            local total = #k.events
+            for _, n in ipairs(k.killed_count) do total = total + n end
+            return #k.events, total
+        end
         for _, hf in ipairs(df.global.world.history.figures) do
-            local known = false
+            local ruler = false
             for _, link in ipairs(hf.entity_links) do
                 if link.entity_id == civ or (group ~= -1 and link.entity_id == group) then
                     local t = link:getType()
-                    if t == POS or t == FORMER then known = true break end
+                    if t == POS or t == FORMER then ruler = true break end
                 end
             end
-            if not known and hf.race >= 0 then
-                if beast_race[hf.race] == nil then
-                    local cr = df.creature_raw.find(hf.race)
-                    local beast = false
-                    for _, f in ipairs(beast_flags) do
-                        local ok2, v = pcall(function() return cr.flags[f] end)
-                        if ok2 and v then beast = true break end
+            if ruler then
+                add(hf, 'rulers')
+            elseif is_beast(hf.race) then
+                add(hf, 'beasts')
+            else
+                local notable, total = kills(hf)
+                if notable >= LEGEND_NOTABLE or total >= LEGEND_KILLS then add(hf, 'heroes') end
+            end
+        end
+        -- generals who won a battle of the civilisation: the side that lost
+        -- the smaller share of its fighters won
+        local BATTLE = df.history_event_collection_type.BATTLE
+        local WAR_EVENTS = {[df.history_event_type.WAR_ATTACKED_SITE] = true,
+            [df.history_event_type.WAR_FIELD_BATTLE] = true}
+        local function losses(counts, deaths)
+            local c, d = 0, 0
+            for i = 0, #counts - 1 do c, d = c + counts[i], d + (deaths[i] or 0) end
+            return c > 0 and d / c or 1
+        end
+        for _, col in ipairs(df.global.world.history.event_collections.all) do
+            if col:getType() == BATTLE then
+                for _, ev_id in ipairs(col.events) do
+                    local ev = df.history_event.find(ev_id)
+                    if ev and WAR_EVENTS[ev:getType()] and (ev.attacker_civ == civ or ev.defender_civ == civ) then
+                        local att = losses(col.attacker_squad_counts, col.attacker_squad_deaths)
+                        local def = losses(col.defender_squad_counts, col.defender_squad_deaths)
+                        local winner = att < def and ev.attacker_general_hf or def < att and ev.defender_general_hf or -1
+                        if winner ~= -1 then add(df.historical_figure.find(winner), 'generals') end
+                        break
                     end
-                    beast_race[hf.race] = beast
                 end
-                known = beast_race[hf.race]
             end
-            if known then add(hf) end
         end
     end)
-    if count > 0 or ok then
+    if ok or count > 0 then
         table.insert(source.files, {id = 'ALL', tag = 'legends', key = 'world:ALL.LEGENDS',
-            lists = lists.ALL, names = count, skipped = 0})
+            lists = list, names = count, skipped = 0})
         source.names = count
     end
     return source
@@ -11299,7 +11347,9 @@ function SettingsWindow:refresh_name_lists(reload)
     local choices, total, files, on_files = {}, 0, 0, 0
     for _, src in ipairs(data.sources) do
         local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, #src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
-            or src.label == 'world' and T('names_src_world', src.names) -- EN: "Legends of this world: %d names (gods, rulers..."
+            or src.label == 'world' and T('names_src_world', src.names, (src.kinds or {}).gods or 0, -- EN: "Legends of this world: %d names (%d gods, %d..."
+                (src.kinds or {}).rulers or 0, (src.kinds or {}).generals or 0, (src.kinds or {}).heroes or 0,
+                (src.kinds or {}).beasts or 0)
             or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
         if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
         table.insert(choices, {text = {{text = text, pen = COLOR_LIGHTCYAN}}})
