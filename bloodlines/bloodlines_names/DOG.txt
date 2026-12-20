@@ -1,94 +1,56 @@
-# Bloodlines name list: dogs
+# Bloodlines name list: dogs - famous breeding, show and working dogs
+# Founders of breeds (Horand, the first German Shepherd; Old Hemp of the Border
+# Collies; Nous and Belle of the Golden Retrievers), great sires (Count Noble,
+# Risto), Westminster Best in Show winners, legendary greyhounds and sled dogs.
 # One name per line. [male], [female], [any] start a section; # starts a comment.
 # Your own lists go into dfhack-config/bloodlines/names/ (same file names).
 
 [male]
-Ajax
-Apollo
-Atlas
-Bandit
-Baron
-Bear
-Blitz
-Boomer
-Brutus
-Buster
-Caesar
-Champ
-Chief
-Diesel
-Duke
-Fang
-Flint
-Ghost
-Gunner
-Hank
-Hunter
-Jack
-Kaiser
-King
-Knox
-Major
-Max
-Moose
-Nero
-Ranger
-Rex
-Rocky
-Rollo
-Rusty
-Sarge
-Scout
-Shadow
-Spike
+Horand
+Old Hemp
+Wiston Cap
+Count Noble
+Malmesbury Tramp
+Sandringham Sydney
+Nous
+Risto
+Souvenir
 Storm
-Tank
-Thor
-Titan
-Tyson
-Wolf
-Zeus
+Willum
+Mick the Miller
+Master McGrath
+Ballyregan Bob
+Scurlogue Champ
+Battleship
+Uno
+Stump
+James
+Rufus
+Josh
+Mick
+JR
+Malachy
+Banana Joe
+CJ
+Flynn
+King
+Wasabi
+Trumpet
+Buddy Holly
+Monty
+Rin Tin Tin
+Strongheart
+Balto
+Togo
 
 [female]
-Abby
-Amber
-Bella
-Bonnie
-Coco
-Daisy
-Dixie
-Ella
-Ember
-Gaia
-Ginger
-Gypsy
-Hazel
-Holly
-Honey
-Ivy
-Juno
-Kaya
-Lady
-Lola
-Lucy
-Lulu
-Maggie
-Mia
-Molly
-Nala
-Nova
-Pepper
-Penny
-Queenie
-Raven
-Roxy
-Ruby
+Belle
+Remedy
+Spice Girl
+Carlee
 Sadie
-Sasha
-Skye
-Stella
-Sugar
-Tessa
-Willow
-Xena
-Zoe
+Sky
+Miss P
+Rumor
+Siba
+Sage

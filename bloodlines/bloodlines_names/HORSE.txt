@@ -1,65 +1,111 @@
-# Bloodlines name list: horses
+# Bloodlines name list: horses - 100 legendary racehorses
+# Thoroughbreds and jumpers from America, Europe, Australia and Japan, among
+# them the top of the Blood-Horse list of the 20th century (Man o' War,
+# Secretariat, Citation ...). Stallions and geldings under [male], fillies and
+# mares under [female].
 # One name per line. [male], [female], [any] start a section; # starts a comment.
 # Your own lists go into dfhack-config/bloodlines/names/ (same file names).
 
 [male]
-Arion
-Bucephalus
-Comet
-Copper
-Dakota
-Diablo
+Man o' War
+Secretariat
+Citation
+Kelso
+Count Fleet
+Dr. Fager
+Native Dancer
+Forego
+Seattle Slew
+Spectacular Bid
+Tom Fool
+Affirmed
+War Admiral
+Buckpasser
+Colin
+Damascus
+Round Table
+Cigar
+Bold Ruler
+Swaps
+Equipoise
+Phar Lap
+John Henry
+Nashua
+Seabiscuit
+Sysonby
+Whirlaway
+Alydar
+Exterminator
+Sir Barton
+Gallant Fox
+Omaha
+Assault
+Easy Goer
+Sunday Silence
+Northern Dancer
+Nijinsky
+Mill Reef
+Brigadier Gerard
+Sea-Bird
+Ribot
+Frankel
+Sea the Stars
+Dancing Brave
+Shergar
+Galileo
+Sadler's Wells
+Montjeu
+Dubai Millennium
 Eclipse
-Falcon
-Galahad
-Hidalgo
-Jupiter
-Maverick
-Midnight
-Mustang
-Onyx
-Orion
-Pegasus
-Phoenix
-Rocinante
-Samson
-Sirocco
-Sleipnir
-Spirit
-Stormwind
-Tempest
-Thunder
-Trigger
-Valiant
-Whirlwind
+St. Simon
+Hyperion
+Nearco
+Arkle
+Red Rum
+Golden Miller
+Desert Orchid
+Kauto Star
+Best Mate
+Istabraq
+Carbine
+Kingston Town
+Deep Impact
+Orfevre
+American Pharoah
+Justify
+Arrogate
+Flightline
+Ghostzapper
+Curlin
 
 [female]
-Arwen
-Aurora
-Blossom
-Bonny
-Clover
-Duchess
-Elegance
-Epona
-Fable
-Fiona
-Gala
-Grace
-Juniper
-Lady Grey
-Lucky Star
-Marigold
-Melody
-Misty
-Nutmeg
-Pearl
-Primrose
-Rosalind
-Sable
-Saffron
-Starlight
-Sunny
-Velvet
-Willow
-Zara
+Ruffian
+Zenyatta
+Winx
+Black Caviar
+Kincsem
+Enable
+Rachel Alexandra
+Personal Ensign
+Goldikova
+Dahlia
+Allez France
+Pebbles
+Treve
+Almond Eye
+Makybe Diva
+Twilight Tear
+Busher
+Gallorette
+Regret
+Genuine Risk
+Winning Colors
+Lady's Secret
+Go for Wand
+Dawn Run
+Miesque
+Zarkava
+Urban Sea
+Sunline
+Beholder
+Pretty Polly
