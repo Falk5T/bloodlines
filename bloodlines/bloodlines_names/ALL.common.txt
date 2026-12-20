@@ -1,6 +1,8 @@
-# Bloodlines name list: every species (used when a species has no list or its list is used up)
+# Bloodlines name list: every species - common names
+# Old Germanic and Nordic names, and some that only sound dwarven.
 # One name per line. [male], [female], [any] start a section; # starts a comment.
-# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+# File names: SPECIES.txt or SPECIES.anything.txt, e.g. HORSE.racehorses.txt;
+# ALL means every species. Your own lists go into dfhack-config/bloodlines/names/.
 
 [male]
 Aldo
@@ -87,24 +89,17 @@ Walter
 Wendel
 Wotan
 Yorick
-Bomrek
 Dakorn
 Durgan
-Fikod
 Garmin
 Grimbold
 Gromli
 Hrothgar
-Kadol
 Kogar
-Mebzuth
 Morul
 Nordak
 Olgrim
-Rovod
-Sodel
 Thrandur
-Tobul
 Ugrin
 Urdak
 Vabok
@@ -196,23 +191,11 @@ Ylva
 Zelda
 Amfa
 Bembul
-Dastot
-Ducim
-Erith
-Fath
 Ingiz
-Kel
-Kib
-Lorbam
 Mistem
-Nish
 Onul
 Rigoth
 Sazir
-Tosid
-Udib
-Vutok
-Zuglar
 Brynja
 Dagmar
 Hrodna

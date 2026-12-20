@@ -4,7 +4,8 @@
 # Secretariat, Citation ...). Stallions and geldings under [male], fillies and
 # mares under [female].
 # One name per line. [male], [female], [any] start a section; # starts a comment.
-# Your own lists go into dfhack-config/bloodlines/names/ (same file names).
+# File names: SPECIES.txt or SPECIES.anything.txt; ALL means every species.
+# Your own lists go into dfhack-config/bloodlines/names/.
 
 [male]
 Man o' War

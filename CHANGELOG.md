@@ -6,17 +6,22 @@ affected.
 ## Unreleased
 
 ### Added
-- **Name lists for nicknames:** young can now get real names instead of
-  generation codes like "G3 B4". Bloodlines brings lists for all species and
-  its own for dogs, cats, horses, donkeys, cattle, sheep, goats, pigs, poultry,
-  llamas, alpacas, yaks, water buffalo, reindeer and elk birds, with a dwarven
-  touch. Each species uses its own list first, then the one for all species;
-  when every name is taken, a name gets a number ("Bella II"). Names stay unique
-  within a species, so pedigrees stay readable.
+- **Name lists for nicknames:** animals can now get real names instead of
+  generation codes like "G3 B4". Bloodlines brings two lists for every species
+  (real dwarven names from the game's language, and old Germanic and Nordic
+  ones) plus legendary racehorses for horses and famous breeding dogs for dogs.
+  Each species uses its own list first, then the ones for all species; when
+  every name is taken, a name gets a number ("Bella II"). Names stay unique
+  within a species, so pedigrees stay readable. With name lists, founders and
+  animals brought in get a name too.
+- **Legends of your world as names:** the gods of your civilisation, its
+  rulers and nobles past and present, and the megabeasts, titans, forgotten
+  beasts and demons of the world lend their first names - one more list in the
+  Names tab, made fresh for every world.
 - **Your own names and name packs:** put text files into
   `dfhack-config/bloodlines/names/` (they survive updates), or subscribe to a
   name pack: any mod with a `bloodlines_names/` folder is found by itself. File
-  names are the creature IDs (`DOG.txt`, `ALL.txt` …) with `[male]`,
+  names are the creature IDs (`DOG.txt`, `ALL.txt`, `HORSE.racehorses.txt` …) with `[male]`,
   `[female]` and `[any]` sections. See "Making a name pack" in the README.
 - **New settings tab "Names":** nicknames, the name style (name list or
   generation code), the loaded lists with their sources and the number of names
@@ -24,7 +29,6 @@ affected.
   up changed files without restarting.
 - **Nickname dialog:** Ctrl+R (or a click) puts in a free name from the list,
   again for another one; Ctrl+G the generation code. Enter confirms.
-
 - **Switch name lists on and off:** the Names tab lists every file with a box
   in front. Enter or a double click switches it off for this fortress, so you
   can, say, leave out the racehorse names and only use a Workshop name pack.

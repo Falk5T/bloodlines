@@ -294,7 +294,10 @@ Nicknames can come from name lists instead of generation codes (settings,
   installed or active mod with that folder, also in existing worlds.
 
 One file per species, named by its creature ID from the raws (`DOG.txt`,
-`HORSE.txt`, `BIRD_CHICKEN.txt` …), and `ALL.txt` for every species:
+`HORSE.txt`, `BIRD_CHICKEN.txt` …), and `ALL.txt` for every species. Anything
+after a dot names the list, so one species can have several:
+`HORSE.racehorses.txt`, `ALL.dwarven.txt`, `ALL.elven.txt`. Every file can be
+switched on or off in the Names tab.
 
 ```
 # Names for dogs
@@ -309,9 +312,11 @@ Scout
 
 Lines before the first section count as `[any]`; `#` starts a comment. Names
 longer than 20 characters or with letters the game's font lacks are left out
-(the Names tab says how many). All sources are merged, duplicates removed. A
-species uses its own list first, then `ALL.txt`; when every name is taken, a
-name gets a number ("Bella II"). After changing a file, press **r** (Reload
+(the Names tab says how many). All files switched on are merged, duplicates
+removed. A species uses its own lists first, then the `ALL` lists; when every
+name is taken, a name gets a number ("Bella II"). Besides the files, the Names
+tab offers the legends of your world: first names of your civilisation's gods
+and rulers and of the world's great beasts. After changing a file, press **r** (Reload
 lists) in the Names tab. Note: DFHack's autobutcher never butchers named
 animals.
 

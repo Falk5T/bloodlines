@@ -2614,14 +2614,18 @@ end
 -- Name lists: real names for nicknames instead of "G3 B4"
 --
 -- Text files named by the creature ID from the raws (DOG.txt, SHEEP.txt,
--- BIRD_CHICKEN.txt ...) or ALL.txt for every species. Inside: sections
+-- BIRD_CHICKEN.txt ...) or ALL for every species; anything after a dot is a
+-- name for the list (HORSE.racehorses.txt, ALL.dwarven.txt). Inside: sections
 -- [male], [female] and [any] (lines before the first section count as
 -- [any]), one name per line, # starts a comment. Found in:
 --   1. dfhack-config/bloodlines/names/ (the player's own, survives updates)
 --   2. every installed or active mod with a folder bloodlines_names/
 --      (name packs on the Workshop; Bloodlines brings its own lists there)
--- All sources are merged. A species uses its own file first, then ALL.txt;
--- when every name is taken, a used name gets a number: "Bella II".
+-- Besides, the legends of the world: names of the gods, rulers and beasts the
+-- fortress's civilisation knows. Every file can be switched off in the
+-- settings; the rest is merged. A species uses its own names first, then the
+-- ones for every species; when every name is taken, a used name gets a
+-- number: "Bella II".
 NAMES_SUBDIR = 'bloodlines_names'
 PLAYER_NAMES_DIR = 'dfhack-config/bloodlines/names'
 NAME_MAX_LEN = 20
@@ -2669,15 +2673,82 @@ function read_name_dir(dir, label)
     local files = dfhack.filesystem.listdir(dir) or {}
     table.sort(files)
     for _, file in ipairs(files) do
-        local id = file:match('^(.+)%.[tT][xX][tT]$')
-        if id then
-            id = id:upper()
+        local stem = file:match('^(.+)%.[tT][xX][tT]$')
+        if stem then
+            local id, tag = stem:match('^([^%.]+)%.(.+)$')
+            id = (id or stem):upper()
             local lists, seen = {}, {}
             local added, skipped = read_name_file(dir .. '/' .. file, id, lists, seen)
-            table.insert(source.files, {id = id, key = label .. ':' .. id, lists = lists[id], names = added, skipped = skipped})
+            table.insert(source.files, {id = id, tag = tag, key = label .. ':' .. stem:upper(),
+                lists = lists[id], names = added, skipped = skipped})
             source.names = source.names + added
             source.skipped = source.skipped + skipped
         end
+    end
+    return source
+end
+
+-- first letter upper case, in the game's character set
+function capitalize_df(name)
+    local ok, first = pcall(dfhack.upperCp437, name:sub(1, 1))
+    return (ok and first or name:sub(1, 1):upper()) .. name:sub(2)
+end
+
+-- The legends of this world as a name source: first names of the gods of the
+-- fortress's civilisation, of everyone who held an office in it or in the
+-- fortress, and of the megabeasts, titans, forgotten beasts and demons.
+-- Read once per loaded world (the cache is dropped on unload).
+function read_world_names()
+    local source = {label = 'world', files = {}, names = 0, skipped = 0}
+    local lists, seen = {ALL = {male = {}, female = {}, any = {}}}, {}
+    local count = 0
+    local function add(hf)
+        local name = hf and hf.name.first_name or ''
+        if name == '' or #name > NAME_MAX_LEN then return end
+        name = capitalize_df(name)
+        local section = hf.sex == 1 and 'male' or hf.sex == 0 and 'female' or 'any'
+        local k = section .. ':' .. name
+        if seen[k] then return end
+        seen[k] = true
+        table.insert(lists.ALL[section], name)
+        count = count + 1
+    end
+    local ok = pcall(function()
+        local civ, group = df.global.plotinfo.civ_id, df.global.plotinfo.group_id
+        local ent = df.historical_entity.find(civ)
+        if ent then
+            for _, id in ipairs(ent.relations.deities) do add(df.historical_figure.find(id)) end
+        end
+        local POS, FORMER = df.histfig_entity_link_type.POSITION, df.histfig_entity_link_type.FORMER_POSITION
+        local beast_flags = {'HAS_ANY_MEGABEAST', 'HAS_ANY_TITAN', 'HAS_ANY_FEATURE_BEAST', 'HAS_ANY_DEMON'}
+        local beast_race = {}
+        for _, hf in ipairs(df.global.world.history.figures) do
+            local known = false
+            for _, link in ipairs(hf.entity_links) do
+                if link.entity_id == civ or (group ~= -1 and link.entity_id == group) then
+                    local t = link:getType()
+                    if t == POS or t == FORMER then known = true break end
+                end
+            end
+            if not known and hf.race >= 0 then
+                if beast_race[hf.race] == nil then
+                    local cr = df.creature_raw.find(hf.race)
+                    local beast = false
+                    for _, f in ipairs(beast_flags) do
+                        local ok2, v = pcall(function() return cr.flags[f] end)
+                        if ok2 and v then beast = true break end
+                    end
+                    beast_race[hf.race] = beast
+                end
+                known = beast_race[hf.race]
+            end
+            if known then add(hf) end
+        end
+    end)
+    if count > 0 or ok then
+        table.insert(source.files, {id = 'ALL', tag = 'legends', key = 'world:ALL.LEGENDS',
+            lists = lists.ALL, names = count, skipped = 0})
+        source.names = count
     end
     return source
 end
@@ -2708,6 +2779,8 @@ function name_lists(reload)
         for _, mp in ipairs(ok and mod_paths or {}) do
             table.insert(sources, read_name_dir(mp.path, mp.id))
         end
+        local ok2, world = pcall(read_world_names)
+        if ok2 and world then table.insert(sources, world) end
         NAME_CACHE = {sources = sources}
     end
     local lists, seen = {}, {}
@@ -2772,6 +2845,9 @@ function names_in_use(race)
     for _, c in pairs(state.children) do
         if c.nick and c.race == race then used[c.nick] = true end
     end
+    for _, rec in pairs(state.founder_nicks or {}) do
+        if rec.nick and rec.race == race then used[rec.nick] = true end
+    end
     return used
 end
 
@@ -2824,6 +2900,32 @@ end
 -- them the next free letters in birth order and set nicknames. Young that
 -- already have a litter but no nickname (e.g. after remove_nicknames) get
 -- their nickname back. Returns the number of young named and of litters found.
+-- Founders and animals brought in have no litter, so no generation code; with
+-- name lists they get a name too. state.founder_nicks[id] = {nick, race}
+-- remembers it, so that removing and giving again brings the same name.
+function name_founders()
+    state.founder_nicks = state.founder_nicks or {}
+    local named = 0
+    for _, u in ipairs(df.global.world.units.active) do
+        if dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
+            and not dfhack.units.isDead(u) and not state.children[key(u.id)]
+            and (u.name.nickname or '') == '' and nicknames_for(u.race) and name_style(u.race) == 'list' then
+            local rec = state.founder_nicks[key(u.id)]
+            local name = rec and rec.nick
+            if not name then
+                local ok, picked = pcall(pick_list_name, u)
+                name = ok and picked or nil
+            end
+            if name then
+                state.founder_nicks[key(u.id)] = {nick = name, race = u.race}
+                dfhack.units.setNickname(u, name)
+                named = named + 1
+            end
+        end
+    end
+    return named
+end
+
 local function backfill_nicknames()
     big_changed('children')   -- litters and generations are written below
     local candidates = {}
@@ -2865,6 +2967,7 @@ local function backfill_nicknames()
             named = named + 1
         end
     end
+    named = named + name_founders()
     return named, litters
 end
 
@@ -2880,6 +2983,15 @@ local function remove_nicknames(outside_only)
         if nick ~= '' and not dfhack.units.isDead(u) and not (outside_only and in_programme(u.race))
             and ((c.gen and c.wurf and c.nr and nick == nickname(c.gen, c.wurf, c.nr))
                  or (c.nick and nick == c.nick) or nick:match('^G%d+ %u+%d+$')) then
+            dfhack.units.setNickname(u, '')
+            removed = removed + 1
+        end
+    end
+    for id, rec in pairs(state.founder_nicks or {}) do
+        local u = df.unit.find(tonumber(id))
+        if not u or dfhack.units.isDead(u) then
+            state.founder_nicks[id] = nil
+        elseif rec.nick and u.name.nickname == rec.nick and not (outside_only and in_programme(u.race)) then
             dfhack.units.setNickname(u, '')
             removed = removed + 1
         end
@@ -11071,8 +11183,9 @@ function SettingsWindow:init()
         function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_reload')} end) -- EN: "Reload lists"
     names.add(widgets.Label{view_id = 'names_summary', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
         function(row) return {t = row, l = 3 + #T('names_reload') + 2, r = 0, h = 1} end, 2) -- EN: "Reload lists"
-    names.add(widgets.Label{frame = {t = 0, l = 0, r = 0, h = 1}, text = {{text = T('names_heading'), pen = COLOR_GREY}}}, -- EN: "Loaded name lists. Enter or double click: swi..."
-        function(row) return {t = row, l = 0, r = 0, h = 1} end, 1)
+    names.add(widgets.WrappedLabel{frame = {t = 0, l = 0, r = 0, h = 2}, auto_height = false,
+        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Loaded name lists. Enter or double click: swi..."
+        function(row) return {t = row, l = 0, r = 0, h = 2} end, 2)
     names.add(widgets.List{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
         on_submit = function(_, choice) self:name_list_submit(choice) end,
         on_double_click = function(_, choice) self:name_list_submit(choice) end},
@@ -11186,16 +11299,18 @@ function SettingsWindow:refresh_name_lists(reload)
     local choices, total, files, on_files = {}, 0, 0, 0
     for _, src in ipairs(data.sources) do
         local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, #src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
+            or src.label == 'world' and T('names_src_world', src.names) -- EN: "Legends of this world: %d names (gods, rulers..."
             or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
         if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
         table.insert(choices, {text = {{text = text, pen = COLOR_LIGHTCYAN}}})
         for _, file in ipairs(src.files) do
             local off = name_file_off(file.key)
             local _, cname = creature_name(file.id)
-            local label = file.id == 'ALL' and T('names_all_species') or cname or file.id -- EN: "all species (ALL.txt)"
+            local label = file.id == 'ALL' and T('names_all_species') or cname or file.id -- EN: "all species"
+            if file.tag then label = label .. ': ' .. file.tag end
             table.insert(choices, {file_key = file.key, text = {
                 {text = off and ' [ ] ' or ' [x] ', pen = off and COLOR_DARKGREY or COLOR_LIGHTGREEN},
-                {text = ('%-22s '):format(label:sub(1, 22)), pen = off and COLOR_DARKGREY or COLOR_WHITE},
+                {text = ('%-26s '):format(label:sub(1, 26)), pen = off and COLOR_DARKGREY or COLOR_WHITE},
                 {text = counts(file.lists), pen = COLOR_GREY}}})
             files = files + 1
             if not off then on_files, total = on_files + 1, total + file.names end
@@ -11220,7 +11335,7 @@ function SettingsWindow:refresh_name_lists(reload)
         local own = (state.name_style_sp or {})[e.token]
         local style = name_style(e.race)
         table.insert(choices, {race = e.race, text = {
-            {text = ('     %-22s '):format(e.name:sub(1, 22)), pen = COLOR_WHITE},
+            {text = ('     %-26s '):format(e.name:sub(1, 26)), pen = COLOR_WHITE},
             {text = counts(data.lists[e.token]), pen = COLOR_GREY},
             {text = '  ' .. T(style == 'list' and 'name_style_list' or 'name_style_gen')
                 .. (own and (' ' .. T('names_own')) or ''), -- EN: "(this species)"
@@ -11268,7 +11383,7 @@ function SettingsWindow:apply_nicknames()
     local result = self.subviews.nickname_result
     if ok then
         persist()
-        result:setText({{text = named > 0 and T('set_nicknames_done', litters, named) -- EN: "%d litter(s) found, %d young named."
+        result:setText({{text = named > 0 and T('set_nicknames_done', litters, named) -- EN: "%d litter(s) found, %d animal(s) named."
             or T('set_nicknames_none'), pen = COLOR_LIGHTCYAN}}) -- EN: "No unnamed young found."
     else
         result:setText({{text = T('error_prefix', tostring(named)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
