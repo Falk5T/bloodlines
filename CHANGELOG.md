@@ -25,6 +25,14 @@ affected.
 - **Nickname dialog:** Ctrl+R (or a click) puts in a free name from the list,
   again for another one; Ctrl+G the generation code. Enter confirms.
 
+- **Switch name lists on and off:** the Names tab lists every file with a box
+  in front. Enter or a double click switches it off for this fortress, so you
+  can, say, leave out the racehorse names and only use a Workshop name pack.
+- **When a species' names run out:** a new setting picks between the list for
+  all species (default) or the species' own names again with a number
+  ("Bella II"). Species without a list of their own always use the list for all
+  species.
+
 ### Changed
 - The name style for nicknames is "name list" by default, also in existing
   fortresses; animals named so far keep their names. Switch back to generation

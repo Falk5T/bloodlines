@@ -124,6 +124,7 @@ local DEFAULTS = {
     nicknames  = false,     -- old on/off setting, read when nick_mode is unset
     nick_mode  = 'programme', -- nicknames like "G3 B4": 'all', 'programme' (species in the breeding programme) or 'off'
     name_style = 'list',    -- nicknames from the name lists ('list') or generation codes like "G3 B4" ('gen')
+    name_fallback = 'all',  -- a species' own names used up: 'all' (the list for all species) or 'species' (numbered own names)
     mental     = false,     -- mental attributes in the details window (and birth announcements)
     relations  = true,      -- register bred animals as historical figures (Relations tab)
     protect_eggs = true,    -- forbid newly laid fertile eggs (dwarves haul them away otherwise)
@@ -2661,16 +2662,19 @@ function read_name_file(path, species, lists, seen)
     return added, skipped
 end
 
--- all .txt files of one folder; returns a source entry for the settings tab
-function read_name_dir(dir, label, lists, seen)
-    local source = {label = label, path = dir, files = 0, names = 0, skipped = 0}
+-- all .txt files of one folder: a source entry for the settings tab with
+-- one entry per file {id, key, lists = {male, female, any}, names, skipped}
+function read_name_dir(dir, label)
+    local source = {label = label, path = dir, files = {}, names = 0, skipped = 0}
     local files = dfhack.filesystem.listdir(dir) or {}
     table.sort(files)
     for _, file in ipairs(files) do
         local id = file:match('^(.+)%.[tT][xX][tT]$')
         if id then
-            local added, skipped = read_name_file(dir .. '/' .. file, id:upper(), lists, seen)
-            source.files = source.files + 1
+            id = id:upper()
+            local lists, seen = {}, {}
+            local added, skipped = read_name_file(dir .. '/' .. file, id, lists, seen)
+            table.insert(source.files, {id = id, key = label .. ':' .. id, lists = lists[id], names = added, skipped = skipped})
             source.names = source.names + added
             source.skipped = source.skipped + skipped
         end
@@ -2678,21 +2682,53 @@ function read_name_dir(dir, label, lists, seen)
     return source
 end
 
--- The merged name lists: {lists = {[ID] = {male, female, any}}, sources = {...}}
+-- Is a list file switched off in the Names tab? (per fortress)
+function name_file_off(file_key)
+    return (state.names_off or {})[file_key] == true
+end
+
+function set_name_file_off(file_key, off)
+    state.names_off = state.names_off or {}
+    state.names_off[file_key] = off or nil
+end
+
+-- The merged name lists of every file that is switched on:
+-- {lists = {[ID] = {male, female, any}}, sources = {...}}. The files are read
+-- once (reload: read them again); merging again is cheap.
 function name_lists(reload)
-    if NAME_CACHE and not reload then return NAME_CACHE end
-    local lists, seen, sources = {}, {}, {}
-    if not dfhack.filesystem.isdir(PLAYER_NAMES_DIR) then
-        pcall(dfhack.filesystem.mkdir_recursive, PLAYER_NAMES_DIR)
+    if not NAME_CACHE or reload then
+        local sources = {}
+        if not dfhack.filesystem.isdir(PLAYER_NAMES_DIR) then
+            pcall(dfhack.filesystem.mkdir_recursive, PLAYER_NAMES_DIR)
+        end
+        table.insert(sources, read_name_dir(PLAYER_NAMES_DIR, 'player'))
+        local ok, mod_paths = pcall(function()
+            return require('script-manager').get_mod_paths(NAMES_SUBDIR)
+        end)
+        for _, mp in ipairs(ok and mod_paths or {}) do
+            table.insert(sources, read_name_dir(mp.path, mp.id))
+        end
+        NAME_CACHE = {sources = sources}
     end
-    table.insert(sources, read_name_dir(PLAYER_NAMES_DIR, 'player', lists, seen))
-    local ok, mod_paths = pcall(function()
-        return require('script-manager').get_mod_paths(NAMES_SUBDIR)
-    end)
-    for _, mp in ipairs(ok and mod_paths or {}) do
-        table.insert(sources, read_name_dir(mp.path, mp.id, lists, seen))
+    local lists, seen = {}, {}
+    for _, src in ipairs(NAME_CACHE.sources) do
+        for _, file in ipairs(src.files) do
+            if not name_file_off(file.key) and file.lists then
+                local into = lists[file.id] or {male = {}, female = {}, any = {}}
+                local have = seen[file.id] or {male = {}, female = {}, any = {}}
+                lists[file.id], seen[file.id] = into, have
+                for section in pairs(NAME_SECTIONS) do
+                    for _, name in ipairs(file.lists[section] or {}) do
+                        if not have[section][name] then
+                            have[section][name] = true
+                            table.insert(into[section], name)
+                        end
+                    end
+                end
+            end
+        end
     end
-    NAME_CACHE = {lists = lists, sources = sources}
+    NAME_CACHE.lists = lists
     return NAME_CACHE
 end
 
@@ -2714,6 +2750,14 @@ function set_species_name_style(race, style)
     if not t then return end
     state.name_style_sp = state.name_style_sp or {}
     state.name_style_sp[t] = style
+end
+
+-- when a species' own names are used up: 'all' (the list for all species,
+-- then numbers) or 'species' (only its own names, numbered)
+function name_fallback()
+    local v = state.name_fallback
+    if v == 'all' or v == 'species' then return v end
+    return DEFAULTS.name_fallback
 end
 
 ROMAN = {'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'}
@@ -2753,12 +2797,17 @@ function pick_list_name(u, skip, used)
     local sex = dfhack.units.isFemale(u) and 'female' or dfhack.units.isMale(u) and 'male' or nil
     used = used or names_in_use(u.race)
     if skip then used[skip] = true end
-    local pool = free_names(token and lists[token], sex, used, {seen = {}})
-    if #pool == 0 then pool = free_names(lists.ALL, sex, used, {seen = {}}) end
+    local own = token and lists[token]
+    local own_names = free_names(own, sex, {}, {seen = {}})
+    -- 'species': a species with its own list only uses that one and numbers
+    -- its names when they run out; 'all': the list for all species first
+    local species_only = name_fallback() == 'species' and #own_names > 0
+    local pool = free_names(own, sex, used, {seen = {}})
+    if #pool == 0 and not species_only then pool = free_names(lists.ALL, sex, used, {seen = {}}) end
     if #pool > 0 then return pool[math.random(#pool)] end
     -- every name is taken: a used one with a number, "Bella II"
-    local all = free_names(token and lists[token], sex, {}, {seen = {}})
-    free_names(lists.ALL, sex, {}, all)
+    local all = own_names
+    if not species_only then free_names(lists.ALL, sex, {}, all) end
     if #all == 0 then return nil end
     for _ = 1, 20 do
         local base = all[math.random(#all)]
@@ -10829,12 +10878,12 @@ function SettingsWindow:init()
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
         stoffwechsel = DEFAULTS.metabolism, wolle = DEFAULTS.wool, fruchtbar = DEFAULTS.fertility,
-        obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style}
+        obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style, name_fallback = DEFAULTS.name_fallback}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
     for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
-            'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility'}) do
+            'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_name_fallback', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility'}) do
         label_w = math.max(label_w, #T(k) + 1)
     end
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
@@ -11011,16 +11060,22 @@ function SettingsWindow:init()
             {label = T('name_style_gen'), value = 'gen', pen = COLOR_YELLOW}}, -- EN: "generation code"
             name_style(), 'name_style', function() self:refresh_name_lists() end),
         T('set_name_style_help')) -- EN: "Name list: a random free name from the name l..."
+    names.entry(cycle('CUSTOM_F', 'set_name_fallback', {
+            {label = T('name_fallback_all'), value = 'all', pen = COLOR_LIGHTGREEN}, -- EN: "list for all species"
+            {label = T('name_fallback_species'), value = 'species', pen = COLOR_YELLOW}}, -- EN: "own names with numbers"
+            name_fallback(), 'name_fallback'),
+        T('set_name_fallback_help')) -- EN: "When a species has given all names of its own..."
     names.add(widgets.HotkeyLabel{frame = {t = 0, l = 0, h = 1, w = 3 + #T('names_reload')}, key = 'CUSTOM_R', -- EN: "Reload lists"
         label = T('names_reload'), -- EN: "Reload lists"
         on_activate = function() self:refresh_name_lists(true) end},
         function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_reload')} end) -- EN: "Reload lists"
     names.add(widgets.Label{view_id = 'names_summary', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
         function(row) return {t = row, l = 3 + #T('names_reload') + 2, r = 0, h = 1} end, 2) -- EN: "Reload lists"
-    names.add(widgets.Label{frame = {t = 0, l = 0, r = 0, h = 1}, text = {{text = T('names_heading'), pen = COLOR_GREY}}}, -- EN: "Loaded name lists. Your own go into the folde..."
+    names.add(widgets.Label{frame = {t = 0, l = 0, r = 0, h = 1}, text = {{text = T('names_heading'), pen = COLOR_GREY}}}, -- EN: "Loaded name lists. Enter or double click: swi..."
         function(row) return {t = row, l = 0, r = 0, h = 1} end, 1)
     names.add(widgets.List{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
-        on_submit = function(_, choice) self:toggle_species_style(choice) end},
+        on_submit = function(_, choice) self:name_list_submit(choice) end,
+        on_double_click = function(_, choice) self:name_list_submit(choice) end},
         function(row) return {t = row, l = 0, r = 0, h = NAME_LIST_ROWS} end, NAME_LIST_ROWS)
 
     -- Display: mental attributes, Relations tab, details window
@@ -11107,7 +11162,7 @@ end
 
 -- The loaded name lists: where they come from, then every species with a
 -- list or in the breeding programme, with its name style
-NAME_LIST_ROWS = 10
+NAME_LIST_ROWS = 12
 
 function SettingsWindow:refresh_name_lists(reload)
     local list = self.subviews.name_lists
@@ -11117,15 +11172,37 @@ function SettingsWindow:refresh_name_lists(reload)
         self.subviews.names_summary:setText({{text = T('error_prefix', tostring(data)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
         return
     end
-    local choices, total, files = {}, 0, 0
+    local function counts(l)
+        l = l or {male = {}, female = {}, any = {}}
+        return ('%s %3d  %s %3d  %s %3d'):format(string.char(11), #l.male, string.char(12), #l.female,
+            T('names_any'), #l.any) -- EN: "any"
+    end
+    local function creature_name(token)
+        for i, cr in ipairs(df.global.world.raws.creatures.all) do
+            if cr.creature_id == token then return i, (cr.name[1] ~= '' and cr.name[1] or token) end
+        end
+    end
+    -- every file of every source, with a box to switch it off
+    local choices, total, files, on_files = {}, 0, 0, 0
     for _, src in ipairs(data.sources) do
-        total, files = total + src.names, files + src.files
-        local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
-            or T('names_src_mod', src.label, src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
+        local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, #src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
+            or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
         if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
         table.insert(choices, {text = {{text = text, pen = COLOR_LIGHTCYAN}}})
+        for _, file in ipairs(src.files) do
+            local off = name_file_off(file.key)
+            local _, cname = creature_name(file.id)
+            local label = file.id == 'ALL' and T('names_all_species') or cname or file.id -- EN: "all species (ALL.txt)"
+            table.insert(choices, {file_key = file.key, text = {
+                {text = off and ' [ ] ' or ' [x] ', pen = off and COLOR_DARKGREY or COLOR_LIGHTGREEN},
+                {text = ('%-22s '):format(label:sub(1, 22)), pen = off and COLOR_DARKGREY or COLOR_WHITE},
+                {text = counts(file.lists), pen = COLOR_GREY}}})
+            files = files + 1
+            if not off then on_files, total = on_files + 1, total + file.names end
+        end
     end
-    -- species: those with a list, and those in the breeding programme
+    -- the species and their name style (Enter switches it)
+    table.insert(choices, {text = {{text = T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
     local tokens, seen = {}, {}
     for token in pairs(data.lists) do
         if token ~= 'ALL' then seen[token] = true table.insert(tokens, token) end
@@ -11135,46 +11212,43 @@ function SettingsWindow:refresh_name_lists(reload)
     end
     local entries = {}
     for _, token in ipairs(tokens) do
-        local race
-        for i, cr in ipairs(df.global.world.raws.creatures.all) do
-            if cr.creature_id == token then race = i break end
-        end
-        if race then
-            local cr = df.global.world.raws.creatures.all[race]
-            table.insert(entries, {token = token, race = race, name = cr.name[1] ~= '' and cr.name[1] or token})
-        end
+        local race, name = creature_name(token)
+        if race then table.insert(entries, {token = token, race = race, name = name}) end
     end
     table.sort(entries, function(a, b) return a.name < b.name end)
-    table.insert(entries, 1, {token = 'ALL', name = T('names_all_species')}) -- EN: "all species (ALL.txt)"
     for _, e in ipairs(entries) do
-        local l = data.lists[e.token] or {male = {}, female = {}, any = {}}
-        local counts = ('%s %3d  %s %3d  %s %3d'):format(string.char(11), #l.male, string.char(12), #l.female,
-            T('names_any'), #l.any) -- EN: "any"
-        local text = {{text = ('  %-22s '):format(e.name:sub(1, 22)), pen = COLOR_WHITE}, {text = counts, pen = COLOR_GREY}}
-        if e.race then
-            local own = (state.name_style_sp or {})[e.token]
-            local style = name_style(e.race)
-            table.insert(text, {text = '  ' .. T(style == 'list' and 'name_style_list' or 'name_style_gen')
+        local own = (state.name_style_sp or {})[e.token]
+        local style = name_style(e.race)
+        table.insert(choices, {race = e.race, text = {
+            {text = ('     %-22s '):format(e.name:sub(1, 22)), pen = COLOR_WHITE},
+            {text = counts(data.lists[e.token]), pen = COLOR_GREY},
+            {text = '  ' .. T(style == 'list' and 'name_style_list' or 'name_style_gen')
                 .. (own and (' ' .. T('names_own')) or ''), -- EN: "(this species)"
-                pen = style == 'list' and COLOR_LIGHTGREEN or COLOR_YELLOW})
-        end
-        table.insert(choices, {text = text, race = e.race})
+                pen = style == 'list' and COLOR_LIGHTGREEN or COLOR_YELLOW}}})
     end
     local sel = list:getSelected()
     list:setChoices(choices, sel)
-    self.subviews.names_summary:setText({{text = T('names_reloaded', total, files), pen = COLOR_GREY}}) -- EN: "%d names from %d file(s)."
+    self.subviews.names_summary:setText({{text = T('names_reloaded', total, on_files, files), pen = COLOR_GREY}}) -- EN: "%d names from %d of %d file(s)."
 end
 
--- Enter on a species: its own name style (list, generation code) or back to the fortress-wide one
+-- Enter (or double click) on a row: a file on or off, or a species' name style
+function SettingsWindow:name_list_submit(choice)
+    if not choice then return end
+    if choice.file_key then
+        set_name_file_off(choice.file_key, not name_file_off(choice.file_key))
+        persist()
+        self:refresh_name_lists()
+    elseif choice.race then
+        self:toggle_species_style(choice)
+    end
+end
+
+-- a species: its own name style (list, generation code) or back to the fortress-wide one
 function SettingsWindow:toggle_species_style(choice)
     if not choice or not choice.race then return end
-    local t = race_token(choice.race)
-    local own = (state.name_style_sp or {})[t]
+    local own = (state.name_style_sp or {})[race_token(choice.race)]
     local global = state.name_style or DEFAULTS.name_style
-    local next_style
-    if not own then next_style = global == 'list' and 'gen' or 'list'
-    else next_style = nil end
-    set_species_name_style(choice.race, next_style)
+    set_species_name_style(choice.race, not own and (global == 'list' and 'gen' or 'list') or nil)
     persist()
     self:refresh_name_lists()
 end
