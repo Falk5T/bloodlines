@@ -3,6 +3,68 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.4.0 – 2026-12-21
+
+Real names for your animals. Existing saves are compatible; the nickname
+style switches to name lists (see Changed).
+
+### Added
+- **Name lists for nicknames:** animals can now get real names instead of
+  generation codes like "G3 B4". Bloodlines brings two lists for every species
+  (real dwarven names from the game's language, and old Germanic and Nordic
+  ones) plus legendary racehorses for horses and famous breeding dogs for dogs.
+  Each species uses its own list first, then the ones for all species; when
+  every name is taken, a name gets a number ("Bella II"). Names stay unique
+  within a species, so pedigrees stay readable. With name lists, founders and
+  animals brought in get a name too.
+- **Legends of your world as names:** the first names of the figures your
+  civilisation knows - its gods, its rulers past and present (monarchs too),
+  the generals who won its battles, heroes with many kills, and the
+  megabeasts, titans, forgotten beasts and demons of the world. One more list
+  in the Names tab, made fresh for every world.
+- **Your own names and name packs:** put text files into
+  `dfhack-config/bloodlines/names/` (they survive updates), or subscribe to a
+  name pack: any mod with a `bloodlines_names/` folder is found by itself. File
+  names are the creature IDs (`DOG.txt`, `ALL.txt`, `HORSE.racehorses.txt` …) with `[male]`,
+  `[female]` and `[any]` sections. See "Making a name pack" in the README.
+- **New settings tab "Names":** nicknames, the name style (name list or
+  generation code), the loaded lists with their sources and the number of names
+  per species. Enter on a species gives it its own style. "Reload lists" picks
+  up changed files without restarting.
+- **Nickname dialog:** Ctrl+R (or a click) puts in a free name from the list,
+  again for another one; Ctrl+G the generation code. Enter confirms.
+- **Switch name lists on and off:** the Names tab lists every file with a box
+  in front. Enter or a click switches it off for this fortress, so you
+  can, say, leave out the racehorse names and only use a Workshop name pack.
+- **New names for a species:** in the Names tab, put the arrow on a species
+  or its list and press e. The names the mod gave are picked again from the
+  lists that are switched on; names you gave yourself stay.
+- **When a species' names run out:** a new setting picks between the list for
+  all species (default) or the species' own names again with a number
+  ("Bella II"). Species without a list of their own always use the list for all
+  species.
+- **Mothers on infertile eggs:** a hen that sits on her own infertile clutch
+  never stops by herself. The details window and the nest box now say so and
+  tell you to let your dwarves collect the eggs. Meanwhile a grazing mother
+  lives off her fat as on a fertile clutch, and a skilled keeper sees how long
+  it lasts. She does not go wild while she broods, as on a fertile clutch.
+### Changed
+- The name style for nicknames is "name list" by default, also in existing
+  fortresses; animals named so far keep their names. Switch back to generation
+  codes in the Names tab. "Remove the mod's nicknames" and "Name earlier young
+  now" work with list names too and give back exactly the same name.
+
+### Fixed
+- **Chained brooding mothers are fed:** a grazing mother chained next to her
+  nest box no longer lives off her fat. She gets hungry, and a dwarf with the
+  Animal Caretaker labor feeds her from the food stockpiles, as the game does
+  for chained animals. Before, the mod kept her from getting hungry, so no
+  feeding job ever came. The brooding warnings say "on the way to the chain"
+  where the risk of leaving the clutch lies.
+- **Offspring list:** a yellow arrow marks the selected row, so Up/Down and o
+  (young of the selected animal) show what they act on. A click on the arrow
+  column only moves the arrow instead of opening the animal.
+
 ## 1.3.0 – 2026-12-18
 
 ### Changed

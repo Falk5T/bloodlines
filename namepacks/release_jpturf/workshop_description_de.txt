@@ -1,0 +1,24 @@
+[h1]Bloodlines Names - Legends of the Japanese Turf[/h1]
+
+Ein Namens-Pack für [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3847097671]Bloodlines - Animal Breeding & Genetics[/url]. Deine Pferde tragen die Namen von [b]169 Champions des japanischen Rennsports[/b]: Triple-Crown-Sieger, Helden aus Arima Kinen und Japan Cup, große Deckhengste und Lieblinge des Publikums.
+
+[b]Hengste (125):[/b] Symboli Rudolf, Narita Brian, Deep Impact, Orfevre, Contrail, Oguri Cap, Tokai Teio, Special Week, Silence Suzuka, Gold Ship, Kitasan Black, Twin Turbo, Rice Shower, Mejiro McQueen, Equinox ...
+[b]Stuten (44):[/b] Vodka, Daiwa Scarlet, Gentildonna, Almond Eye, Air Groove, Curren Chan, Gran Alegria, Liberty Island - und Haru Urara, die 113 Rennen verlor und die Herzen einer ganzen Nation gewann.
+
+Wer Uma Musume spielt, wird viele davon wiedererkennen.
+
+[h2]So funktioniert es[/h2]
+[list]
+[*] Braucht [b]Bloodlines 1.4.0[/b] oder neuer und [b]DFHack[/b].
+[*] Abonnieren, und Bloodlines findet die Liste von selbst, auch in bestehenden Welten.
+[*] Hengste bekommen Hengstnamen, Stuten Stutennamen. Ein neugeborenes Pferd bekommt einen freien Namen aus der Liste.
+[*] Im Tab [b]Names[/b] der Bloodlines-Einstellungen (Strg+Umschalt+B) lässt sich die Liste an- und abschalten, z. B. um nur diese Namen zu nutzen und nicht die Rennpferde, die Bloodlines mitbringt.
+[*] Fügt nur eine Textdatei hinzu: kann jederzeit zu einem Spielstand hinzugefügt oder entfernt werden.
+[/list]
+
+[h2]Eigene Listen[/h2]
+Ein Namens-Pack ist nur ein Mod mit einem Ordner [i]bloodlines_names[/i] und Textdateien darin. Siehe "Making a name pack" in der [url=https://github.com/Falk5T/bloodlines#making-a-name-pack]Bloodlines-README[/url].
+
+[h2]Credits[/h2]
+Vorschaubild: Foto von Gold Ship bei seiner Abschiedszeremonie, Nakayama, 27.12.2015, von Nadaraikon ([url=https://commons.wikimedia.org/wiki/File:Gold_Ship_Arima_kinen_2015(IMG1).jpg]Wikimedia Commons[/url]), [url=https://creativecommons.org/licenses/by-sa/3.0/deed.de]CC BY-SA 3.0[/url]; zugeschnitten, Titel ergänzt. Das Vorschaubild steht unter derselben Lizenz.
+Keine Verbindung zu Cygames, Uma Musume oder der JRA.

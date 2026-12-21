@@ -1,0 +1,25 @@
+[h1]Bloodlines Names - Legends of the Japanese Turf[/h1]
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3847097671]Bloodlines - Animal Breeding & Genetics[/url] 用の名前パックです。あなたの砦の馬に、[b]日本競馬の名馬169頭[/b]の名前が付きます。三冠馬、有馬記念やジャパンカップの英雄、名種牡馬、そしてファンに愛された馬たち。
+
+[b]牡馬（125頭）：[/b]シンボリルドルフ、ナリタブライアン、ディープインパクト、オルフェーヴル、コントレイル、オグリキャップ、トウカイテイオー、スペシャルウィーク、サイレンススズカ、ゴールドシップ、キタサンブラック、ツインターボ、ライスシャワー、メジロマックイーン、イクイノックス など
+[b]牝馬（44頭）：[/b]ウオッカ、ダイワスカーレット、ジェンティルドンナ、アーモンドアイ、エアグルーヴ、カレンチャン、グランアレグリア、リバティアイランド、そして113連敗で日本中の心をつかんだハルウララ。
+
+ウマ娘のトレーナーなら、きっと見覚えのある名前ばかりです。
+※ゲームのフォントはカタカナに対応していないため、名前はローマ字（例：Gold Ship）で表示されます。
+
+[h2]使い方[/h2]
+[list]
+[*] [b]Bloodlines 1.4.0[/b] 以降と [b]DFHack[/b] が必要です。
+[*] サブスクライブするだけで、Bloodlines が自動でリストを読み込みます。既存のワールドでも使えます。
+[*] 牡馬には牡馬の名前、牝馬には牝馬の名前。生まれた馬には、リストからまだ使われていない名前が付きます。
+[*] Bloodlines の設定（Ctrl+Shift+B）の [b]Names[/b] タブで、このリストのオン／オフを切り替えられます。例えば、Bloodlines 付属の競走馬リストを外して、この名前だけを使うこともできます。
+[*] テキストファイルを1つ追加するだけなので、いつでもセーブデータに追加・削除できます。
+[/list]
+
+[h2]自分で作る[/h2]
+名前パックは、[i]bloodlines_names[/i] フォルダにテキストファイルを入れただけの Mod です。作り方は [url=https://github.com/Falk5T/bloodlines#making-a-name-pack]Bloodlines の README[/url]（英語）の "Making a name pack" をご覧ください。
+
+[h2]クレジット[/h2]
+プレビュー画像：ゴールドシップ引退式（中山競馬場、2015年12月27日）の写真。撮影 Nadaraikon（[url=https://commons.wikimedia.org/wiki/File:Gold_Ship_Arima_kinen_2015(IMG1).jpg]Wikimedia Commons[/url]）、[url=https://creativecommons.org/licenses/by-sa/3.0/deed.ja]CC BY-SA 3.0[/url]。トリミングし、タイトルを追加しています。プレビュー画像も同じライセンスで公開します。
+Cygames、ウマ娘、JRA とは関係ありません。

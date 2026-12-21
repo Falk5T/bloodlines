@@ -123,6 +123,8 @@ local DEFAULTS = {
     prime      = true,      -- recessive prime genes (Mendel only)
     nicknames  = false,     -- old on/off setting, read when nick_mode is unset
     nick_mode  = 'programme', -- nicknames like "G3 B4": 'all', 'programme' (species in the breeding programme) or 'off'
+    name_style = 'list',    -- nicknames from the name lists ('list') or generation codes like "G3 B4" ('gen')
+    name_fallback = 'all',  -- a species' own names used up: 'all' (the list for all species) or 'species' (numbered own names)
     mental     = false,     -- mental attributes in the details window (and birth announcements)
     relations  = true,      -- register bred animals as historical figures (Relations tab)
     protect_eggs = true,    -- forbid newly laid fertile eggs (dwarves haul them away otherwise)
@@ -1499,13 +1501,13 @@ STARVE_DEATH = 100000
 function brood_warning(u, met, left_days, knowledge)
     local caste = df.creature_raw.find(u.race).caste[u.caste]
     if not caste.flags.GRAZER then return nil end
-    -- chained: she lives only if a caretaker feeds her, so that is what it says
-    local chained = u.flags1.chained
+    -- chained: she gets hungry and an animal caretaker feeds her (DF feeds
+    -- chained animals from the stockpiles at about 50,000 hunger), so her fat
+    -- is not used up and there is nothing to warn about
+    if u.flags1.chained then return nil end
     local fat = u.counters2.stored_fat
     if knowledge < 1 then
-        if fat < BROOD_THIN * met.target then
-            return chained and 'meta_chained_thin' or 'meta_brooding_thin', COLOR_YELLOW
-        end
+        if fat < BROOD_THIN * met.target then return 'meta_brooding_thin', COLOR_YELLOW end
         return nil
     end
     local lasts = math.floor(fat / math.max(1, brood_drain(met)))
@@ -1513,8 +1515,8 @@ function brood_warning(u, met, left_days, knowledge)
     -- hunger when the fat is gone: kept low until then, else what it is now
     local hunger = fat > 0 and HUNGER_SAFE or u.counters2.hunger_timer
     local holds = lasts + math.max(0, STARVE_DEATH - hunger) // TICKS_PER_DAY_SCAN
-    if holds >= left_days then return chained and 'meta_chained_hungry' or 'meta_brooding_chain', COLOR_YELLOW end
-    return chained and 'meta_chained_starve' or 'meta_brooding_starve', COLOR_LIGHTRED
+    if holds >= left_days then return 'meta_brooding_chain', COLOR_YELLOW end
+    return 'meta_brooding_starve', COLOR_LIGHTRED
 end
 
 -- Before she lays: an Expert sees whether a fertilized grazer's fat would
@@ -1531,28 +1533,33 @@ function lay_warning(u, met, knowledge)
 end
 
 -- mother id -> brooded ticks still to go, for every mother sitting on her
--- fertile clutch in a nest box she claimed
+-- fertile clutch in a nest box she claimed. Second result: mother id -> true
+-- for mothers sitting on their own infertile clutch (it never hatches, so
+-- she sits until the eggs are taken away)
 function brooding_mothers()
-    local out = {}
+    local out, idle = {}, {}
     local boxes = {}
     for _, b in ipairs(df.global.world.buildings.other.NEST_BOX) do
         if b.claimed_by and b.claimed_by >= 0 then boxes[b.x1 .. ',' .. b.y1 .. ',' .. b.z] = b end
     end
-    if not next(boxes) then return out end
+    if not next(boxes) then return out, idle end
     for _, egg in ipairs(df.global.world.items.other.EGG) do
-        if egg.egg_flags.fertile then
-            local x, y, z = dfhack.items.getPosition(egg)
-            local b = x and boxes[x .. ',' .. y .. ',' .. z]
-            if b and egg.hatchling_mother_id == b.claimed_by then
-                local mother = df.unit.find(b.claimed_by)
-                if mother and mother.pos.x == x and mother.pos.y == y and mother.pos.z == z then
+        local x, y, z = dfhack.items.getPosition(egg)
+        local b = x and boxes[x .. ',' .. y .. ',' .. z]
+        if b and egg.hatchling_mother_id == b.claimed_by then
+            local mother = df.unit.find(b.claimed_by)
+            if mother and mother.pos.x == x and mother.pos.y == y and mother.pos.z == z then
+                if egg.egg_flags.fertile then
                     local left = math.max(0, BROOD_TICKS - egg.incubation_counter)
                     if not out[mother.id] or left < out[mother.id] then out[mother.id] = left end
+                else
+                    idle[mother.id] = true
                 end
             end
         end
     end
-    return out
+    for id in pairs(out) do idle[id] = nil end   -- a fertile egg in the box: real brooding
+    return out, idle
 end
 
 function metabolism_day(u, brood_left)
@@ -1564,7 +1571,9 @@ function metabolism_day(u, brood_left)
     local c = u.counters2
     -- grazers eat more or less: hunger grows by a day's worth, scaled
     local fed = true
-    local brooding = brood_left and brood_left > 0
+    -- a chained mother is fed by a caretaker once she gets hungry, so she
+    -- eats real food instead of living off her fat
+    local brooding = brood_left and brood_left > 0 and not u.flags1.chained
     if grazer and brooding and c.stored_fat > 0 then
         -- living off her fat on the nest: hunger grows only a little, and a
         -- mother already starving when she started is no longer starving
@@ -1631,11 +1640,13 @@ end
 -- its RevertWildTimer counts down, at 0 it drops a level, and a semi-wild
 -- one goes wild and leaves the map. A mother sitting on her clutch for 84
 -- days cannot be trained meanwhile, so the mod holds her timer where it was
--- when she started brooding (a trainer can still raise it). Found
+-- when she started brooding (a trainer can still raise it). Also on an
+-- infertile clutch: she cannot tell her eggs apart either. Found
 -- 2026-12-18: nine elk birds went wild, one of them off her eggs.
 function hold_wild_while_brooding()
-    local ok_b, brood = pcall(brooding_mothers)
+    local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
+    for id in pairs(ok_b and idle or {}) do brood[id] = BROOD_TICKS end
     state.wild_hold = state.wild_hold or {}
     local changed = false
     for id, left in pairs(brood) do
@@ -1670,12 +1681,15 @@ function metabolism_all()
         if next(state.fett_mod or {}) then metabolism_restore() return true end
         return false
     end
-    local ok_b, brood = pcall(brooding_mothers)
+    local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
+    idle = ok_b and idle or {}
     for _, u in ipairs(df.global.world.units.active) do
         if dfhack.units.isFortControlled(u) and is_tracked(u) and not dfhack.units.isCitizen(u)
             and dfhack.units.isActive(u) and not dfhack.units.isDead(u) then
-            local ok, err = pcall(metabolism_day, u, brood[u.id])
+            -- on an infertile clutch she sits like on a fertile one and lives
+            -- off her fat the same way, until the eggs are taken away
+            local ok, err = pcall(metabolism_day, u, brood[u.id] or (idle[u.id] and BROOD_TICKS))
             if not ok then dfhack.printerr('bloodlines: metabolism failed: ' .. tostring(err)) return true end
         end
     end
@@ -2580,6 +2594,21 @@ local function nickname(generation, letter, number)
     return ('G%d %s%d'):format(generation, letter, number)
 end
 
+-- The nickname the mod gives a young: a name from the lists (kept in its
+-- record, so a removed name comes back the same) or its generation code
+function auto_nickname(u, c)
+    c.race = c.race or u.race
+    if name_style(u.race) == 'list' then
+        if c.nick then return c.nick end
+        local ok, name = pcall(pick_list_name, u)
+        if ok and name then
+            c.nick = name
+            return name
+        end
+    end
+    return nickname(c.gen or 1, c.wurf or '?', c.nr or 0)
+end
+
 -- Founders = 0, young = higher parent generation + 1
 local function generation_of(id, depth)
     depth = depth or 0
@@ -2593,11 +2622,371 @@ local function generation_of(id, depth)
     return c.gen
 end
 
+-------------------------------------------------------------------------------
+-- Name lists: real names for nicknames instead of "G3 B4"
+--
+-- Text files named by the creature ID from the raws (DOG.txt, SHEEP.txt,
+-- BIRD_CHICKEN.txt ...) or ALL for every species; anything after a dot is a
+-- name for the list (HORSE.racehorses.txt, ALL.dwarven.txt). Inside: sections
+-- [male], [female] and [any] (lines before the first section count as
+-- [any]), one name per line, # starts a comment. Found in:
+--   1. dfhack-config/bloodlines/names/ (the player's own, survives updates)
+--   2. every installed or active mod with a folder bloodlines_names/
+--      (name packs on the Workshop; Bloodlines brings its own lists there)
+-- Besides, the legends of the world: names of the gods, rulers and beasts the
+-- fortress's civilisation knows. Every file can be switched off in the
+-- settings; the rest is merged. A species uses its own names first, then the
+-- ones for every species; when every name is taken, a used name gets a
+-- number: "Bella II".
+NAMES_SUBDIR = 'bloodlines_names'
+PLAYER_NAMES_DIR = 'dfhack-config/bloodlines/names'
+NAME_MAX_LEN = 20
+NAME_SECTIONS = {male = true, female = true, any = true}
+
+NAME_CACHE = nil   -- the merged lists, built on first use (see name_lists)
+
+-- one file into lists[ID] = {male = {...}, female = {...}, any = {...}};
+-- seen[ID][section][name] avoids duplicates; returns names added, skipped
+function read_name_file(path, species, lists, seen)
+    local f = io.open(path, 'rb')
+    if not f then return 0, 0 end
+    local text = f:read('*a') or ''
+    f:close()
+    text = text:gsub('^\239\187\191', '')   -- UTF-8 byte order mark
+    local added, skipped, section = 0, 0, 'any'
+    lists[species] = lists[species] or {male = {}, female = {}, any = {}}
+    seen[species] = seen[species] or {male = {}, female = {}, any = {}}
+    for line in (text .. '\n'):gmatch('([^\n]*)\n') do
+        line = line:gsub('#.*$', ''):match('^%s*(.-)%s*$')
+        local head = line:match('^%[(%a+)%]$')
+        if head then
+            section = NAME_SECTIONS[head:lower()] and head:lower() or 'any'
+        elseif line ~= '' then
+            -- the game's character set: names with letters it lacks are left out
+            local ok, name = pcall(dfhack.utf2df, line)
+            if ok and name and #name <= NAME_MAX_LEN and not (name:find('?', 1, true) and not line:find('?', 1, true)) then
+                if not seen[species][section][name] then
+                    seen[species][section][name] = true
+                    table.insert(lists[species][section], name)
+                    added = added + 1
+                end
+            else
+                skipped = skipped + 1
+            end
+        end
+    end
+    return added, skipped
+end
+
+-- all .txt files of one folder: a source entry for the settings tab with
+-- one entry per file {id, key, lists = {male, female, any}, names, skipped}
+function read_name_dir(dir, label)
+    local source = {label = label, path = dir, files = {}, names = 0, skipped = 0}
+    local files = dfhack.filesystem.listdir(dir) or {}
+    table.sort(files)
+    for _, file in ipairs(files) do
+        local stem = file:match('^(.+)%.[tT][xX][tT]$')
+        if stem then
+            local id, tag = stem:match('^([^%.]+)%.(.+)$')
+            id = (id or stem):upper()
+            local lists, seen = {}, {}
+            local added, skipped = read_name_file(dir .. '/' .. file, id, lists, seen)
+            table.insert(source.files, {id = id, tag = tag, key = label .. ':' .. stem:upper(),
+                lists = lists[id], names = added, skipped = skipped})
+            source.names = source.names + added
+            source.skipped = source.skipped + skipped
+        end
+    end
+    return source
+end
+
+-- first letter upper case, in the game's character set
+function capitalize_df(name)
+    local ok, first = pcall(dfhack.upperCp437, name:sub(1, 1))
+    return (ok and first or name:sub(1, 1):upper()) .. name:sub(2)
+end
+
+-- The legends of this world as a name source: first names of the figures
+-- the fortress's civilisation knows of -
+--   gods: the gods of the civilisation
+--   rulers: everyone who held an office in it or in the fortress (monarchs too)
+--   generals: who led the winning side of a battle the civilisation fought
+--   heroes: who killed many (LEGEND_NOTABLE notable kills or LEGEND_KILLS in all)
+--   beasts: megabeasts, titans, forgotten beasts and demons
+-- Read once per loaded world (the cache is dropped on unload); only the
+-- figures and the battles are walked, not the whole history.
+LEGEND_NOTABLE = 3
+LEGEND_KILLS = 10
+function read_world_names()
+    local source = {label = 'world', files = {}, names = 0, skipped = 0, kinds = {}}
+    local list = {male = {}, female = {}, any = {}}
+    local seen, taken, count = {}, {}, 0
+    local function add(hf, kind)
+        if not hf or taken[hf.id] then return end
+        local name = hf.name.first_name or ''
+        if name == '' or #name > NAME_MAX_LEN then return end
+        taken[hf.id] = true
+        name = capitalize_df(name)
+        local section = hf.sex == 1 and 'male' or hf.sex == 0 and 'female' or 'any'
+        if seen[section .. ':' .. name] then return end
+        seen[section .. ':' .. name] = true
+        table.insert(list[section], name)
+        source.kinds[kind] = (source.kinds[kind] or 0) + 1
+        count = count + 1
+    end
+    local ok = pcall(function()
+        local civ, group = df.global.plotinfo.civ_id, df.global.plotinfo.group_id
+        local ent = df.historical_entity.find(civ)
+        if ent then
+            for _, id in ipairs(ent.relations.deities) do add(df.historical_figure.find(id), 'gods') end
+        end
+        local POS, FORMER = df.histfig_entity_link_type.POSITION, df.histfig_entity_link_type.FORMER_POSITION
+        local beast_flags = {'HAS_ANY_MEGABEAST', 'HAS_ANY_TITAN', 'HAS_ANY_FEATURE_BEAST', 'HAS_ANY_DEMON'}
+        local beast_race = {}
+        local function is_beast(race)
+            if race < 0 then return false end
+            if beast_race[race] == nil then
+                local cr = df.creature_raw.find(race)
+                local beast = false
+                for _, f in ipairs(beast_flags) do
+                    local ok2, v = pcall(function() return cr.flags[f] end)
+                    if ok2 and v then beast = true break end
+                end
+                beast_race[race] = beast
+            end
+            return beast_race[race]
+        end
+        local function kills(hf)
+            local k = hf.info and hf.info.kills
+            if not k then return 0, 0 end
+            local total = #k.events
+            for _, n in ipairs(k.killed_count) do total = total + n end
+            return #k.events, total
+        end
+        for _, hf in ipairs(df.global.world.history.figures) do
+            local ruler = false
+            for _, link in ipairs(hf.entity_links) do
+                if link.entity_id == civ or (group ~= -1 and link.entity_id == group) then
+                    local t = link:getType()
+                    if t == POS or t == FORMER then ruler = true break end
+                end
+            end
+            if ruler then
+                add(hf, 'rulers')
+            elseif is_beast(hf.race) then
+                add(hf, 'beasts')
+            else
+                local notable, total = kills(hf)
+                if notable >= LEGEND_NOTABLE or total >= LEGEND_KILLS then add(hf, 'heroes') end
+            end
+        end
+        -- generals who won a battle of the civilisation: the side that lost
+        -- the smaller share of its fighters won
+        local BATTLE = df.history_event_collection_type.BATTLE
+        local WAR_EVENTS = {[df.history_event_type.WAR_ATTACKED_SITE] = true,
+            [df.history_event_type.WAR_FIELD_BATTLE] = true}
+        local function losses(counts, deaths)
+            local c, d = 0, 0
+            for i = 0, #counts - 1 do c, d = c + counts[i], d + (deaths[i] or 0) end
+            return c > 0 and d / c or 1
+        end
+        for _, col in ipairs(df.global.world.history.event_collections.all) do
+            if col:getType() == BATTLE then
+                for _, ev_id in ipairs(col.events) do
+                    local ev = df.history_event.find(ev_id)
+                    if ev and WAR_EVENTS[ev:getType()] and (ev.attacker_civ == civ or ev.defender_civ == civ) then
+                        local att = losses(col.attacker_squad_counts, col.attacker_squad_deaths)
+                        local def = losses(col.defender_squad_counts, col.defender_squad_deaths)
+                        local winner = att < def and ev.attacker_general_hf or def < att and ev.defender_general_hf or -1
+                        if winner ~= -1 then add(df.historical_figure.find(winner), 'generals') end
+                        break
+                    end
+                end
+            end
+        end
+    end)
+    if ok or count > 0 then
+        table.insert(source.files, {id = 'ALL', tag = 'legends', key = 'world:ALL.LEGENDS',
+            lists = list, names = count, skipped = 0})
+        source.names = count
+    end
+    return source
+end
+
+-- Is a list file switched off in the Names tab? (per fortress)
+function name_file_off(file_key)
+    return (state.names_off or {})[file_key] == true
+end
+
+function set_name_file_off(file_key, off)
+    state.names_off = state.names_off or {}
+    state.names_off[file_key] = off or nil
+end
+
+-- The merged name lists of every file that is switched on:
+-- {lists = {[ID] = {male, female, any}}, sources = {...}}. The files are read
+-- once (reload: read them again); merging again is cheap.
+function name_lists(reload)
+    if not NAME_CACHE or reload then
+        local sources = {}
+        if not dfhack.filesystem.isdir(PLAYER_NAMES_DIR) then
+            pcall(dfhack.filesystem.mkdir_recursive, PLAYER_NAMES_DIR)
+        end
+        table.insert(sources, read_name_dir(PLAYER_NAMES_DIR, 'player'))
+        local ok, mod_paths = pcall(function()
+            return require('script-manager').get_mod_paths(NAMES_SUBDIR)
+        end)
+        for _, mp in ipairs(ok and mod_paths or {}) do
+            table.insert(sources, read_name_dir(mp.path, mp.id))
+        end
+        local ok2, world = pcall(read_world_names)
+        if ok2 and world then table.insert(sources, world) end
+        NAME_CACHE = {sources = sources}
+    end
+    local lists, seen = {}, {}
+    for _, src in ipairs(NAME_CACHE.sources) do
+        for _, file in ipairs(src.files) do
+            if not name_file_off(file.key) and file.lists then
+                local into = lists[file.id] or {male = {}, female = {}, any = {}}
+                local have = seen[file.id] or {male = {}, female = {}, any = {}}
+                lists[file.id], seen[file.id] = into, have
+                for section in pairs(NAME_SECTIONS) do
+                    for _, name in ipairs(file.lists[section] or {}) do
+                        if not have[section][name] then
+                            have[section][name] = true
+                            table.insert(into[section], name)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    NAME_CACHE.lists = lists
+    return NAME_CACHE
+end
+
+function forget_name_lists() NAME_CACHE = nil end
+
+-- 'list' (names from the lists) or 'gen' (generation codes) for a species:
+-- its own choice in the settings, else the fortress-wide one
+function name_style(race)
+    local t = race and race_token(race)
+    local own = t and (state.name_style_sp or {})[t]
+    if own == 'list' or own == 'gen' then return own end
+    local v = state.name_style
+    if v == 'list' or v == 'gen' then return v end
+    return DEFAULTS.name_style
+end
+
+function set_species_name_style(race, style)
+    local t = race_token(race)
+    if not t then return end
+    state.name_style_sp = state.name_style_sp or {}
+    state.name_style_sp[t] = style
+end
+
+-- when a species' own names are used up: 'all' (the list for all species,
+-- then numbers) or 'species' (only its own names, numbered)
+function name_fallback()
+    local v = state.name_fallback
+    if v == 'all' or v == 'species' then return v end
+    return DEFAULTS.name_fallback
+end
+
+ROMAN = {'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'}
+
+-- Nicknames taken in a species: of every animal of it on the map, alive or
+-- dead, and the names the mod gave to its recorded young
+function names_in_use(race)
+    local used = {}
+    for _, u in ipairs(df.global.world.units.all) do
+        if u.race == race and (u.name.nickname or '') ~= '' then used[u.name.nickname] = true end
+    end
+    for _, c in pairs(state.children) do
+        if c.nick and c.race == race then used[c.nick] = true end
+    end
+    for _, rec in pairs(state.founder_nicks or {}) do
+        if rec.nick and rec.race == race then used[rec.nick] = true end
+    end
+    return used
+end
+
+-- the free names of one list section set: own sex first, then [any]
+function free_names(entry, sex, used, out)
+    if not entry then return out end
+    for _, section in ipairs({sex, 'any'}) do
+        for _, name in ipairs(section and entry[section] or {}) do
+            if not used[name] and not out.seen[name] then
+                out.seen[name] = true
+                table.insert(out, name)
+            end
+        end
+    end
+    return out
+end
+
+-- A random free name for a unit, or nil when no list has any name for it.
+-- skip: a name not to give again (the dialog's "another name")
+function pick_list_name(u, skip, used)
+    local token = race_token(u.race)
+    local lists = name_lists().lists
+    local sex = dfhack.units.isFemale(u) and 'female' or dfhack.units.isMale(u) and 'male' or nil
+    used = used or names_in_use(u.race)
+    if skip then used[skip] = true end
+    local own = token and lists[token]
+    local own_names = free_names(own, sex, {}, {seen = {}})
+    -- 'species': a species with its own list only uses that one and numbers
+    -- its names when they run out; 'all': the list for all species first
+    local species_only = name_fallback() == 'species' and #own_names > 0
+    local pool = free_names(own, sex, used, {seen = {}})
+    if #pool == 0 and not species_only then pool = free_names(lists.ALL, sex, used, {seen = {}}) end
+    if #pool > 0 then return pool[math.random(#pool)] end
+    -- every name is taken: a used one with a number, "Bella II"
+    local all = own_names
+    if not species_only then free_names(lists.ALL, sex, {}, all) end
+    if #all == 0 then return nil end
+    for _ = 1, 20 do
+        local base = all[math.random(#all)]
+        for _, numeral in ipairs(ROMAN) do
+            local name = base .. ' ' .. numeral
+            if #name <= NAME_MAX_LEN + 6 and not used[name] then return name end
+        end
+    end
+    return nil
+end
+
 -- For young recorded without a litter (born before nicknames existed or while
 -- they were off): rebuild litters (same mother, born close together), give
 -- them the next free letters in birth order and set nicknames. Young that
 -- already have a litter but no nickname (e.g. after remove_nicknames) get
 -- their nickname back. Returns the number of young named and of litters found.
+-- Founders and animals brought in have no litter, so no generation code; with
+-- name lists they get a name too. state.founder_nicks[id] = {nick, race}
+-- remembers it, so that removing and giving again brings the same name.
+-- race: only this species
+function name_founders(race)
+    state.founder_nicks = state.founder_nicks or {}
+    local named = 0
+    for _, u in ipairs(df.global.world.units.active) do
+        if (not race or u.race == race) and dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
+            and not dfhack.units.isDead(u) and not state.children[key(u.id)]
+            and (u.name.nickname or '') == '' and nicknames_for(u.race) and name_style(u.race) == 'list' then
+            local rec = state.founder_nicks[key(u.id)]
+            local name = rec and rec.nick
+            if not name then
+                local ok, picked = pcall(pick_list_name, u)
+                name = ok and picked or nil
+            end
+            if name then
+                state.founder_nicks[key(u.id)] = {nick = name, race = u.race}
+                dfhack.units.setNickname(u, name)
+                named = named + 1
+            end
+        end
+    end
+    return named
+end
+
 local function backfill_nicknames()
     big_changed('children')   -- litters and generations are written below
     local candidates = {}
@@ -2626,7 +3015,7 @@ local function backfill_nicknames()
         c.gen = c.gen or generation_of(tonumber(u.id))
         c.wurf, c.nr = litter.letter, litter.n
         if not dfhack.units.isDead(u) and (u.name.nickname or '') == '' and nicknames_for(u.race) then
-            dfhack.units.setNickname(u, nickname(c.gen, litter.letter, litter.n))
+            dfhack.units.setNickname(u, auto_nickname(u, c))
             named = named + 1
         end
     end
@@ -2635,10 +3024,11 @@ local function backfill_nicknames()
         if u and c.wurf and c.nr and dfhack.units.isFortControlled(u) and not dfhack.units.isDead(u)
             and (u.name.nickname or '') == '' and nicknames_for(u.race) then
             c.gen = c.gen or generation_of(tonumber(child_id))
-            dfhack.units.setNickname(u, nickname(c.gen, c.wurf, c.nr))
+            dfhack.units.setNickname(u, auto_nickname(u, c))
             named = named + 1
         end
     end
+    named = named + name_founders()
     return named, litters
 end
 
@@ -2653,12 +3043,58 @@ local function remove_nicknames(outside_only)
         local nick = u and u.name.nickname or ''
         if nick ~= '' and not dfhack.units.isDead(u) and not (outside_only and in_programme(u.race))
             and ((c.gen and c.wurf and c.nr and nick == nickname(c.gen, c.wurf, c.nr))
-                 or nick:match('^G%d+ %u+%d+$')) then
+                 or (c.nick and nick == c.nick) or nick:match('^G%d+ %u+%d+$')) then
+            dfhack.units.setNickname(u, '')
+            removed = removed + 1
+        end
+    end
+    for id, rec in pairs(state.founder_nicks or {}) do
+        local u = df.unit.find(tonumber(id))
+        if not u or dfhack.units.isDead(u) then
+            state.founder_nicks[id] = nil
+        elseif rec.nick and u.name.nickname == rec.nick and not (outside_only and in_programme(u.race)) then
             dfhack.units.setNickname(u, '')
             removed = removed + 1
         end
     end
     return removed
+end
+
+-- New names for one species from the lists as they are now (e.g. after
+-- switching lists in the Names tab): the names the mod gave - list names and
+-- generation codes - are dropped and picked again; names the player gave
+-- stay, and so do the names of dead animals (pedigrees keep them). Returns
+-- the number of animals named.
+function rename_species(race)
+    big_changed('children')
+    state.founder_nicks = state.founder_nicks or {}
+    local young = {}
+    for child_id, c in pairs(state.children) do
+        local u = df.unit.find(tonumber(child_id))
+        if u and u.race == race and not dfhack.units.isDead(u) and dfhack.units.isFortControlled(u) then
+            local nick = u.name.nickname or ''
+            if nick == '' or (c.nick and nick == c.nick) or nick:match('^G%d+ %u+%d+$')
+                or (c.gen and c.wurf and c.nr and nick == nickname(c.gen, c.wurf, c.nr)) then
+                c.nick = nil
+                dfhack.units.setNickname(u, '')
+                table.insert(young, {u = u, c = c})
+            end
+        end
+    end
+    for id, rec in pairs(state.founder_nicks) do
+        local u = df.unit.find(tonumber(id))
+        if u and u.race == race and not dfhack.units.isDead(u) then
+            if rec.nick and u.name.nickname == rec.nick then dfhack.units.setNickname(u, '') end
+            state.founder_nicks[id] = nil
+        end
+    end
+    if not nicknames_for(race) then return 0 end
+    local named = 0
+    for _, y in ipairs(young) do
+        dfhack.units.setNickname(y.u, auto_nickname(y.u, y.c))
+        named = named + 1
+    end
+    return named + name_founders(race)
 end
 
 -- Inbreeding coefficient after Wright, from the recorded pedigree. Unknown
@@ -2804,7 +3240,7 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
     if mother_id == -1 then mother_id = u.relationship_ids.Mother end
     local mother = mother_id ~= -1 and df.unit.find(mother_id) or nil
     local father = father_id ~= -1 and df.unit.find(father_id) or nil
-    local record = {mother = mother_id, father = father_id, method = method,
+    local record = {mother = mother_id, father = father_id, method = method, race = u.race,
         mname = mother and dfhack.units.getReadableName(mother) or parent_name_from_histfig(mother_id),
         fname = father and dfhack.units.getReadableName(father) or parent_name_from_histfig(father_id)}
     state.children[key(u.id)] = record   -- filled in below, before the next save
@@ -2854,7 +3290,7 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
     if litter then
         record.wurf, record.nr = litter.letter, litter.n
         if nicknames_for(u.race) and (u.name.nickname or '') == '' then
-            dfhack.units.setNickname(u, nickname(record.gen, litter.letter, litter.n))
+            dfhack.units.setNickname(u, auto_nickname(u, record))
         end
     end
 
@@ -3461,6 +3897,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         -- creature pictures get new texpos values when the next world loads
         -- (other mods, other graphics); the mod's own tiles are reserved and stay
         species_texpos_cache = {}
+        forget_name_lists()
         state.enabled = false
         loaded_site = nil
         set_details_key(false)
@@ -4849,12 +5286,24 @@ do
         end
         -- brooding: she lives off her fat; a grazer whose fat runs out before
         -- the eggs hatch needs a chain next to the nest box (a caretaker feeds her)
-        local ok_b, brood = pcall(brooding_mothers)
+        local ok_b, brood, idle = pcall(brooding_mothers)
         local brood_left = ok_b and brood[u.id]
+        local idle_brooding = ok_b and idle and idle[u.id] or false
         -- Expert: days to go and how long her fat lasts; Proficient: that she
         -- lives off her fat; without a skilled keeper only a thin grazer
         -- stands out. A grazer whose fat will not last gets the chain advice.
         local caste_ = df.creature_raw.find(u.race).caste[u.caste]
+        if met and idle_brooding and caste_.flags.GRAZER and (knowledge >= 1 or u.flags1.chained) then
+            -- an infertile clutch: no days to go, only how long her fat lasts
+            -- (chained: a caretaker feeds her, see metabolism_day)
+            local width = details_compact and COMPACT_WIDTH or DETAILS_WIDTH
+            local lasts = math.floor(fat / math.max(1, brood_drain(met)))
+            local text = u.flags1.chained and T('meta_brooding_chained') -- EN: "Brooding. Chained, she does not live off her..."
+                or knowledge >= 2 and T('meta_brooding_idle_days', day_count(lasts)) -- EN: "Brooding: she lives off her fat, it lasts abo..."
+                or T('meta_brooding') -- EN: "Brooding: she lives off her fat."
+            append(t, wrapped(' ' .. text, width, COLOR_LIGHTCYAN, 1))
+            nl()
+        end
         if met and brood_left and brood_left > 0 and caste_.flags.GRAZER then
             local left_days = (brood_left + TICKS_PER_DAY - 1) // TICKS_PER_DAY
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
@@ -4864,7 +5313,11 @@ do
                 append(t, wrapped(' ' .. text, width, pen, 1))
                 nl()
             end
-            if knowledge >= 2 then
+            if u.flags1.chained then
+                -- a caretaker feeds her, her fat is not used up (metabolism_day)
+                line(knowledge >= 2 and T('meta_brooding_chained_days', day_count(left_days)) -- EN: "Brooding: %s to go. Chained, she does not liv..."
+                    or T('meta_brooding_chained'), COLOR_LIGHTCYAN) -- EN: "Brooding. Chained, she does not live off her..."
+            elseif knowledge >= 2 then
                 line(T('meta_brooding_days', day_count(left_days), day_count(lasts)), COLOR_LIGHTCYAN) -- EN: "Brooding: %s to go; she lives off her fat, it..."
 
             elseif knowledge == 1 then
@@ -4924,6 +5377,15 @@ do
                 add(T('eggs_infertile'), COLOR_GREY) -- EN: "infertile (not mated)"
             end
             nl()
+            -- sitting on an infertile clutch: she never stops by herself (the
+            -- eggs are known infertile from a skilled keeper, or when she was
+            -- never mated)
+            local ok_i, _, idle = pcall(brooding_mothers)
+            if ok_i and idle and idle[u.id] and (knowledge >= 1 or (u.pregnancy_timer <= 0 and not fail)) then
+                append(t, wrapped(' ' .. T('eggs_brooding_idle'), details_compact and COMPACT_WIDTH or DETAILS_WIDTH, -- EN: "She broods infertile eggs. They never hatch:..."
+                    COLOR_YELLOW, 1))
+                nl()
+            end
         elseif dfhack.units.isFemale(u) and dfhack.units.isAdult(u) then
             label('traits_pregnancy')
             local timer = u.pregnancy_timer
@@ -5072,6 +5534,10 @@ NOTE_MAX = 60   -- characters, so a note fits one line everywhere
 OkInputBox = defclass(OkInputBox, (require('gui.dialogs') or {}).InputBox)
 OkInputBox.focus_path = 'bloodlines/input'   -- a mod screen: clears pictures under it
 
+-- extras: optional buttons in a line above OK/Cancel, {key, label, fill}:
+-- fill() returns a text for the input field (e.g. a name from the lists)
+OkInputBox.ATTRS{extras = DEFAULT_NIL}
+
 function OkInputBox:init()
     local ok, cancel = T('input_ok'), T('input_cancel') -- EN: "OK" | "Cancel"
     self:addviews{
@@ -5080,19 +5546,39 @@ function OkInputBox:init()
         widgets.HotkeyLabel{view_id = 'cancel_button', frame = {l = 7 + #ok + 3, h = 1, w = 5 + #cancel},
             key = 'LEAVESCREEN', label = cancel, on_activate = function() self:onInput({LEAVESCREEN = true}) end},
     }
+    self.extra_buttons = {}
+    local left = 0
+    for _, extra in ipairs(self.extras or {}) do
+        local w = 8 + #extra.label
+        local button = widgets.HotkeyLabel{frame = {l = left, h = 1, w = w}, key = extra.key, label = extra.label,
+            on_activate = function()
+                local text = extra.fill()
+                local edit = self.subviews.edit
+                if text and edit then edit:setText(text) end
+            end}
+        self:addviews{button}
+        table.insert(self.extra_buttons, button)
+        left = left + w + 2
+    end
 end
 
 function OkInputBox:getWantedFrameSize()
     local mw, mh = OkInputBox.super.getWantedFrameSize(self)
-    self.subviews.ok_button.frame.t = mh + 1
-    self.subviews.cancel_button.frame.t = mh + 1
-    return mw, mh + 2
+    local extra_rows = #(self.extra_buttons or {}) > 0 and 1 or 0
+    local width = 0
+    for _, b in ipairs(self.extra_buttons or {}) do
+        b.frame.t = mh + 1
+        width = b.frame.l + b.frame.w
+    end
+    self.subviews.ok_button.frame.t = mh + 1 + extra_rows
+    self.subviews.cancel_button.frame.t = mh + 1 + extra_rows
+    return math.max(mw, width), mh + 2 + extra_rows
 end
 
--- Same arguments as dialogs.showInputPrompt
-function input_prompt(title, text, tcolor, input, on_input, on_cancel, min_width)
+-- Same arguments as dialogs.showInputPrompt, plus optional extra buttons
+function input_prompt(title, text, tcolor, input, on_input, on_cancel, min_width, extras)
     local box = OkInputBox{frame_title = title, text = text, text_pen = tcolor, input = input,
-        on_input = on_input, on_cancel = on_cancel, frame_width = min_width}
+        on_input = on_input, on_cancel = on_cancel, frame_width = min_width, extras = extras}
     box:show()
     return box
 end
@@ -5721,15 +6207,37 @@ function DetailsWindow:edit_nickname()
     local id = self.unit_id
     local u = id and df.unit.find(id)
     if not u then return end
+    -- Ctrl+R: a free name from the lists (again: another one), Ctrl+G: the
+    -- generation code; both only fill the field, Enter confirms
+    local last
+    local extras = {
+        {key = 'CUSTOM_CTRL_R', label = T('nick_random'), fill = function() -- EN: "Name from the list"
+            local unit = df.unit.find(id)
+            local ok, name = pcall(pick_list_name, unit, last)
+            if ok and name then last = name return name end
+        end},
+    }
+    local c = state.children[key(id)]
+    if c and c.wurf and c.nr then
+        table.insert(extras, {key = 'CUSTOM_CTRL_G', label = T('nick_generation'), -- EN: "Generation code"
+            fill = function() return nickname(c.gen or generation_of(id), c.wurf, c.nr) end})
+    end
     input_prompt(T('nick_title'), -- EN: "Nickname"
         {{text = T('nick_prompt'), pen = COLOR_GREY}}, nil, u.name.nickname, -- EN: "New nickname (empty = none):"
         function(text)
             local unit = df.unit.find(id)
             if not unit then return end
             -- typed text is CP437 already, like the game's own names
-            dfhack.units.setNickname(unit, (text or ''):match('^%s*(.-)%s*$'))
+            text = (text or ''):match('^%s*(.-)%s*$')
+            dfhack.units.setNickname(unit, text)
+            -- a name from the lists is remembered like one the mod gave
+            local rec = state.children[key(id)]
+            if rec and text == last then
+                rec.nick, rec.race = text, unit.race
+                big_changed('children')
+            end
             if self.unit_id == id then self:show_unit(id) end
-        end, nil, 40)
+        end, nil, 44, extras)
 end
 
 -- A click on a key hint of the traits page does what the key does
@@ -6049,8 +6557,25 @@ nest_box_lines = function(b)
     local knowledge = math.max(0, knowledge_level())
     local n = egg.stack_size
     if not egg.egg_flags.fertile then
-        if knowledge >= 1 then return {{text = T('nest_infertile', n), pen = COLOR_LIGHTRED}} end -- EN: "Eggs infertile. Eggs: %d."
-        return {{text = T('nest_eggs', n)}} -- EN: "Eggs: %d."
+        if knowledge < 1 then return {{text = T('nest_eggs', n)}} end -- EN: "Eggs: %d."
+        local lines = {{text = T('nest_infertile', n), pen = COLOR_LIGHTRED}} -- EN: "Eggs infertile. Eggs: %d."
+        local mother = b.claimed_by ~= -1 and b.claimed_by == egg.hatchling_mother_id and df.unit.find(b.claimed_by)
+        if mother and mother.pos.x == b.x1 and mother.pos.y == b.y1 and mother.pos.z == b.z then
+            -- she sits on them anyway, until they are taken away
+            table.insert(lines, {text = T('nest_brooding_idle'), pen = COLOR_YELLOW}) -- EN: "She broods them, but they never hatch. Let yo..."
+            if metabolism_on() and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then
+                local genes = trait_genes(mother, mother.id, 'meta')
+                local met = genes and metabolism_of(genes)
+                if met and mother.flags1.chained then
+                    table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+                elseif met then
+                    local lasts = math.floor(mother.counters2.stored_fat / math.max(1, brood_drain(met)))
+                    table.insert(lines, {text = knowledge >= 2 and T('nest_fat_lasts', day_count(lasts)) -- EN: "She lives off her fat; it lasts about %s."
+                        or T('nest_fat'), pen = COLOR_LIGHTCYAN}) -- EN: "She lives off her fat."
+                end
+            end
+        end
+        return lines
     end
     local counter = egg.incubation_counter
     if counter <= 0 then return {{text = T('nest_eggs', n)}} end -- EN: "Eggs: %d."
@@ -6078,7 +6603,9 @@ nest_box_lines = function(b)
         and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then   -- only grazers (see metabolism_day)
         local genes = trait_genes(mother, mother.id, 'meta')
         local met = genes and metabolism_of(genes)
-        if met then
+        if met and mother.flags1.chained then
+            table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+        elseif met then
             local fat = mother.counters2.stored_fat
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
             if knowledge >= 2 then
@@ -6802,7 +7329,7 @@ function HerdBookWindow:init()
             }},
             widgets.Panel{subviews = {
                 widgets.Label{view_id = 'off_head', frame = {t = 0, l = 0, h = 2}, text = ''},
-                widgets.List{view_id = 'offspring', frame = {t = 3, l = 0, r = 0, b = 2},
+                MarkedList{view_id = 'offspring', frame = {t = 3, l = 0, r = 0, b = 2},
                     -- a young: its details; a litter line: the partner's young
                     on_submit = function(_, choice)
                         if choice and choice.id then self:open_animal(choice.id)
@@ -7903,7 +8430,7 @@ function HerdBookWindow:refresh_offspring()
         lw, dw, nw = math.max(lw, #h.label), math.max(dw, #h.date), math.max(nw, #h.count)
     end
     local width = (self.body_width or 80) - 4   -- room for the scroll bar
-    local pw = math.max(12, width - lw - dw - nw - 6)
+    local pw = math.max(12, width - lw - dw - nw - 7)   -- 7: the arrow column and the gaps
     -- a partner of several litters gets a colour of its own, like repeated
     -- ancestors in the pedigree (yellow stays for the litter lines)
     local pens, used = {}, 0
@@ -7927,7 +8454,7 @@ function HerdBookWindow:refresh_offspring()
         local after = e1 and h.partner:sub(e1 + 1) or ''
         local name = (s1 and h.partner_name or h.partner):sub(1, math.max(0, pw - #before - #after))
         table.insert(rows, {partner = h.partner_id, text = {
-            {text = pad(h.label, lw) .. '  ' .. pad(h.date, dw) .. '  ' .. before, pen = COLOR_YELLOW},
+            {text = ' ' .. pad(h.label, lw) .. '  ' .. pad(h.date, dw) .. '  ' .. before, pen = COLOR_YELLOW},
             {text = name, pen = pen},
             {text = pad(after, math.max(0, pw - #before - #name)) .. '  ' .. h.count, pen = COLOR_YELLOW}}})
         for _, kid in ipairs(litter.young) do
@@ -9613,8 +10140,34 @@ function relation_key(a, b)
 end
 
 -- List whose selected row lies on the hatched band of DF's lists (the rows
--- carry their own colours, so the usual cursor colour would not show)
+-- carry their own colours, so the usual cursor colour would not show), with a
+-- yellow arrow in the first column. The rows leave that column free. A click
+-- on the arrow column only moves the arrow (no opening); a click on the text
+-- works as in every list. Rows with skip = true (headings) are passed over.
 MarkedList = defclass(MarkedList, widgets.List)
+
+function MarkedList:moveCursor(delta, force_cb)
+    MarkedList.super.moveCursor(self, delta, force_cb)
+    local step = (delta or 0) < 0 and -1 or 1
+    for _ = 1, #self.choices do
+        local choice = self.choices[self.selected]
+        if not (choice and choice.skip) then return end
+        MarkedList.super.moveCursor(self, step, force_cb)
+    end
+end
+
+function MarkedList:onInput(keys)
+    if keys._MOUSE_L then
+        local x = self:getMousePos()
+        local idx = self:getIdxUnderMouse()
+        if idx and self.choices[idx] and self.choices[idx].skip then return true end
+        if x and idx and x < 1 then
+            self:setSelected(idx)
+            return true
+        end
+    end
+    return MarkedList.super.onInput(self, keys)
+end
 
 function MarkedList:onRenderBody(dc)
     MarkedList.super.onRenderBody(self, dc)
@@ -10605,12 +11158,12 @@ function SettingsWindow:init()
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
         stoffwechsel = DEFAULTS.metabolism, wolle = DEFAULTS.wool, fruchtbar = DEFAULTS.fertility,
-        obergrenze = DEFAULTS.pop_cap}
+        obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style, name_fallback = DEFAULTS.name_fallback}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
     for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
-            'set_sheet_follow', 'set_camera_follow', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility'}) do
+            'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_name_fallback', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility'}) do
         label_w = math.max(label_w, #T(k) + 1)
     end
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
@@ -10754,34 +11307,65 @@ function SettingsWindow:init()
             setting('fruchtbar', DEFAULTS.fertility) and true or false, 'fruchtbar'),
         T('set_fertility_help')) -- EN: "Heritable litter and clutch size (5 gene pair..."
 
-    -- Display: nicknames, mental attributes, Relations tab, details window
-    local display = new_page()
-    display.entry(cycle('CUSTOM_N', 'set_nicknames', {
+    -- Names: nicknames, name style, the loaded name lists
+    local names = new_page()
+    names.entry(cycle('CUSTOM_N', 'set_nicknames', {
             {label = T('nick_mode_all'), value = 'all', pen = COLOR_LIGHTGREEN}, -- EN: "all animals"
             {label = T('nick_mode_programme'), value = 'programme', pen = COLOR_LIGHTCYAN}, -- EN: "breeding programme"
             {label = T('nick_mode_off'), value = 'off', pen = COLOR_LIGHTRED}}, -- EN: "none"
             nick_mode(), 'nick_mode'),
-        T('set_nicknames_help')) -- EN: "Young get a nickname like "G3 B4" (generation..."
+        T('set_nicknames_help')) -- EN: "Young of the chosen species get a nickname: a..."
     -- buttons in the blank line after the nickname help; their result goes into
     -- the blank line below, which separates it from the next setting
-    display.add(widgets.HotkeyLabel{frame = {t = 0, l = 4, h = 1, w = 3 + #T('set_nicknames_apply')}, key = 'CUSTOM_A', -- EN: "Name earlier young now"
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 4, h = 1, w = 3 + #T('set_nicknames_apply')}, key = 'CUSTOM_A', -- EN: "Name earlier young now"
         label = T('set_nicknames_apply'), -- EN: "Name earlier young now"
         on_activate = function() self:apply_nicknames() end},
         function(row) return {t = row - 1, l = 4, h = 1, w = 3 + #T('set_nicknames_apply')} end) -- EN: "Name earlier young now"
     local apply_width = 3 + #T('set_nicknames_apply') -- EN: "Name earlier young now"
-    display.add(widgets.HotkeyLabel{frame = {t = 0, l = 4 + apply_width + 3, h = 1, w = 3 + #T('set_nicknames_remove_out')}, key = 'CUSTOM_X', -- EN: "Remove outside the programme"
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 4 + apply_width + 3, h = 1, w = 3 + #T('set_nicknames_remove_out')}, key = 'CUSTOM_X', -- EN: "Remove outside the programme"
         label = T('set_nicknames_remove_out'), -- EN: "Remove outside the programme"
         on_activate = function() self:clear_nicknames(true) end},
         function(row) return {t = row - 1, l = 4 + apply_width + 3, h = 1, w = 3 + #T('set_nicknames_remove_out')} end) -- EN: "Remove outside the programme"
     -- X (all of the mod's nicknames) in the line below, the result after it
     local all_width = 3 + #T('set_nicknames_remove') -- EN: "Remove the mod's nicknames"
-    display.add(widgets.HotkeyLabel{frame = {t = 0, l = 4, h = 1, w = 3 + #T('set_nicknames_remove')}, key = 'CUSTOM_SHIFT_X', -- EN: "Remove the mod's nicknames"
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 4, h = 1, w = 3 + #T('set_nicknames_remove')}, key = 'CUSTOM_SHIFT_X', -- EN: "Remove the mod's nicknames"
         label = T('set_nicknames_remove'), -- EN: "Remove the mod's nicknames"
         on_activate = function() self:clear_nicknames(false) end},
         function(row) return {t = row, l = 4, h = 1, w = 3 + #T('set_nicknames_remove')} end, 2) -- EN: "Remove the mod's nicknames"
-    display.add(widgets.Label{view_id = 'nickname_result', frame = {t = 0, l = 4 + all_width + 3, r = 0, h = 1},
+    names.add(widgets.Label{view_id = 'nickname_result', frame = {t = 0, l = 4 + all_width + 3, r = 0, h = 1},
         auto_height = false, text = ''},
         function(row) return {t = row - 2, l = 4 + all_width + 3, r = 0, h = 1} end)   -- the X line
+    names.entry(cycle('CUSTOM_S', 'set_name_style', {
+            {label = T('name_style_list'), value = 'list', pen = COLOR_LIGHTGREEN}, -- EN: "name list"
+            {label = T('name_style_gen'), value = 'gen', pen = COLOR_YELLOW}}, -- EN: "generation code"
+            name_style(), 'name_style', function() self:refresh_name_lists() end),
+        T('set_name_style_help')) -- EN: "Name list: a random free name from the name l..."
+    names.entry(cycle('CUSTOM_F', 'set_name_fallback', {
+            {label = T('name_fallback_all'), value = 'all', pen = COLOR_LIGHTGREEN}, -- EN: "list for all species"
+            {label = T('name_fallback_species'), value = 'species', pen = COLOR_YELLOW}}, -- EN: "own names with numbers"
+            name_fallback(), 'name_fallback'),
+        T('set_name_fallback_help')) -- EN: "When a species has given all names of its own..."
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 0, h = 1, w = 3 + #T('names_reload')}, key = 'CUSTOM_R', -- EN: "Reload lists"
+        label = T('names_reload'), -- EN: "Reload lists"
+        on_activate = function() self:refresh_name_lists(true) end},
+        function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_reload')} end) -- EN: "Reload lists"
+    names.add(widgets.Label{view_id = 'names_summary', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+        function(row) return {t = row, l = 3 + #T('names_reload') + 2, r = 0, h = 1} end, 2) -- EN: "Reload lists"
+    names.add(widgets.WrappedLabel{frame = {t = 0, l = 0, r = 0, h = 2}, auto_height = false,
+        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Loaded name lists. Enter or a click: switch a..."
+        function(row) return {t = row, l = 0, r = 0, h = 2} end, 2)
+    names.add(MarkedList{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
+        on_submit = function(_, choice) self:name_list_submit(choice) end},
+        function(row) return {t = row, l = 0, r = 0, h = NAME_LIST_ROWS} end, NAME_LIST_ROWS)
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 0, h = 1, w = 3 + #T('names_rename')}, key = 'CUSTOM_E', -- EN: "New names for the selected species"
+        label = T('names_rename'), -- EN: "New names for the selected species"
+        on_activate = function() self:rename_selected_species() end},
+        function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_rename')} end) -- EN: "New names for the selected species"
+    names.add(widgets.Label{view_id = 'rename_result', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+        function(row) return {t = row, l = 3 + #T('names_rename') + 2, r = 0, h = 1} end, 1) -- EN: "New names for the selected species"
+
+    -- Display: mental attributes, Relations tab, details window
+    local display = new_page()
     display.entry(cycle('CUSTOM_T', 'set_mental', on_off_options, mental_shown() and true or false, 'show_mental'),
         T('set_mental_help')) -- EN: "Willpower, focus etc. in the window and annou..."
     display.entry(cycle('CUSTOM_R', 'set_relations', on_off_options,
@@ -10798,7 +11382,7 @@ function SettingsWindow:init()
         T('set_camera_follow_help')) -- EN: "The map centres on the animal the details win..."
 
     -- every page fits the window's old height (34 rows) in English and German
-    local pages = {general, genes, size, traits, display}
+    local pages = {general, genes, size, traits, names, display}
     self.setting_pages = pages
     local needed = 0
     for _, pg in ipairs(pages) do
@@ -10818,7 +11402,7 @@ function SettingsWindow:init()
     end
     self:addviews{
         widgets.TabBar{frame = {t = 0, l = 0},
-            labels = {T('set_tab_general'), T('set_tab_genes'), T('set_tab_size'), T('set_tab_traits'), T('set_tab_display')},
+            labels = {T('set_tab_general'), T('set_tab_genes'), T('set_tab_size'), T('set_tab_traits'), T('set_tab_names'), T('set_tab_display')},
             on_select = function(idx) self.subviews.pages:setSelected(idx); self:updateLayout() end,
             get_cur_page = function() return self.subviews.pages:getSelected() end},
         widgets.Pages{view_id = 'pages', frame = {t = 3, l = 0, r = 0, b = 2}, subviews = page_panels},
@@ -10828,6 +11412,7 @@ function SettingsWindow:init()
             {text = T('set_footer_end'), pen = COLOR_GREY}}}, -- EN: "opens this window."
     }
     self:update_info()
+    self:refresh_name_lists()
 end
 
 -- wider or narrower window: help texts wrap to the new width
@@ -10861,6 +11446,138 @@ function SettingsWindow:update_info()
         and wrapped(T('set_details_keeper', keeper_text(), T(knows)), HELP_WIDTH, COLOR_LIGHTCYAN) or '') -- EN: "%s: %s."
 end
 
+-- The loaded name lists: where they come from, then every species with a
+-- list or in the breeding programme, with its name style
+NAME_LIST_ROWS = 11
+
+function SettingsWindow:refresh_name_lists(reload)
+    local list = self.subviews.name_lists
+    if not list then return end
+    local ok, data = pcall(name_lists, reload)
+    if not ok then
+        self.subviews.names_summary:setText({{text = T('error_prefix', tostring(data)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
+        return
+    end
+    local function counts(l)
+        l = l or {male = {}, female = {}, any = {}}
+        return ('%s %3d  %s %3d  %s %3d'):format(string.char(11), #l.male, string.char(12), #l.female,
+            T('names_any'), #l.any) -- EN: "any"
+    end
+    local function creature_name(token)
+        for i, cr in ipairs(df.global.world.raws.creatures.all) do
+            if cr.creature_id == token then return i, (cr.name[1] ~= '' and cr.name[1] or token) end
+        end
+    end
+    -- every file of every source, with a box to switch it off
+    local choices, total, files, on_files = {}, 0, 0, 0
+    for _, src in ipairs(data.sources) do
+        local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, #src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
+            or src.label == 'world' and T('names_src_world', src.names, (src.kinds or {}).gods or 0, -- EN: "Legends of this world: %d names (%d gods, %d..."
+                (src.kinds or {}).rulers or 0, (src.kinds or {}).generals or 0, (src.kinds or {}).heroes or 0,
+                (src.kinds or {}).beasts or 0)
+            or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
+        if src.skipped > 0 then text = text .. T('names_skipped', src.skipped) end -- EN: "(%d left out: too long or letters the game la..."
+        table.insert(choices, {source = src, text = {{text = ' ' .. text, pen = COLOR_LIGHTCYAN}}})
+        for _, file in ipairs(src.files) do
+            local off = name_file_off(file.key)
+            local _, cname = creature_name(file.id)
+            local label = file.id == 'ALL' and T('names_all_species') or cname or file.id -- EN: "all species"
+            if file.tag then label = label .. ': ' .. file.tag end
+            table.insert(choices, {file_key = file.key, file_id = file.id, text = {
+                {text = off and ' [ ] ' or ' [x] ', pen = off and COLOR_DARKGREY or COLOR_LIGHTGREEN},
+                {text = ('%-26s '):format(label:sub(1, 26)), pen = off and COLOR_DARKGREY or COLOR_WHITE},
+                {text = counts(file.lists), pen = COLOR_GREY}}})
+            files = files + 1
+            if not off then on_files, total = on_files + 1, total + file.names end
+        end
+    end
+    -- the species and their name style (Enter switches it)
+    table.insert(choices, {skip = true, text = {{text = ' ' .. T('names_species_heading'), pen = COLOR_LIGHTCYAN}}}) -- EN: "Name style per species (Enter: switch)"
+    local tokens, seen = {}, {}
+    for token in pairs(data.lists) do
+        if token ~= 'ALL' then seen[token] = true table.insert(tokens, token) end
+    end
+    for token in pairs(state.programme or {}) do
+        if not seen[token] then seen[token] = true table.insert(tokens, token) end
+    end
+    local entries = {}
+    for _, token in ipairs(tokens) do
+        local race, name = creature_name(token)
+        if race then table.insert(entries, {token = token, race = race, name = name}) end
+    end
+    table.sort(entries, function(a, b) return a.name < b.name end)
+    for _, e in ipairs(entries) do
+        local own = (state.name_style_sp or {})[e.token]
+        local style = name_style(e.race)
+        table.insert(choices, {race = e.race, text = {
+            {text = ('     %-26s '):format(e.name:sub(1, 26)), pen = COLOR_WHITE},
+            {text = counts(data.lists[e.token]), pen = COLOR_GREY},
+            {text = '  ' .. T(style == 'list' and 'name_style_list' or 'name_style_gen')
+                .. (own and (' ' .. T('names_own')) or ''), -- EN: "(this species)"
+                pen = style == 'list' and COLOR_LIGHTGREEN or COLOR_YELLOW}}})
+    end
+    local sel = list:getSelected()
+    list:setChoices(choices, sel)
+    self.subviews.names_summary:setText({{text = T('names_reloaded', total, on_files, files), pen = COLOR_GREY}}) -- EN: "%d names from %d of %d file(s)."
+end
+
+-- Enter or a click on a row: a file on or off, all files of a source (its
+-- heading: all off if any is on, else all on), or a species' name style
+function SettingsWindow:name_list_submit(choice)
+    if not choice then return end
+    if choice.source then
+        local any_on = false
+        for _, file in ipairs(choice.source.files) do
+            if not name_file_off(file.key) then any_on = true break end
+        end
+        for _, file in ipairs(choice.source.files) do set_name_file_off(file.key, any_on) end
+        persist()
+        self:refresh_name_lists()
+    elseif choice.file_key then
+        set_name_file_off(choice.file_key, not name_file_off(choice.file_key))
+        persist()
+        self:refresh_name_lists()
+    elseif choice.race then
+        self:toggle_species_style(choice)
+    end
+end
+
+-- a species: its own name style (list, generation code) or back to the fortress-wide one
+function SettingsWindow:toggle_species_style(choice)
+    if not choice or not choice.race then return end
+    local own = (state.name_style_sp or {})[race_token(choice.race)]
+    local global = state.name_style or DEFAULTS.name_style
+    set_species_name_style(choice.race, not own and (global == 'list' and 'gen' or 'list') or nil)
+    persist()
+    self:refresh_name_lists()
+end
+
+-- e: new names for the species of the row with the arrow (a species row, or
+-- the list file of a species)
+function SettingsWindow:rename_selected_species()
+    local _, choice = self.subviews.name_lists:getSelected()
+    local race = choice and choice.race
+    if not race and choice and choice.file_id and choice.file_id ~= 'ALL' then
+        for i, cr in ipairs(df.global.world.raws.creatures.all) do
+            if cr.creature_id == choice.file_id then race = i break end
+        end
+    end
+    local result = self.subviews.rename_result
+    if not race then
+        result:setText({{text = T('names_rename_pick'), pen = COLOR_YELLOW}}) -- EN: "Put the arrow on a species or its list first."
+        return
+    end
+    local ok, named = pcall(rename_species, race)
+    if ok then
+        persist()
+        local cr = df.creature_raw.find(race)
+        local name = cr and (cr.name[1] ~= '' and cr.name[1] or cr.creature_id) or '?'
+        result:setText({{text = T('names_renamed', named, name), pen = COLOR_LIGHTCYAN}}) -- EN: "%d %s got new names."
+    else
+        result:setText({{text = T('error_prefix', tostring(named)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
+    end
+end
+
 function SettingsWindow:clear_nicknames(outside_only)
     local ok, removed = pcall(remove_nicknames, outside_only)
     local result = self.subviews.nickname_result
@@ -10876,7 +11593,7 @@ function SettingsWindow:apply_nicknames()
     local result = self.subviews.nickname_result
     if ok then
         persist()
-        result:setText({{text = named > 0 and T('set_nicknames_done', litters, named) -- EN: "%d litter(s) found, %d young named."
+        result:setText({{text = named > 0 and T('set_nicknames_done', litters, named) -- EN: "%d litter(s) found, %d animal(s) named."
             or T('set_nicknames_none'), pen = COLOR_LIGHTCYAN}}) -- EN: "No unnamed young found."
     else
         result:setText({{text = T('error_prefix', tostring(named)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
