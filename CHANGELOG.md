@@ -3,6 +3,15 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.4.1 – 2026-12-21
+
+Small fixes for 1.4.0. Saves are not affected.
+
+### Fixed
+- The settings window and `bloodlines status` showed version 1.3.0.
+- Names tab: the heading above the list and the line of the world legends
+  were cut off.
+
 ## 1.4.0 – 2026-12-21
 
 Real names for your animals. Existing saves are compatible; the nickname
