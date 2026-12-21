@@ -1638,11 +1638,13 @@ end
 -- its RevertWildTimer counts down, at 0 it drops a level, and a semi-wild
 -- one goes wild and leaves the map. A mother sitting on her clutch for 84
 -- days cannot be trained meanwhile, so the mod holds her timer where it was
--- when she started brooding (a trainer can still raise it). Found
+-- when she started brooding (a trainer can still raise it). Also on an
+-- infertile clutch: she cannot tell her eggs apart either. Found
 -- 2026-12-18: nine elk birds went wild, one of them off her eggs.
 function hold_wild_while_brooding()
-    local ok_b, brood = pcall(brooding_mothers)
+    local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
+    for id in pairs(ok_b and idle or {}) do brood[id] = BROOD_TICKS end
     state.wild_hold = state.wild_hold or {}
     local changed = false
     for id, left in pairs(brood) do
@@ -1678,7 +1680,8 @@ function metabolism_all()
         return false
     end
     local ok_b, brood, idle = pcall(brooding_mothers)
-    if not ok_b then brood, idle = {}, {} end
+    if not ok_b then brood = {} end
+    idle = ok_b and idle or {}
     for _, u in ipairs(df.global.world.units.active) do
         if dfhack.units.isFortControlled(u) and is_tracked(u) and not dfhack.units.isCitizen(u)
             and dfhack.units.isActive(u) and not dfhack.units.isDead(u) then
@@ -5283,7 +5286,7 @@ do
         -- the eggs hatch needs a chain next to the nest box (a caretaker feeds her)
         local ok_b, brood, idle = pcall(brooding_mothers)
         local brood_left = ok_b and brood[u.id]
-        local idle_brooding = ok_b and idle[u.id] or false
+        local idle_brooding = ok_b and idle and idle[u.id] or false
         -- Expert: days to go and how long her fat lasts; Proficient: that she
         -- lives off her fat; without a skilled keeper only a thin grazer
         -- stands out. A grazer whose fat will not last gets the chain advice.
@@ -5369,7 +5372,7 @@ do
             -- eggs are known infertile from a skilled keeper, or when she was
             -- never mated)
             local ok_i, _, idle = pcall(brooding_mothers)
-            if ok_i and idle[u.id] and (knowledge >= 1 or (u.pregnancy_timer <= 0 and not fail)) then
+            if ok_i and idle and idle[u.id] and (knowledge >= 1 or (u.pregnancy_timer <= 0 and not fail)) then
                 append(t, wrapped(' ' .. T('eggs_brooding_idle'), details_compact and COMPACT_WIDTH or DETAILS_WIDTH, -- EN: "She broods infertile eggs. They never hatch:..."
                     COLOR_YELLOW, 1))
                 nl()

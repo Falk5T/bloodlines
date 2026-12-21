@@ -45,7 +45,7 @@ affected.
   never stops by herself. The details window and the nest box now say so and
   tell you to let your dwarves collect the eggs. Meanwhile a grazing mother
   lives off her fat as on a fertile clutch, and a skilled keeper sees how long
-  it lasts.
+  it lasts. She does not go wild while she broods, as on a fertile clutch.
 
 ### Changed
 - The name style for nicknames is "name list" by default, also in existing
