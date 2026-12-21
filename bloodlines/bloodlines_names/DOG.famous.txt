@@ -1,0 +1,57 @@
+# Bloodlines name list: dogs - famous breeding, show and working dogs
+# Founders of breeds (Horand, the first German Shepherd; Old Hemp of the Border
+# Collies; Nous and Belle of the Golden Retrievers), great sires (Count Noble,
+# Risto), Westminster Best in Show winners, legendary greyhounds and sled dogs.
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# File names: SPECIES.txt or SPECIES.anything.txt; ALL means every species.
+# Your own lists go into dfhack-config/bloodlines/names/.
+
+[male]
+Horand
+Old Hemp
+Wiston Cap
+Count Noble
+Malmesbury Tramp
+Sandringham Sydney
+Nous
+Risto
+Souvenir
+Storm
+Willum
+Mick the Miller
+Master McGrath
+Ballyregan Bob
+Scurlogue Champ
+Battleship
+Uno
+Stump
+James
+Rufus
+Josh
+Mick
+JR
+Malachy
+Banana Joe
+CJ
+Flynn
+King
+Wasabi
+Trumpet
+Buddy Holly
+Monty
+Rin Tin Tin
+Strongheart
+Balto
+Togo
+
+[female]
+Belle
+Remedy
+Spice Girl
+Carlee
+Sadie
+Sky
+Miss P
+Rumor
+Siba
+Sage

@@ -134,10 +134,12 @@ herd book). More animals cost FPS; how much depends on your processor.
   recessive colour), its **Overview** tab says so.
 
 ### Automatic nicknames (breeding programme by default)
-- Young animals of fortress-owned parents get a nickname such as **`G3 B4`**:
-  generation 3, litter B of this species, 4th young. Eggs from one clutch
-  count as one litter.
-- By default only species you ticked for your breeding programme in the herd
+- Young animals of fortress-owned parents get a nickname: a **name from the
+  name lists** (default) or a generation code such as **`G3 B4`** (generation
+  3, litter B of this species, 4th young; eggs from one clutch count as one
+  litter). Choose in the settings' **Names**
+  tab, for all species or per species; see "Making a name pack" for your own
+  lists. Only species ticked for the breeding programme in the herd
   book get nicknames; the setting also offers all animals or none.
 - Nicknames you set yourself are never overwritten.
 - One click (**a**) names young animals born before the feature was switched
@@ -281,6 +283,43 @@ enable bloodlines / disable bloodlines    switch it on or off for this fortress
 - Young of wild animals breeding among themselves are tracked for inheritance
   but get no nickname.
 - Animals born before the mod was enabled have no recorded parents.
+
+## Making a name pack
+Nicknames can come from name lists instead of generation codes (settings,
+**Names** tab). Bloodlines brings its own lists; you can add more:
+- **For yourself:** put text files into `dfhack-config/bloodlines/names/` in
+  your Dwarf Fortress folder. They survive mod updates.
+- **As a Workshop mod:** make a mod with a folder `bloodlines_names/` (an
+  `info.txt` is all it needs besides the lists). Bloodlines finds every
+  installed or active mod with that folder, also in existing worlds.
+
+One file per species, named by its creature ID from the raws (`DOG.txt`,
+`HORSE.txt`, `BIRD_CHICKEN.txt` …), and `ALL.txt` for every species. Anything
+after a dot names the list, so one species can have several:
+`HORSE.racehorses.txt`, `ALL.dwarven.txt`, `ALL.elven.txt`. Every file can be
+switched on or off in the Names tab.
+
+```
+# Names for dogs
+[male]
+Bruno
+Rex
+[female]
+Bella
+[any]
+Scout
+```
+
+Lines before the first section count as `[any]`; `#` starts a comment. Names
+longer than 20 characters or with letters the game's font lacks are left out
+(the Names tab says how many). All files switched on are merged, duplicates
+removed. A species uses its own lists first, then the `ALL` lists; when every
+name is taken, a name gets a number ("Bella II"). Besides the files, the Names
+tab offers the legends of your world: first names of your civilisation's gods,
+rulers and victorious generals, of heroes with many kills and of the world's
+great beasts. After changing a file, press **r** (Reload
+lists) in the Names tab. Note: DFHack's autobutcher never butchers named
+animals.
 
 ## Translating
 
