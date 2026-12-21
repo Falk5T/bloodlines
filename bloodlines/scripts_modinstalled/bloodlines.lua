@@ -1501,13 +1501,13 @@ STARVE_DEATH = 100000
 function brood_warning(u, met, left_days, knowledge)
     local caste = df.creature_raw.find(u.race).caste[u.caste]
     if not caste.flags.GRAZER then return nil end
-    -- chained: she lives only if a caretaker feeds her, so that is what it says
-    local chained = u.flags1.chained
+    -- chained: she gets hungry and an animal caretaker feeds her (DF feeds
+    -- chained animals from the stockpiles at about 50,000 hunger), so her fat
+    -- is not used up and there is nothing to warn about
+    if u.flags1.chained then return nil end
     local fat = u.counters2.stored_fat
     if knowledge < 1 then
-        if fat < BROOD_THIN * met.target then
-            return chained and 'meta_chained_thin' or 'meta_brooding_thin', COLOR_YELLOW
-        end
+        if fat < BROOD_THIN * met.target then return 'meta_brooding_thin', COLOR_YELLOW end
         return nil
     end
     local lasts = math.floor(fat / math.max(1, brood_drain(met)))
@@ -1515,8 +1515,8 @@ function brood_warning(u, met, left_days, knowledge)
     -- hunger when the fat is gone: kept low until then, else what it is now
     local hunger = fat > 0 and HUNGER_SAFE or u.counters2.hunger_timer
     local holds = lasts + math.max(0, STARVE_DEATH - hunger) // TICKS_PER_DAY_SCAN
-    if holds >= left_days then return chained and 'meta_chained_hungry' or 'meta_brooding_chain', COLOR_YELLOW end
-    return chained and 'meta_chained_starve' or 'meta_brooding_starve', COLOR_LIGHTRED
+    if holds >= left_days then return 'meta_brooding_chain', COLOR_YELLOW end
+    return 'meta_brooding_starve', COLOR_LIGHTRED
 end
 
 -- Before she lays: an Expert sees whether a fertilized grazer's fat would
@@ -1533,28 +1533,33 @@ function lay_warning(u, met, knowledge)
 end
 
 -- mother id -> brooded ticks still to go, for every mother sitting on her
--- fertile clutch in a nest box she claimed
+-- fertile clutch in a nest box she claimed. Second result: mother id -> true
+-- for mothers sitting on their own infertile clutch (it never hatches, so
+-- she sits until the eggs are taken away)
 function brooding_mothers()
-    local out = {}
+    local out, idle = {}, {}
     local boxes = {}
     for _, b in ipairs(df.global.world.buildings.other.NEST_BOX) do
         if b.claimed_by and b.claimed_by >= 0 then boxes[b.x1 .. ',' .. b.y1 .. ',' .. b.z] = b end
     end
-    if not next(boxes) then return out end
+    if not next(boxes) then return out, idle end
     for _, egg in ipairs(df.global.world.items.other.EGG) do
-        if egg.egg_flags.fertile then
-            local x, y, z = dfhack.items.getPosition(egg)
-            local b = x and boxes[x .. ',' .. y .. ',' .. z]
-            if b and egg.hatchling_mother_id == b.claimed_by then
-                local mother = df.unit.find(b.claimed_by)
-                if mother and mother.pos.x == x and mother.pos.y == y and mother.pos.z == z then
+        local x, y, z = dfhack.items.getPosition(egg)
+        local b = x and boxes[x .. ',' .. y .. ',' .. z]
+        if b and egg.hatchling_mother_id == b.claimed_by then
+            local mother = df.unit.find(b.claimed_by)
+            if mother and mother.pos.x == x and mother.pos.y == y and mother.pos.z == z then
+                if egg.egg_flags.fertile then
                     local left = math.max(0, BROOD_TICKS - egg.incubation_counter)
                     if not out[mother.id] or left < out[mother.id] then out[mother.id] = left end
+                else
+                    idle[mother.id] = true
                 end
             end
         end
     end
-    return out
+    for id in pairs(out) do idle[id] = nil end   -- a fertile egg in the box: real brooding
+    return out, idle
 end
 
 function metabolism_day(u, brood_left)
@@ -1566,7 +1571,9 @@ function metabolism_day(u, brood_left)
     local c = u.counters2
     -- grazers eat more or less: hunger grows by a day's worth, scaled
     local fed = true
-    local brooding = brood_left and brood_left > 0
+    -- a chained mother is fed by a caretaker once she gets hungry, so she
+    -- eats real food instead of living off her fat
+    local brooding = brood_left and brood_left > 0 and not u.flags1.chained
     if grazer and brooding and c.stored_fat > 0 then
         -- living off her fat on the nest: hunger grows only a little, and a
         -- mother already starving when she started is no longer starving
@@ -1633,11 +1640,13 @@ end
 -- its RevertWildTimer counts down, at 0 it drops a level, and a semi-wild
 -- one goes wild and leaves the map. A mother sitting on her clutch for 84
 -- days cannot be trained meanwhile, so the mod holds her timer where it was
--- when she started brooding (a trainer can still raise it). Found
+-- when she started brooding (a trainer can still raise it). Also on an
+-- infertile clutch: she cannot tell her eggs apart either. Found
 -- 2026-12-18: nine elk birds went wild, one of them off her eggs.
 function hold_wild_while_brooding()
-    local ok_b, brood = pcall(brooding_mothers)
+    local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
+    for id in pairs(ok_b and idle or {}) do brood[id] = BROOD_TICKS end
     state.wild_hold = state.wild_hold or {}
     local changed = false
     for id, left in pairs(brood) do
@@ -1672,12 +1681,15 @@ function metabolism_all()
         if next(state.fett_mod or {}) then metabolism_restore() return true end
         return false
     end
-    local ok_b, brood = pcall(brooding_mothers)
+    local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
+    idle = ok_b and idle or {}
     for _, u in ipairs(df.global.world.units.active) do
         if dfhack.units.isFortControlled(u) and is_tracked(u) and not dfhack.units.isCitizen(u)
             and dfhack.units.isActive(u) and not dfhack.units.isDead(u) then
-            local ok, err = pcall(metabolism_day, u, brood[u.id])
+            -- on an infertile clutch she sits like on a fertile one and lives
+            -- off her fat the same way, until the eggs are taken away
+            local ok, err = pcall(metabolism_day, u, brood[u.id] or (idle[u.id] and BROOD_TICKS))
             if not ok then dfhack.printerr('bloodlines: metabolism failed: ' .. tostring(err)) return true end
         end
     end
@@ -5274,12 +5286,24 @@ do
         end
         -- brooding: she lives off her fat; a grazer whose fat runs out before
         -- the eggs hatch needs a chain next to the nest box (a caretaker feeds her)
-        local ok_b, brood = pcall(brooding_mothers)
+        local ok_b, brood, idle = pcall(brooding_mothers)
         local brood_left = ok_b and brood[u.id]
+        local idle_brooding = ok_b and idle and idle[u.id] or false
         -- Expert: days to go and how long her fat lasts; Proficient: that she
         -- lives off her fat; without a skilled keeper only a thin grazer
         -- stands out. A grazer whose fat will not last gets the chain advice.
         local caste_ = df.creature_raw.find(u.race).caste[u.caste]
+        if met and idle_brooding and caste_.flags.GRAZER and (knowledge >= 1 or u.flags1.chained) then
+            -- an infertile clutch: no days to go, only how long her fat lasts
+            -- (chained: a caretaker feeds her, see metabolism_day)
+            local width = details_compact and COMPACT_WIDTH or DETAILS_WIDTH
+            local lasts = math.floor(fat / math.max(1, brood_drain(met)))
+            local text = u.flags1.chained and T('meta_brooding_chained') -- EN: "Brooding. Chained, she does not live off her..."
+                or knowledge >= 2 and T('meta_brooding_idle_days', day_count(lasts)) -- EN: "Brooding: she lives off her fat, it lasts abo..."
+                or T('meta_brooding') -- EN: "Brooding: she lives off her fat."
+            append(t, wrapped(' ' .. text, width, COLOR_LIGHTCYAN, 1))
+            nl()
+        end
         if met and brood_left and brood_left > 0 and caste_.flags.GRAZER then
             local left_days = (brood_left + TICKS_PER_DAY - 1) // TICKS_PER_DAY
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
@@ -5289,7 +5313,11 @@ do
                 append(t, wrapped(' ' .. text, width, pen, 1))
                 nl()
             end
-            if knowledge >= 2 then
+            if u.flags1.chained then
+                -- a caretaker feeds her, her fat is not used up (metabolism_day)
+                line(knowledge >= 2 and T('meta_brooding_chained_days', day_count(left_days)) -- EN: "Brooding: %s to go. Chained, she does not liv..."
+                    or T('meta_brooding_chained'), COLOR_LIGHTCYAN) -- EN: "Brooding. Chained, she does not live off her..."
+            elseif knowledge >= 2 then
                 line(T('meta_brooding_days', day_count(left_days), day_count(lasts)), COLOR_LIGHTCYAN) -- EN: "Brooding: %s to go; she lives off her fat, it..."
 
             elseif knowledge == 1 then
@@ -5349,6 +5377,15 @@ do
                 add(T('eggs_infertile'), COLOR_GREY) -- EN: "infertile (not mated)"
             end
             nl()
+            -- sitting on an infertile clutch: she never stops by herself (the
+            -- eggs are known infertile from a skilled keeper, or when she was
+            -- never mated)
+            local ok_i, _, idle = pcall(brooding_mothers)
+            if ok_i and idle and idle[u.id] and (knowledge >= 1 or (u.pregnancy_timer <= 0 and not fail)) then
+                append(t, wrapped(' ' .. T('eggs_brooding_idle'), details_compact and COMPACT_WIDTH or DETAILS_WIDTH, -- EN: "She broods infertile eggs. They never hatch:..."
+                    COLOR_YELLOW, 1))
+                nl()
+            end
         elseif dfhack.units.isFemale(u) and dfhack.units.isAdult(u) then
             label('traits_pregnancy')
             local timer = u.pregnancy_timer
@@ -6520,8 +6557,25 @@ nest_box_lines = function(b)
     local knowledge = math.max(0, knowledge_level())
     local n = egg.stack_size
     if not egg.egg_flags.fertile then
-        if knowledge >= 1 then return {{text = T('nest_infertile', n), pen = COLOR_LIGHTRED}} end -- EN: "Eggs infertile. Eggs: %d."
-        return {{text = T('nest_eggs', n)}} -- EN: "Eggs: %d."
+        if knowledge < 1 then return {{text = T('nest_eggs', n)}} end -- EN: "Eggs: %d."
+        local lines = {{text = T('nest_infertile', n), pen = COLOR_LIGHTRED}} -- EN: "Eggs infertile. Eggs: %d."
+        local mother = b.claimed_by ~= -1 and b.claimed_by == egg.hatchling_mother_id and df.unit.find(b.claimed_by)
+        if mother and mother.pos.x == b.x1 and mother.pos.y == b.y1 and mother.pos.z == b.z then
+            -- she sits on them anyway, until they are taken away
+            table.insert(lines, {text = T('nest_brooding_idle'), pen = COLOR_YELLOW}) -- EN: "She broods them, but they never hatch. Let yo..."
+            if metabolism_on() and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then
+                local genes = trait_genes(mother, mother.id, 'meta')
+                local met = genes and metabolism_of(genes)
+                if met and mother.flags1.chained then
+                    table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+                elseif met then
+                    local lasts = math.floor(mother.counters2.stored_fat / math.max(1, brood_drain(met)))
+                    table.insert(lines, {text = knowledge >= 2 and T('nest_fat_lasts', day_count(lasts)) -- EN: "She lives off her fat; it lasts about %s."
+                        or T('nest_fat'), pen = COLOR_LIGHTCYAN}) -- EN: "She lives off her fat."
+                end
+            end
+        end
+        return lines
     end
     local counter = egg.incubation_counter
     if counter <= 0 then return {{text = T('nest_eggs', n)}} end -- EN: "Eggs: %d."
@@ -6549,7 +6603,9 @@ nest_box_lines = function(b)
         and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then   -- only grazers (see metabolism_day)
         local genes = trait_genes(mother, mother.id, 'meta')
         local met = genes and metabolism_of(genes)
-        if met then
+        if met and mother.flags1.chained then
+            table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+        elseif met then
             local fat = mother.counters2.stored_fat
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
             if knowledge >= 2 then
