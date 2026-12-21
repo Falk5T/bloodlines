@@ -41,6 +41,12 @@ affected.
   ("Bella II"). Species without a list of their own always use the list for all
   species.
 
+- **Mothers on infertile eggs:** a hen that sits on her own infertile clutch
+  never stops by herself. The details window and the nest box now say so and
+  tell you to let your dwarves collect the eggs. Meanwhile a grazing mother
+  lives off her fat as on a fertile clutch, and a skilled keeper sees how long
+  it lasts.
+
 ### Changed
 - The name style for nicknames is "name list" by default, also in existing
   fortresses; animals named so far keep their names. Switch back to generation
