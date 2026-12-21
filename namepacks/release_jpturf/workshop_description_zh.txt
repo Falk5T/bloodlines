@@ -10,7 +10,7 @@
 
 [h2]使用方法[/h2]
 [list]
-[*] 需要 [b]Bloodlines[/b]（支持名字列表的版本）和 [b]DFHack[/b]。
+[*] 需要 [b]Bloodlines 1.4.0[/b] 或更新版本和 [b]DFHack[/b]。
 [*] 订阅即可，Bloodlines 会自动找到这个列表，已有的世界也可以使用。
 [*] 公马使用公马的名字，母马使用母马的名字。新出生的马会从列表中获得一个还没被使用的名字。
 [*] 在 Bloodlines 设置（Ctrl+Shift+B）的 [b]Names[/b] 标签页里可以开关这个列表，例如只使用这些名字，而不用 Bloodlines 自带的赛马列表。

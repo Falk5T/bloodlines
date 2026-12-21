@@ -9,7 +9,7 @@ Fans of Uma Musume will recognise many of them.
 
 [h2]How it works[/h2]
 [list]
-[*] Needs [b]Bloodlines[/b] (with name lists) and [b]DFHack[/b].
+[*] Needs [b]Bloodlines 1.4.0[/b] or newer and [b]DFHack[/b].
 [*] Subscribe, and Bloodlines finds the list by itself, also in existing worlds.
 [*] Stallions get stallion names, mares get mare names. When a horse is born, it gets a free name from the list.
 [*] Switch the list on or off in the [b]Names[/b] tab of the Bloodlines settings (Ctrl+Shift+B), e.g. to use only these names and not the racehorses Bloodlines brings.

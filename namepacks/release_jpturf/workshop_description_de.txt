@@ -9,7 +9,7 @@ Wer Uma Musume spielt, wird viele davon wiedererkennen.
 
 [h2]So funktioniert es[/h2]
 [list]
-[*] Braucht [b]Bloodlines[/b] (mit Namenslisten) und [b]DFHack[/b].
+[*] Braucht [b]Bloodlines 1.4.0[/b] oder neuer und [b]DFHack[/b].
 [*] Abonnieren, und Bloodlines findet die Liste von selbst, auch in bestehenden Welten.
 [*] Hengste bekommen Hengstnamen, Stuten Stutennamen. Ein neugeborenes Pferd bekommt einen freien Namen aus der Liste.
 [*] Im Tab [b]Names[/b] der Bloodlines-Einstellungen (Strg+Umschalt+B) lässt sich die Liste an- und abschalten, z. B. um nur diese Namen zu nutzen und nicht die Rennpferde, die Bloodlines mitbringt.
