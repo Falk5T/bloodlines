@@ -1501,13 +1501,13 @@ STARVE_DEATH = 100000
 function brood_warning(u, met, left_days, knowledge)
     local caste = df.creature_raw.find(u.race).caste[u.caste]
     if not caste.flags.GRAZER then return nil end
-    -- chained: she lives only if a caretaker feeds her, so that is what it says
-    local chained = u.flags1.chained
+    -- chained: she gets hungry and an animal caretaker feeds her (DF feeds
+    -- chained animals from the stockpiles at about 50,000 hunger), so her fat
+    -- is not used up and there is nothing to warn about
+    if u.flags1.chained then return nil end
     local fat = u.counters2.stored_fat
     if knowledge < 1 then
-        if fat < BROOD_THIN * met.target then
-            return chained and 'meta_chained_thin' or 'meta_brooding_thin', COLOR_YELLOW
-        end
+        if fat < BROOD_THIN * met.target then return 'meta_brooding_thin', COLOR_YELLOW end
         return nil
     end
     local lasts = math.floor(fat / math.max(1, brood_drain(met)))
@@ -1515,8 +1515,8 @@ function brood_warning(u, met, left_days, knowledge)
     -- hunger when the fat is gone: kept low until then, else what it is now
     local hunger = fat > 0 and HUNGER_SAFE or u.counters2.hunger_timer
     local holds = lasts + math.max(0, STARVE_DEATH - hunger) // TICKS_PER_DAY_SCAN
-    if holds >= left_days then return chained and 'meta_chained_hungry' or 'meta_brooding_chain', COLOR_YELLOW end
-    return chained and 'meta_chained_starve' or 'meta_brooding_starve', COLOR_LIGHTRED
+    if holds >= left_days then return 'meta_brooding_chain', COLOR_YELLOW end
+    return 'meta_brooding_starve', COLOR_LIGHTRED
 end
 
 -- Before she lays: an Expert sees whether a fertilized grazer's fat would
@@ -1571,7 +1571,9 @@ function metabolism_day(u, brood_left)
     local c = u.counters2
     -- grazers eat more or less: hunger grows by a day's worth, scaled
     local fed = true
-    local brooding = brood_left and brood_left > 0
+    -- a chained mother is fed by a caretaker once she gets hungry, so she
+    -- eats real food instead of living off her fat
+    local brooding = brood_left and brood_left > 0 and not u.flags1.chained
     if grazer and brooding and c.stored_fat > 0 then
         -- living off her fat on the nest: hunger grows only a little, and a
         -- mother already starving when she started is no longer starving
@@ -5291,12 +5293,15 @@ do
         -- lives off her fat; without a skilled keeper only a thin grazer
         -- stands out. A grazer whose fat will not last gets the chain advice.
         local caste_ = df.creature_raw.find(u.race).caste[u.caste]
-        if met and idle_brooding and caste_.flags.GRAZER and knowledge >= 1 then
+        if met and idle_brooding and caste_.flags.GRAZER and (knowledge >= 1 or u.flags1.chained) then
             -- an infertile clutch: no days to go, only how long her fat lasts
+            -- (chained: a caretaker feeds her, see metabolism_day)
             local width = details_compact and COMPACT_WIDTH or DETAILS_WIDTH
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
-            append(t, wrapped(' ' .. (knowledge >= 2 and T('meta_brooding_idle_days', day_count(lasts)) -- EN: "Brooding: she lives off her fat, it lasts abo..."
-                or T('meta_brooding')), width, COLOR_LIGHTCYAN, 1)) -- EN: "Brooding: she lives off her fat."
+            local text = u.flags1.chained and T('meta_brooding_chained') -- EN: "Brooding. Chained, she does not live off her..."
+                or knowledge >= 2 and T('meta_brooding_idle_days', day_count(lasts)) -- EN: "Brooding: she lives off her fat, it lasts abo..."
+                or T('meta_brooding') -- EN: "Brooding: she lives off her fat."
+            append(t, wrapped(' ' .. text, width, COLOR_LIGHTCYAN, 1))
             nl()
         end
         if met and brood_left and brood_left > 0 and caste_.flags.GRAZER then
@@ -5308,7 +5313,11 @@ do
                 append(t, wrapped(' ' .. text, width, pen, 1))
                 nl()
             end
-            if knowledge >= 2 then
+            if u.flags1.chained then
+                -- a caretaker feeds her, her fat is not used up (metabolism_day)
+                line(knowledge >= 2 and T('meta_brooding_chained_days', day_count(left_days)) -- EN: "Brooding: %s to go. Chained, she does not liv..."
+                    or T('meta_brooding_chained'), COLOR_LIGHTCYAN) -- EN: "Brooding. Chained, she does not live off her..."
+            elseif knowledge >= 2 then
                 line(T('meta_brooding_days', day_count(left_days), day_count(lasts)), COLOR_LIGHTCYAN) -- EN: "Brooding: %s to go; she lives off her fat, it..."
 
             elseif knowledge == 1 then
@@ -6557,7 +6566,9 @@ nest_box_lines = function(b)
             if metabolism_on() and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then
                 local genes = trait_genes(mother, mother.id, 'meta')
                 local met = genes and metabolism_of(genes)
-                if met then
+                if met and mother.flags1.chained then
+                    table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+                elseif met then
                     local lasts = math.floor(mother.counters2.stored_fat / math.max(1, brood_drain(met)))
                     table.insert(lines, {text = knowledge >= 2 and T('nest_fat_lasts', day_count(lasts)) -- EN: "She lives off her fat; it lasts about %s."
                         or T('nest_fat'), pen = COLOR_LIGHTCYAN}) -- EN: "She lives off her fat."
@@ -6592,7 +6603,9 @@ nest_box_lines = function(b)
         and df.creature_raw.find(mother.race).caste[mother.caste].flags.GRAZER then   -- only grazers (see metabolism_day)
         local genes = trait_genes(mother, mother.id, 'meta')
         local met = genes and metabolism_of(genes)
-        if met then
+        if met and mother.flags1.chained then
+            table.insert(lines, {text = T('nest_chained_fed'), pen = COLOR_LIGHTCYAN}) -- EN: "Chained: an animal caretaker feeds her when s..."
+        elseif met then
             local fat = mother.counters2.stored_fat
             local lasts = math.floor(fat / math.max(1, brood_drain(met)))
             if knowledge >= 2 then

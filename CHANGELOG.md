@@ -46,6 +46,12 @@ affected.
   tell you to let your dwarves collect the eggs. Meanwhile a grazing mother
   lives off her fat as on a fertile clutch, and a skilled keeper sees how long
   it lasts. She does not go wild while she broods, as on a fertile clutch.
+- **Chained brooding mothers are fed:** a grazing mother chained next to her
+  nest box no longer lives off her fat. She gets hungry, and a dwarf with the
+  Animal Caretaker labor feeds her from the food stockpiles, as the game does
+  for chained animals. Before, the mod kept her from getting hungry, so no
+  feeding job ever came. The brooding warnings say "on the way to the chain"
+  where the risk of leaving the clutch lies.
 
 ### Changed
 - The name style for nicknames is "name list" by default, also in existing
