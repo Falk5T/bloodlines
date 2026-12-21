@@ -33,6 +33,9 @@ affected.
 - **Switch name lists on and off:** the Names tab lists every file with a box
   in front. Enter or a click switches it off for this fortress, so you
   can, say, leave out the racehorse names and only use a Workshop name pack.
+- **New names for a species:** in the Names tab, put the arrow on a species
+  or its list and press e. The names the mod gave are picked again from the
+  lists that are switched on; names you gave yourself stay.
 - **When a species' names run out:** a new setting picks between the list for
   all species (default) or the species' own names again with a number
   ("Bella II"). Species without a list of their own always use the list for all

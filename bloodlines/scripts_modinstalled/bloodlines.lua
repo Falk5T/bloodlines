@@ -2951,11 +2951,12 @@ end
 -- Founders and animals brought in have no litter, so no generation code; with
 -- name lists they get a name too. state.founder_nicks[id] = {nick, race}
 -- remembers it, so that removing and giving again brings the same name.
-function name_founders()
+-- race: only this species
+function name_founders(race)
     state.founder_nicks = state.founder_nicks or {}
     local named = 0
     for _, u in ipairs(df.global.world.units.active) do
-        if dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
+        if (not race or u.race == race) and dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
             and not dfhack.units.isDead(u) and not state.children[key(u.id)]
             and (u.name.nickname or '') == '' and nicknames_for(u.race) and name_style(u.race) == 'list' then
             local rec = state.founder_nicks[key(u.id)]
@@ -3045,6 +3046,43 @@ local function remove_nicknames(outside_only)
         end
     end
     return removed
+end
+
+-- New names for one species from the lists as they are now (e.g. after
+-- switching lists in the Names tab): the names the mod gave - list names and
+-- generation codes - are dropped and picked again; names the player gave
+-- stay, and so do the names of dead animals (pedigrees keep them). Returns
+-- the number of animals named.
+function rename_species(race)
+    big_changed('children')
+    state.founder_nicks = state.founder_nicks or {}
+    local young = {}
+    for child_id, c in pairs(state.children) do
+        local u = df.unit.find(tonumber(child_id))
+        if u and u.race == race and not dfhack.units.isDead(u) and dfhack.units.isFortControlled(u) then
+            local nick = u.name.nickname or ''
+            if nick == '' or (c.nick and nick == c.nick) or nick:match('^G%d+ %u+%d+$')
+                or (c.gen and c.wurf and c.nr and nick == nickname(c.gen, c.wurf, c.nr)) then
+                c.nick = nil
+                dfhack.units.setNickname(u, '')
+                table.insert(young, {u = u, c = c})
+            end
+        end
+    end
+    for id, rec in pairs(state.founder_nicks) do
+        local u = df.unit.find(tonumber(id))
+        if u and u.race == race and not dfhack.units.isDead(u) then
+            if rec.nick and u.name.nickname == rec.nick then dfhack.units.setNickname(u, '') end
+            state.founder_nicks[id] = nil
+        end
+    end
+    if not nicknames_for(race) then return 0 end
+    local named = 0
+    for _, y in ipairs(young) do
+        dfhack.units.setNickname(y.u, auto_nickname(y.u, y.c))
+        named = named + 1
+    end
+    return named + name_founders(race)
 end
 
 -- Inbreeding coefficient after Wright, from the recorded pedigree. Unknown
@@ -11263,6 +11301,12 @@ function SettingsWindow:init()
     names.add(MarkedList{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
         on_submit = function(_, choice) self:name_list_submit(choice) end},
         function(row) return {t = row, l = 0, r = 0, h = NAME_LIST_ROWS} end, NAME_LIST_ROWS)
+    names.add(widgets.HotkeyLabel{frame = {t = 0, l = 0, h = 1, w = 3 + #T('names_rename')}, key = 'CUSTOM_E', -- EN: "New names for the selected species"
+        label = T('names_rename'), -- EN: "New names for the selected species"
+        on_activate = function() self:rename_selected_species() end},
+        function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_rename')} end) -- EN: "New names for the selected species"
+    names.add(widgets.Label{view_id = 'rename_result', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+        function(row) return {t = row, l = 3 + #T('names_rename') + 2, r = 0, h = 1} end, 1) -- EN: "New names for the selected species"
 
     -- Display: mental attributes, Relations tab, details window
     local display = new_page()
@@ -11348,7 +11392,7 @@ end
 
 -- The loaded name lists: where they come from, then every species with a
 -- list or in the breeding programme, with its name style
-NAME_LIST_ROWS = 12
+NAME_LIST_ROWS = 11
 
 function SettingsWindow:refresh_name_lists(reload)
     local list = self.subviews.name_lists
@@ -11383,7 +11427,7 @@ function SettingsWindow:refresh_name_lists(reload)
             local _, cname = creature_name(file.id)
             local label = file.id == 'ALL' and T('names_all_species') or cname or file.id -- EN: "all species"
             if file.tag then label = label .. ': ' .. file.tag end
-            table.insert(choices, {file_key = file.key, text = {
+            table.insert(choices, {file_key = file.key, file_id = file.id, text = {
                 {text = off and ' [ ] ' or ' [x] ', pen = off and COLOR_DARKGREY or COLOR_LIGHTGREEN},
                 {text = ('%-26s '):format(label:sub(1, 26)), pen = off and COLOR_DARKGREY or COLOR_WHITE},
                 {text = counts(file.lists), pen = COLOR_GREY}}})
@@ -11450,6 +11494,32 @@ function SettingsWindow:toggle_species_style(choice)
     set_species_name_style(choice.race, not own and (global == 'list' and 'gen' or 'list') or nil)
     persist()
     self:refresh_name_lists()
+end
+
+-- e: new names for the species of the row with the arrow (a species row, or
+-- the list file of a species)
+function SettingsWindow:rename_selected_species()
+    local _, choice = self.subviews.name_lists:getSelected()
+    local race = choice and choice.race
+    if not race and choice and choice.file_id and choice.file_id ~= 'ALL' then
+        for i, cr in ipairs(df.global.world.raws.creatures.all) do
+            if cr.creature_id == choice.file_id then race = i break end
+        end
+    end
+    local result = self.subviews.rename_result
+    if not race then
+        result:setText({{text = T('names_rename_pick'), pen = COLOR_YELLOW}}) -- EN: "Put the arrow on a species or its list first."
+        return
+    end
+    local ok, named = pcall(rename_species, race)
+    if ok then
+        persist()
+        local cr = df.creature_raw.find(race)
+        local name = cr and (cr.name[1] ~= '' and cr.name[1] or cr.creature_id) or '?'
+        result:setText({{text = T('names_renamed', named, name), pen = COLOR_LIGHTCYAN}}) -- EN: "%d %s got new names."
+    else
+        result:setText({{text = T('error_prefix', tostring(named)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
+    end
 end
 
 function SettingsWindow:clear_nicknames(outside_only)
