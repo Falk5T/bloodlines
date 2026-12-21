@@ -1,0 +1,181 @@
+# Bloodlines name pack: horses - legends of the Japanese turf
+# Champions of Japanese flat racing from the 1960s to today: Triple Crown
+# winners, Arima Kinen and Japan Cup heroes, great sires and a few
+# favourites of the crowd (Haru Urara lost 113 races and won the hearts of
+# a nation). Stallions and geldings under [male], fillies and mares under
+# [female].
+# One name per line. [male], [female], [any] start a section; # starts a comment.
+# Needs Bloodlines; it finds this list by itself (Names tab in its settings).
+
+[male]
+Symboli Rudolf
+Deep Impact
+Orfevre
+Kitasan Black
+Special Week
+Silence Suzuka
+Tokai Teio
+Oguri Cap
+Narita Brian
+Mejiro McQueen
+Grass Wonder
+El Condor Pasa
+T.M. Opera O
+Gold Ship
+Rice Shower
+Mihono Bourbon
+Seiun Sky
+King Halo
+Nice Nature
+Twin Turbo
+Matikanefukukitaru
+Agnes Tachyon
+Manhattan Cafe
+Jungle Pocket
+Taiki Shuttle
+Mayano Top Gun
+Sakura Bakushin O
+Smart Falcon
+Copano Rickey
+Hokko Tarumae
+Gold City
+Biwa Hayahide
+Winning Ticket
+Admire Vega
+Daitaku Helios
+Ikuno Dictus
+Tamamo Cross
+Super Creek
+Inari One
+Yaeno Muteki
+Sakura Laurel
+Mejiro Palmer
+Narita Taishin
+Narita Top Road
+Sakura Chiyono O
+Air Shakur
+Tap Dance City
+Neo Universe
+Durandal
+Meisho Samson
+Tosen Jordan
+Eishin Flash
+Heart's Cry
+Zenno Rob Roy
+Symboli Kris S
+Daiwa Major
+Screen Hero
+Stay Gold
+Sunday Silence
+Shinzan
+Tokino Minoru
+Haiseiko
+Mr. C.B.
+Nihon Pillow Winner
+Kurofune
+Agnes Digital
+Vermilion
+Admire Moon
+Victoire Pisa
+Just a Way
+Maurice
+Cheval Grand
+Rey de Oro
+Satono Diamond
+Duramente
+Kizuna
+Lord Kanaloa
+Gold Allure
+Do Deuce
+Contrail
+Efforia
+Equinox
+Panthalassa
+Titleholder
+Hishi Akebono
+Sounds of Earth
+Fuji Kiseki
+Maruzensky
+Marvelous Sunday
+Matikanetannhauser
+Nakayama Festa
+Bamboo Memory
+Biko Pegasus
+Blast Onepiece
+Bubble Gum Fellow
+Calstone Light O
+Dantsu Flame
+Dream Journey
+Epiphaneia
+Espoir City
+Fenomeno
+Forever Young
+Furioso
+Genuine
+Katsuragi Ace
+Kiseki
+Logotype
+Rose Kingdom
+Rulership
+Satono Crown
+Tanino Gimlet
+Transcend
+Hishi Miracle
+K.S.Miracle
+Meisho Doto
+Mejiro Bright
+Mejiro Ryan
+No Reason
+Shinko Windy
+Sirius Symboli
+Tsurumaru Tsuyoshi
+Win Variation
+Wonder Acute
+Yamanin Zephyr
+Royce and Royce
+
+[female]
+Vodka
+Daiwa Scarlet
+Gentildonna
+Almond Eye
+Buena Vista
+Air Groove
+Mejiro Dober
+Fine Motion
+Still in Love
+Hishi Amazon
+Nishino Flower
+Curren Chan
+Daring Tact
+Gran Alegria
+Chrono Genesis
+Lucky Lilac
+Loves Only You
+Liberty Island
+Haru Urara
+Mejiro Ramonu
+Hokuto Vega
+Ines Fujin
+Kawakami Princess
+Admire Groove
+Air Messiah
+Aston Machan
+Believe
+Curren Bouquetd'or
+Daiichi Ruby
+Daring Heart
+Fusaichi Pandora
+Marche Lorraine
+Mejiro Ardan
+North Flight
+Phalaenopsis
+Red Desire
+Rhein Kraft
+Seeking the Pearl
+Sweep Tosho
+Verxina
+Vivlos
+Win Marilyn
+Yukino Bijin
+Cesario

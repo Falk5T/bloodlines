@@ -1,0 +1,25 @@
+[h1]Bloodlines Names - Legends of the Japanese Turf[/h1]
+
+这是 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3847097671]Bloodlines - Animal Breeding & Genetics[/url] 的名字包。你的马会以[b]169匹日本赛马名驹[/b]的名字命名：三冠马、有马纪念和日本杯的英雄、伟大的种马，以及深受观众喜爱的马。
+
+[b]公马（125匹）：[/b]鲁道夫象征、成田白仁、深度冲击、Orfevre、Contrail、小栗帽、东海帝王、特别周、无声铃鹿、黄金船、北部玄驹、双涡轮、米浴、目白麦昆、Equinox 等
+[b]母马（44匹）：[/b]伏特加、大和赤骥、Gentildonna、Almond Eye、气槽、真机伶、Gran Alegria、Liberty Island，还有连败113场却赢得全国人心的春乌拉拉。
+
+玩过赛马娘的训练员一定会认出很多名字。
+※游戏字体不支持汉字和假名，名字会以罗马字显示（例如 Gold Ship）。
+
+[h2]使用方法[/h2]
+[list]
+[*] 需要 [b]Bloodlines[/b]（支持名字列表的版本）和 [b]DFHack[/b]。
+[*] 订阅即可，Bloodlines 会自动找到这个列表，已有的世界也可以使用。
+[*] 公马使用公马的名字，母马使用母马的名字。新出生的马会从列表中获得一个还没被使用的名字。
+[*] 在 Bloodlines 设置（Ctrl+Shift+B）的 [b]Names[/b] 标签页里可以开关这个列表，例如只使用这些名字，而不用 Bloodlines 自带的赛马列表。
+[*] 只添加一个文本文件：可以随时添加到存档或从存档中移除。
+[/list]
+
+[h2]制作自己的名字包[/h2]
+名字包就是一个带有 [i]bloodlines_names[/i] 文件夹和文本文件的 Mod。制作方法见 [url=https://github.com/Falk5T/bloodlines#making-a-name-pack]Bloodlines README[/url]（英文）中的 "Making a name pack"。
+
+[h2]致谢[/h2]
+预览图：黄金船引退仪式照片（中山赛马场，2015年12月27日），摄影 Nadaraikon（[url=https://commons.wikimedia.org/wiki/File:Gold_Ship_Arima_kinen_2015(IMG1).jpg]Wikimedia Commons[/url]），[url=https://creativecommons.org/licenses/by-sa/3.0/deed.zh]CC BY-SA 3.0[/url]；已裁剪并添加标题。预览图以相同许可证发布。
+与 Cygames、赛马娘及 JRA 无关。
