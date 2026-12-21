@@ -11,3 +11,5 @@
 [STEAM_TAG:dfhack]
 [STEAM_TAG:creature]
 [STEAM_TAG:animals]
+
+[STEAM_FILE_ID:3860177686]
