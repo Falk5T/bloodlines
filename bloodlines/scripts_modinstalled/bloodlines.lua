@@ -101,7 +101,7 @@ local utils = require('utils')
 local widgets = require('gui.widgets')
 
 local GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-local VERSION = '1.3.0'
+local VERSION = '1.4.1'
 
 -------------------------------------------------------------------------------
 -- 1. Tunable constants
@@ -11351,9 +11351,9 @@ function SettingsWindow:init()
         function(row) return {t = row, l = 0, h = 1, w = 3 + #T('names_reload')} end) -- EN: "Reload lists"
     names.add(widgets.Label{view_id = 'names_summary', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
         function(row) return {t = row, l = 3 + #T('names_reload') + 2, r = 0, h = 1} end, 2) -- EN: "Reload lists"
-    names.add(widgets.WrappedLabel{frame = {t = 0, l = 0, r = 0, h = 2}, auto_height = false,
-        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Loaded name lists. Enter or a click: switch a..."
-        function(row) return {t = row, l = 0, r = 0, h = 2} end, 2)
+    names.add(widgets.WrappedLabel{frame = {t = 0, l = 0, r = 0, h = 3}, auto_height = false,
+        text_to_wrap = T('names_heading'), text_pen = COLOR_GREY}, -- EN: "Enter or a click switches a list file on or o..."
+        function(row) return {t = row, l = 0, r = 0, h = 3} end, 3)
     names.add(MarkedList{view_id = 'name_lists', frame = {t = 0, l = 0, r = 0, h = NAME_LIST_ROWS},
         on_submit = function(_, choice) self:name_list_submit(choice) end},
         function(row) return {t = row, l = 0, r = 0, h = NAME_LIST_ROWS} end, NAME_LIST_ROWS)
@@ -11448,7 +11448,7 @@ end
 
 -- The loaded name lists: where they come from, then every species with a
 -- list or in the breeding programme, with its name style
-NAME_LIST_ROWS = 11
+NAME_LIST_ROWS = 10
 
 function SettingsWindow:refresh_name_lists(reload)
     local list = self.subviews.name_lists
@@ -11472,7 +11472,7 @@ function SettingsWindow:refresh_name_lists(reload)
     local choices, total, files, on_files = {}, 0, 0, 0
     for _, src in ipairs(data.sources) do
         local text = src.label == 'player' and T('names_src_player', PLAYER_NAMES_DIR, #src.files, src.names) -- EN: "Your lists in %s: %d file(s), %d names"
-            or src.label == 'world' and T('names_src_world', src.names, (src.kinds or {}).gods or 0, -- EN: "Legends of this world: %d names (%d gods, %d..."
+            or src.label == 'world' and T('names_src_world', (src.kinds or {}).gods or 0, -- EN: "World legends: %d gods, %d rulers, %d general..."
                 (src.kinds or {}).rulers or 0, (src.kinds or {}).generals or 0, (src.kinds or {}).heroes or 0,
                 (src.kinds or {}).beasts or 0)
             or T('names_src_mod', src.label, #src.files, src.names) -- EN: "Mod %s: %d file(s), %d names"
