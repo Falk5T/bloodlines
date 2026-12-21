@@ -5,7 +5,7 @@
 [EARLIEST_COMPATIBLE_DISPLAYED_VERSION:1.0.0]
 [AUTHOR:Falk5T]
 [NAME:Bloodlines Names - Legends of the Japanese Turf]
-[DESCRIPTION:A name pack for Bloodlines (needs Bloodlines and DFHack). Your horses get the names of 169 champions of Japanese racing - Deep Impact, Symboli Rudolf, Oguri Cap, Gold Ship, Almond Eye and more. Switch it on or off in the Names tab of the Bloodlines settings.]
+[DESCRIPTION:A name pack for Bloodlines (needs Bloodlines 1.4.0 or newer and DFHack). Your horses get the names of 169 champions of Japanese racing - Deep Impact, Symboli Rudolf, Oguri Cap, Gold Ship, Almond Eye and more. Switch it on or off in the Names tab of the Bloodlines settings.]
 [STEAM_TITLE:Bloodlines Names - Legends of the Japanese Turf]
 [STEAM_CHANGELOG:1.0.0 - First release: 125 stallions, 44 mares.]
 [STEAM_TAG:dfhack]

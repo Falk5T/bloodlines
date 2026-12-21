@@ -3,7 +3,10 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
-## Unreleased
+## 1.4.0 – 2026-12-21
+
+Real names for your animals. Existing saves are compatible; the nickname
+style switches to name lists (see Changed).
 
 ### Added
 - **Name lists for nicknames:** animals can now get real names instead of
@@ -40,19 +43,11 @@ affected.
   all species (default) or the species' own names again with a number
   ("Bella II"). Species without a list of their own always use the list for all
   species.
-
 - **Mothers on infertile eggs:** a hen that sits on her own infertile clutch
   never stops by herself. The details window and the nest box now say so and
   tell you to let your dwarves collect the eggs. Meanwhile a grazing mother
   lives off her fat as on a fertile clutch, and a skilled keeper sees how long
   it lasts. She does not go wild while she broods, as on a fertile clutch.
-- **Chained brooding mothers are fed:** a grazing mother chained next to her
-  nest box no longer lives off her fat. She gets hungry, and a dwarf with the
-  Animal Caretaker labor feeds her from the food stockpiles, as the game does
-  for chained animals. Before, the mod kept her from getting hungry, so no
-  feeding job ever came. The brooding warnings say "on the way to the chain"
-  where the risk of leaving the clutch lies.
-
 ### Changed
 - The name style for nicknames is "name list" by default, also in existing
   fortresses; animals named so far keep their names. Switch back to generation
@@ -60,6 +55,12 @@ affected.
   now" work with list names too and give back exactly the same name.
 
 ### Fixed
+- **Chained brooding mothers are fed:** a grazing mother chained next to her
+  nest box no longer lives off her fat. She gets hungry, and a dwarf with the
+  Animal Caretaker labor feeds her from the food stockpiles, as the game does
+  for chained animals. Before, the mod kept her from getting hungry, so no
+  feeding job ever came. The brooding warnings say "on the way to the chain"
+  where the risk of leaving the clutch lies.
 - **Offspring list:** a yellow arrow marks the selected row, so Up/Down and o
   (young of the selected animal) show what they act on. A click on the arrow
   column only moves the arrow instead of opening the animal.
