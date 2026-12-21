@@ -1,0 +1,24 @@
+[h1]Bloodlines Names - Legends of the Japanese Turf[/h1]
+
+A name pack for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3847097671]Bloodlines - Animal Breeding & Genetics[/url]. Your horses are named after [b]169 champions of Japanese racing[/b]: Triple Crown winners, Arima Kinen and Japan Cup heroes, great sires and the crowd's favourites.
+
+[b]Stallions (125):[/b] Symboli Rudolf, Narita Brian, Deep Impact, Orfevre, Contrail, Oguri Cap, Tokai Teio, Special Week, Silence Suzuka, Gold Ship, Kitasan Black, Twin Turbo, Rice Shower, Mejiro McQueen, Equinox ...
+[b]Mares (44):[/b] Vodka, Daiwa Scarlet, Gentildonna, Almond Eye, Air Groove, Curren Chan, Gran Alegria, Liberty Island - and Haru Urara, who lost 113 races and won the heart of a nation.
+
+Fans of Uma Musume will recognise many of them.
+
+[h2]How it works[/h2]
+[list]
+[*] Needs [b]Bloodlines[/b] (with name lists) and [b]DFHack[/b].
+[*] Subscribe, and Bloodlines finds the list by itself, also in existing worlds.
+[*] Stallions get stallion names, mares get mare names. When a horse is born, it gets a free name from the list.
+[*] Switch the list on or off in the [b]Names[/b] tab of the Bloodlines settings (Ctrl+Shift+B), e.g. to use only these names and not the racehorses Bloodlines brings.
+[*] Only adds a text file: safe to add to or remove from any save.
+[/list]
+
+[h2]Make your own[/h2]
+A name pack is just a mod with a [i]bloodlines_names[/i] folder and text files in it. See "Making a name pack" in the [url=https://github.com/Falk5T/bloodlines#making-a-name-pack]Bloodlines README[/url].
+
+[h2]Credits[/h2]
+Preview image: photo of Gold Ship at his retirement ceremony, Nakayama, 27 Dec 2015, by Nadaraikon ([url=https://commons.wikimedia.org/wiki/File:Gold_Ship_Arima_kinen_2015(IMG1).jpg]Wikimedia Commons[/url]), [url=https://creativecommons.org/licenses/by-sa/3.0/]CC BY-SA 3.0[/url]; cropped, title added. The preview image is shared under the same licence.
+Not affiliated with Cygames, Uma Musume or the JRA.

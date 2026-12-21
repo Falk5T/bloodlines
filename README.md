@@ -310,6 +310,9 @@ Bella
 Scout
 ```
 
+A complete example is in [`namepacks/`](namepacks/): the name pack
+"Legends of the Japanese Turf" as it is published on the Workshop.
+
 Lines before the first section count as `[any]`; `#` starts a comment. Names
 longer than 20 characters or with letters the game's font lacks are left out
 (the Names tab says how many). All files switched on are merged, duplicates
