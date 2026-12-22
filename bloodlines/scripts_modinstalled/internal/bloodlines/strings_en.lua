@@ -961,6 +961,7 @@ STRINGS = {
     tpl_undo = 'Undo',
     tpl_defaults = 'Bring back the originals',
     tpl_ask_name = 'Name of the template:',
+    tpl_new_name = 'My template %d',
     tpl_applied = '%s: applied.',
     tpl_applied_all = '%s: applied to %d animal(s).',
     tpl_saved = '%s: saved.',

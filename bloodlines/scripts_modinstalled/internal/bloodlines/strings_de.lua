@@ -1012,6 +1012,7 @@ STRINGS = {
     tpl_undo = 'Rückgängig',
     tpl_defaults = 'Originale zurück',
     tpl_ask_name = 'Name der Vorlage:',
+    tpl_new_name = 'Meine Vorlage %d',
     tpl_applied = '%s: angewendet.',
     tpl_applied_all = '%s: auf %d Tier(e) angewendet.',
     tpl_saved = '%s: gespeichert.',

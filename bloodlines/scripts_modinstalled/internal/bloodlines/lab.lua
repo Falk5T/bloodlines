@@ -512,7 +512,7 @@ function TemplateWindow:save_new()
     local u = self:unit()
     if not u then return end
     local tpl = template_of(u)
-    ask_name('', function(name)
+    ask_name(T('tpl_new_name', #lab_templates() + 1), function(name) -- EN: "My template %d"
         tpl.name = name
         table.insert(lab_templates(), tpl)
         save_lab_templates()
