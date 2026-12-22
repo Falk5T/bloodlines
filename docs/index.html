@@ -113,9 +113,33 @@
   .g.w { background: radial-gradient(circle, #7a6d5b 0 .07em, transparent .08em); }
   .g.x { height: .9em; vertical-align: -.1em; width: .62em; margin-right: .07em; }
   .g.x.pair-end { margin-right: .55em; }
-  .pup .g { opacity: 0; transform: translateY(-1.2em); animation: drop .45s cubic-bezier(.2,.9,.3,1.2) forwards; }
   @keyframes drop { to { opacity: 1; transform: none; } }
-  .cross .pup .val { opacity: 0; animation: fade .5s ease forwards 2.6s; }
+  .strand .pup .val { opacity: 0; animation: fade .5s ease forwards 2.6s; }
+  /* hero: copies of the chosen genes fall from the parents to the pup */
+  .inherit { position: relative; }
+  .inherit .title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .inherit .halt { flex: none; width: 2.2em; height: 2.2em; margin: -.65em -.6em -.65em 0; padding: .7em; border: 0; background: none; color: var(--tallow-dim); font-size: .8em; cursor: pointer; }
+  .inherit .halt:hover { color: var(--tallow); }
+  .inherit .halt:focus-visible { outline: 2px solid var(--prime); outline-offset: -4px; }
+  .inherit .halt svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+  .inherit .halt .go, .inherit.halted .halt .stop { display: none; }
+  .inherit.halted .halt .go { display: block; }
+  .inherit .rule { margin: .8rem 0 .7rem; }
+  .fly { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform; }
+  .fly i { position: absolute; display: block; }
+  .fly .tail { transform-origin: 50% 100%; background: linear-gradient(to top, currentColor 0, currentColor 12%, transparent); filter: blur(1px); }
+  .fly .head { background: currentColor; }
+  .fly.s { color: var(--moss); }
+  .fly.p { color: var(--prime); }
+  .fly.d { color: var(--carmine); }
+  .fly.w { color: #a39478; }
+  .fly.w .head { border-radius: 50%; }
+  .inherit .note { font: 400 1rem/1.4 "Alegreya", Georgia, serif; color: var(--tallow-dim); width: 0; min-width: 100%; margin-top: .7rem; padding-top: .7rem; border-top: 1px dashed var(--seam); }
+  .inherit .note p { margin: 0; max-width: none; }
+  .inherit .key { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0 0 .35rem; padding: 0; list-style: none; color: var(--tallow); }
+  .inherit .key li { margin: 0; white-space: nowrap; }
+  .inherit .key .g { width: .7em; height: .7em; margin-right: .4em; vertical-align: -.02em; }
+  .inherit .key .g.w { background: radial-gradient(circle, #a39478 0 .12em, transparent .13em); }
   @keyframes fade { to { opacity: 1; } }
 
   .actions { display: flex; flex-wrap: wrap; gap: .8rem 1rem; margin-top: 2.25rem; }
@@ -333,7 +357,7 @@
     dl.traits { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pup .g, .cross .pup .val { animation: none; opacity: 1; transform: none; }
+    .inherit .halt { display: none; }
     .strand .g, .strand .pup .val { animation: none; opacity: 1; transform: none; }
     .herd li .name.new { animation: none; }
   }
@@ -347,12 +371,18 @@
     <p class="lede">Animal breeding and genetics for Dwarf Fortress.</p>
     <p class="req">A DFHack mod. Every father is recorded, every trait is inherited, and every litter can be better than the last. With a herd book, pedigrees, a breeding programme and names from lists you can write yourself.</p>
 
-    <div class="cross" role="img" aria-label="Example: the strength genes of a mother and a father combine into the genes of their puppy.">
-      <div class="title">Strength, 5 gene pairs</div>
-      <div class="row"><span class="who">Mother</span><span id="gm"></span><span class="val">1430</span></div>
-      <div class="row"><span class="who">Father</span><span id="gf"></span><span class="val">1224</span></div>
-      <div class="rule"></div>
-      <div class="row pup"><span class="who">Rovod</span><span id="gp"></span><span class="val prime">1890</span></div>
+    <div class="cross inherit">
+      <div class="title"><span>Strength, 5 gene pairs</span><button class="halt" type="button" aria-label="Pause the animation"><svg viewBox="0 0 10 10" aria-hidden="true"><path class="stop" d="M1 0h3v10H1zM6 0h3v10H6z"/><path class="go" d="M1 0l8 5-8 5z"/></svg></button></div>
+      <div role="img" aria-label="The puppy Rovod gets one gene of each pair from his mother and one from his father. Both pass on a prime gene, so his Strength of 1890 is higher than theirs, 1430 and 1224.">
+        <div class="row"><span class="who">Mother</span><span id="gm"></span><span class="val">1430</span></div>
+        <div class="row"><span class="who">Father</span><span id="gf"></span><span class="val">1224</span></div>
+        <div class="rule"></div>
+        <div class="row pup"><span class="who">Rovod</span><span id="gp"></span><span class="val prime">1890</span></div>
+      </div>
+      <div class="note">
+        <ul class="key"><li><span class="g s"></span>strong</li><li><span class="g w"></span>weak</li><li><span class="g p"></span>prime, very rare</li><li><span class="g d"></span>hidden defect</li></ul>
+        <p>The animation shows how Rovod inherits his Strength genes: one of each pair from his mother, one from his father.</p>
+      </div>
     </div>
 
     <div class="actions">
@@ -666,28 +696,111 @@
 </footer>
 
 <script>
-  // Mother and father genes; the pup takes one gene of each pair from each parent.
+  // Mother and father genes; the pup takes one gene of each pair from each
+  // parent. A copy lights up on the parent's gene and falls to the pup.
   (function () {
-    var mother = "1s1110d011", father = "s110011010", pup = "";
-    for (var i = 0; i < 10; i += 2) {
-      pup += mother.charAt(i + 1) + father.charAt(i);
-    }
+    var box = document.querySelector(".inherit");
+    var mother = "s11101d011", father = "1s01100110";
+    var fromMother = [0, 1, 0, 1, 0], fromFather = [1, 1, 1, 1, 0], pup = "";   // which gene of each pair
+    for (var k = 0; k < 5; k++) pup += mother.charAt(2 * k + fromMother[k]) + father.charAt(2 * k + fromFather[k]);
     function cls(c) { return c === "1" ? "s" : c === "d" ? "d" : c === "s" ? "p" : "w"; }
-    function fill(id, genes, animate) {
-      var el = document.getElementById(id);
+    function fill(id, genes) {
+      var el = document.getElementById(id), out = [];
       for (var i = 0; i < genes.length; i++) {
         var c = genes.charAt(i), mate = genes.charAt(i % 2 ? i - 1 : i + 1);
         var s = document.createElement("span");
         s.className = "g " + cls(c);
         if ((c === "s" || c === "d") && mate === c) s.className += " x";  // expressed pair
         if (i % 2 === 1) s.className += " pair-end";
-        if (animate) s.style.animationDelay = (0.5 + i * 0.2) + "s";
-        el.appendChild(s);
+        el.appendChild(s); out.push(s);
       }
+      return out;
     }
-    fill("gm", mother, false);
-    fill("gf", father, false);
-    fill("gp", pup, true);
+    var rowM = fill("gm", mother), rowF = fill("gf", father), rowP = fill("gp", pup), value = box.querySelector(".pup .val");
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // seconds
+    var LEAD = 0.9, STEP = 1.05, GLOW = 0.45, FALL_M = 1.25, FALL_F = 0.95, LAG = 0.42, HOLD = 4.2, FADE = 0.6;
+    var LAND = GLOW + FALL_M;                             // both genes of a pair land together
+    var DONE = LEAD + 4 * STEP + LAND, END = DONE + 0.5 + HOLD, LOOP = END + FADE + 0.5;
+
+    var flyers = [];
+    function add(k, src, other, dst, fall) {
+      var el = document.createElement("div"), c = src.className.split(" ")[1];
+      el.className = "fly " + c; el.setAttribute("aria-hidden", "true");
+      el.innerHTML = '<i class="tail"></i><i class="head"></i>';
+      box.appendChild(el);
+      flyers.push({ el: el, tail: el.firstChild, head: el.lastChild, src: src, other: other, dst: dst, dot: c === "w",
+        big: dst.classList.contains("x"), fall: fall, land: LEAD + k * STEP + LAND });
+    }
+    for (k = 0; k < 5; k++) {
+      add(k, rowM[2 * k + fromMother[k]], rowM[2 * k + 1 - fromMother[k]], rowP[2 * k], FALL_M);
+      add(k, rowF[2 * k + fromFather[k]], rowF[2 * k + 1 - fromFather[k]], rowP[2 * k + 1], FALL_F);
+    }
+
+    // centre of a gene inside the box; offsets ignore running transforms
+    function centre(el) { return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 }; }
+    function measure() {
+      flyers.forEach(function (f) {
+        var a = centre(f.src), b = centre(f.dst), w = f.src.offsetWidth * (f.dot ? 0.28 : 1);
+        f.a = a; f.dx = b.x - a.x; f.dy = b.y - a.y; f.w = w;
+        f.len = Math.sqrt(f.dx * f.dx + f.dy * f.dy);
+        f.head.style.cssText = "width:" + w + "px;height:" + w + "px;left:" + -w / 2 + "px;top:" + -w / 2 + "px";
+        f.tail.style.cssText = "width:" + w * 0.92 + "px;height:" + (f.len + w) + "px;left:" + -w * 0.46 + "px;top:" + -(f.len + w) + "px";
+        f.turn = Math.atan2(-f.dx, f.dy);
+      });
+    }
+    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function fallen(t) { t = clamp(t); return t * t * (1.55 - 0.55 * t); }   // speeds up like a falling stone
+
+    function render(t) {
+      var out = clamp((t - END) / FADE);
+      flyers.forEach(function (f) {
+        var start = f.land - f.fall, lit = start - GLOW, p = fallen((t - start) / f.fall), q = fallen((t - start - LAG) / f.fall);
+        var on = t >= lit && t < f.land + LAG;
+        f.el.style.opacity = on ? 1 : 0;
+        if (on) {
+          var g = clamp((t - lit) / GLOW), pop = 1 + 0.55 * Math.sin(Math.PI * Math.min(1, g * 1.15)) * (g < 1 ? 1 : 0);
+          f.el.style.transform = "translate(" + (f.a.x + f.dx * p) + "px," + (f.a.y + f.dy * p) + "px)";
+          f.head.style.transform = "scale(" + pop + ")";
+          f.head.style.opacity = t < f.land ? 1 : 0;
+          f.head.style.boxShadow = "0 0 " + (g < 1 ? 14 * Math.sin(Math.PI * g) : 5) + "px currentColor";
+          // the blur reaches back to where the gene was a moment ago
+          f.tail.style.transform = "rotate(" + f.turn + "rad) scaleY(" + ((p - q) * f.len + (g < 1 ? 0 : f.w * 0.5)) / (f.len + f.w) + ")";
+          f.tail.style.opacity = t < f.land ? 0.9 : 0.9 * (1 - (t - f.land) / LAG);
+        }
+        // the gene that was not chosen steps back
+        f.other.style.opacity = 1 - 0.68 * clamp((t - lit) / 0.3) * (1 - out);
+        // on the pup's row: a short squash on landing, a prime pair swells
+        var since = t - f.land, s = since < 0 ? 1 : 1 + 0.3 * Math.exp(-since * 9) * Math.cos(since * 22);
+        if (f.big && since >= 0) s = 0.75 + 0.25 * clamp(since / 0.15) + 0.5 * Math.exp(-since * 5) * Math.sin(Math.min(since * 9, Math.PI));
+        f.dst.style.opacity = since >= 0 ? 1 - out : 0;
+        f.dst.style.transform = "scale(" + s + "," + (f.big ? s : 2 - s) + ")";
+        f.dst.style.boxShadow = f.big && since >= 0 ? "0 0 " + (6 + 20 * Math.exp(-since * 3)) * (1 - out) + "px rgba(245,197,24,.55)" : "";
+      });
+      value.style.opacity = clamp((t - DONE - 0.25) / 0.5) * (1 - out);
+    }
+
+    var time = 0, last = 0, frame = 0, visible = true, halted = false, button = box.querySelector(".halt");
+    function tick(now) {
+      time = (time + Math.min(0.1, (now - last) / 1000)) % LOOP; last = now;
+      render(time); frame = requestAnimationFrame(tick);
+    }
+    function update() {
+      cancelAnimationFrame(frame); frame = 0;
+      if (visible && !halted) { last = performance.now(); frame = requestAnimationFrame(tick); }
+    }
+    button.addEventListener("click", function () {
+      halted = !halted; box.classList.toggle("halted", halted);
+      button.setAttribute("aria-label", halted ? "Play the animation" : "Pause the animation");
+      update();
+    });
+    function again() { measure(); render(time); }
+    window.addEventListener("resize", again);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; update(); }).observe(box);
+    again(); update();
+    box.seek = function (t) { halted = true; update(); time = t; render(t); };
   })();
 </script>
 <script>
