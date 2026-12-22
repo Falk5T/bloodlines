@@ -169,7 +169,7 @@ Press **Ctrl+Shift+B** anywhere in fortress mode. Six tabs (General, Genes,
 Size, Traits, Names, Display); each option has a short explanation and is saved
 with the fortress.
 
-![Settings window](screenshots/v130/11_settings_traits.jpg)
+![Settings window](docs/img/11_settings_traits.jpg)
 
 ---
 
