@@ -928,6 +928,30 @@ do
   env.df.unit, env.df.items_other_id, env.state = old.unit, old.other, old.state
   env.big_changed()
 end
+-- the arena: nothing is read or saved, the loop stays off, all details open
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {world = d.world, persistent = d.persistent, state = env.state, scan = env.scan, timeout = d.timeout,
+    loaded = d.isMapLoaded, gen = env.loop_generation, blocked = env.save_blocked}
+  local arena, saves, reads, scans = true, 0, 0, 0
+  d.world = {isArena = function() return arena end}
+  d.persistent = {saveSiteDataString = function() saves = saves + 1 end, getSiteData = function() reads = reads + 1 return {format = 2} end}
+  d.isMapLoaded = function() return true end
+  d.timeout = function() end
+  env.scan = function() scans = scans + 1 end
+  env.save_blocked = false
+  env.state = {enabled = true, details = 'skill'}
+  t.persist() t.start_loop()
+  check('arena reads and saves nothing', t.read_saved_state() == nil and saves == 0 and reads == 0)
+  check('arena loop stays off', scans == 0)
+  check('arena details always', t.details_mode() == 'always')
+  arena = false
+  t.persist() t.start_loop()
+  check('fortress saves, reads and runs', saves == 1 and t.read_saved_state() ~= nil and scans == 1 and t.details_mode() == 'skill')
+  d.world, d.persistent, d.timeout, d.isMapLoaded = old.world, old.persistent, old.timeout, old.loaded
+  env.scan, env.state, env.loop_generation, env.save_blocked = old.scan, old.state, old.gen, old.blocked
+  env.big_changed()
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')

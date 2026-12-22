@@ -3,6 +3,14 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Fixed
+- **Error in the object testing arena:** the mod tried to save there, which is
+  not possible, printed an error and switched itself off. The breeding details
+  window now works in the arena and shows everything; nothing is saved, and
+  the mod changes no animal there by itself.
+
 ## 1.4.2 – 2026-12-22
 
 Fixes names with special characters and removes most of the stutter. Existing
