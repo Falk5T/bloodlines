@@ -5,7 +5,7 @@
 --[====[
 bloodlines
 ==========
-Bloodlines - Animal Breeding & Genetics (version 1.1.0)
+Bloodlines - Animal Breeding & Genetics
 
 Records the father of every pregnancy (also for egg layers) and passes all 19
 attributes on to the young through gene pairs, so animals can be bred
@@ -215,9 +215,15 @@ if not ENGLISH then error('bloodlines: ' .. STRINGS_PREFIX .. 'en.lua is missing
 
 local active_strings, active_language = ENGLISH, 'en'
 
+-- Read once per run of the script: the herd book asks for the star names
+-- many times per refresh. Every change goes through this table, too.
+config_cache = nil
 local function read_config()
-    local ok, cfg = pcall(json.decode_file, CONFIG_FILE)
-    return (ok and type(cfg) == 'table') and cfg or {}
+    if not config_cache then
+        local ok, cfg = pcall(json.decode_file, CONFIG_FILE)
+        config_cache = (ok and type(cfg) == 'table') and cfg or {}
+    end
+    return config_cache
 end
 
 -- Language codes of all strings_*.lua files next to strings_en.lua
@@ -318,7 +324,15 @@ end
 -- format and must never be renamed: older versions read the same data.
 -- Several names are German because the mod started out in German.
 
-local SAVE_FORMAT = 1   -- bump when the meaning of saved data changes; see migrate_state()
+-- Bump when the meaning of saved data changes; see migrate_state().
+-- 2 (after 1.4.1): text is saved as UTF-8. The game's text (names, typed
+--   notes) is CP437, one byte per character. Up to format 1 it was saved as
+--   it is, and DFHack's save file writer, which expects UTF-8, replaced every
+--   special character together with the character after it ("Nun\151r",
+--   Nunur with a grave accent, came back as "Nun\215\178"). A text that
+--   ended in a special character lost its closing quote, which made the
+--   whole saved data of the fortress unreadable.
+local SAVE_FORMAT = 2
 
 local function default_state()
     return {
@@ -375,7 +389,8 @@ local function default_state()
         --   Agility, Endurance, Recuperation, Disease resistance, Toughness (see
         --   FAT_ATTRS; taken back when the setting is switched off)
         fett_mod = {},
-        -- meta_tag: game day of the last metabolism step
+        -- meta_tag: game day of the last daily update
+        -- day_step: next part of it to run (see DAILY_STEPS), nil = all done
         wolle = nil,       -- wool genes: true | false
         -- wolle_acc: [unit_id] = wool growth carried over (thousandths of a length unit)
         wolle_acc = {},
@@ -456,8 +471,75 @@ local function migrate_state(s)
     -- `wolle`, which is the wool setting now (wolle_acc holds the growth)
     if type(s.wolle) == 'table' then s.wolle = nil end
 
+    -- format 1 saved CP437 text as it is and got it back damaged
+    if (tonumber(s.format) or 0) < 2 then pcall(heal_damaged_names, s) end
+
     -- data from a newer version keeps its format number (see load_state)
     if not (tonumber(s.format) and s.format > SAVE_FORMAT) then s.format = SAVE_FORMAT end
+end
+
+-- What the save did to a CP437 text up to format 1: a byte from 128 on was
+-- read as the start of a two-byte UTF-8 character, together with the byte
+-- after it. Returns nil for a text it would have broken altogether.
+function damaged_by_save(text)
+    if not text:find('[\128-\255]') then return text end
+    local out, i = {}, 1
+    while i <= #text do
+        local b = text:byte(i)
+        if b < 128 then
+            out[#out + 1] = string.char(b)
+            i = i + 1
+        else
+            local nxt = text:byte(i + 1)
+            if b >= 0xE0 or not nxt then return nil end
+            local cp = ((b & 0x1F) << 6) | (nxt & 0x3F)
+            out[#out + 1] = utf8.char(cp < 0x80 and 0xFFFD or cp)
+            i = i + 2
+        end
+    end
+    return table.concat(out)
+end
+
+-- Format 1 -> 2: names the save damaged are put right where the game still
+-- has the real one: a founder's nickname (so the mod knows its own name
+-- again) and the names of parents that are still on the map. Other damaged
+-- text (parents that are gone, notes) cannot be restored.
+function heal_damaged_names(s)
+    local healed = 0
+    local function real_text(saved, now_text)
+        if type(saved) ~= 'string' or not saved:find('[\128-\255]') or type(now_text) ~= 'string' then return nil end
+        if now_text ~= saved and damaged_by_save(now_text) == saved then return now_text end
+    end
+    for id, rec in pairs(s.founder_nicks or {}) do
+        local u = df.unit.find(tonumber(id))
+        local real = u and real_text(rec.nick, u.name.nickname)
+        if real then rec.nick, healed = real, healed + 1 end
+    end
+    for _, rec in pairs(s.children or {}) do
+        for field, parent in pairs({mname = rec.mother, fname = rec.father}) do
+            local saved = rec[field]
+            if type(saved) == 'string' and saved:find('[\128-\255]') then
+                local u = parent and parent ~= -1 and df.unit.find(parent)
+                local real = u and real_text(saved, dfhack.units.getReadableName(u))
+                if real then rec[field], healed = real, healed + 1 end
+            end
+        end
+    end
+    if healed > 0 then big_changed('children') end
+    return healed
+end
+
+-- Text read from a save of format 2 on is UTF-8: back to the game's CP437
+function text_from_save(t, depth)
+    depth = depth or 1
+    if depth > 12 or not dfhack.utf2df then return end
+    for k, v in pairs(t) do
+        if type(v) == 'table' then
+            text_from_save(v, depth + 1)
+        elseif type(v) == 'string' and v:find('[\128-\255]') then
+            t[k] = dfhack.utf2df(v)
+        end
+    end
 end
 
 -- Never save fractional numbers: DFHack writes them with the system's decimal
@@ -474,16 +556,148 @@ local function round_floats(t, depth)
     end
 end
 
--- The genes, heritable values and young make up nearly all of the saved
--- data; encoding them took about 140 ms per save in a fortress with 500
--- animals, and metabolism and wool save once a day. Their JSON is kept
--- between saves and only rebuilt after big_changed(name). The text written
--- is the same JSON that saveSiteData would write, so older versions read it.
+-- Saving. The saved text is plain JSON, the same that saveSiteData would
+-- write, so every version reads it. DFHack's general JSON encoder needed
+-- 270 ms for a fortress with 1,000 animals (1.3 MB), and the mod saves after
+-- every birth and once a game day: a visible stutter. Two things keep a save
+-- short:
+-- - fast_json() below writes the shapes the state really has (tables with
+--   text keys, lists, text, whole numbers, true/false) and leaves anything
+--   else to DFHack's encoder (returns nil).
+-- - The genes, heritable values, trait genes and young make up nearly all
+--   of the data. Their JSON is kept per animal between saves. A new or
+--   replaced record is noticed by itself; a record changed in place needs
+--   big_changed(name, id), or big_changed(name) for the whole table.
 -- (Globals: the main chunk is at Lua's limit of local variables.)
-BIG_TABLES = {gen = true, erb = true, children = true}
-big_json = {}   -- [name] = {ref = the table encoded, text = its JSON}
-function big_changed(name)
-    if name then big_json[name] = nil else big_json = {} end
+BIG_TABLES = {gen = true, erb = true, children = true, merkmale = true}
+big_json = {}   -- [name] = {ref = the table, refs = {[id] = record encoded}, texts = {[id] = '"id":JSON'}, n = records, text = all of it}
+function big_changed(name, id)
+    if not name then
+        big_json = {}
+    elseif not id then
+        big_json[name] = nil
+    elseif big_json[name] then
+        big_json[name].refs[id] = nil
+        big_json[name].text = nil
+    end
+end
+
+-- JSON of a big table. Whether a record was added, replaced or removed is
+-- seen by comparing the records themselves, which costs far less than
+-- encoding them.
+function big_text(name, t)
+    local c = big_json[name]
+    if not c or c.ref ~= t then
+        c = {ref = t, refs = {}, texts = {}, n = 0}
+        big_json[name] = c
+    end
+    local refs, texts = c.refs, c.texts
+    local n, fresh = 0, false
+    for id, rec in pairs(t) do
+        n = n + 1
+        if refs[id] ~= rec then
+            refs[id], texts[id] = rec, json_of(tostring(id)) .. ':' .. json_of(rec)
+            fresh = true
+        end
+    end
+    if c.text and not fresh and n == c.n then return c.text end
+    local parts, i = {}, 0
+    for id in pairs(t) do
+        i = i + 1
+        parts[i] = texts[id]
+    end
+    -- records that are gone from the table
+    for id in pairs(refs) do
+        if t[id] == nil then refs[id], texts[id] = nil, nil end
+    end
+    c.n = n
+    c.text = n == 0 and '[]' or '{' .. table.concat(parts, ',') .. '}'
+    return c.text
+end
+
+-- JSON text of a value, or nil if it holds something this encoder leaves to
+-- DFHack's (a fraction, a list with gaps, a table with mixed or number keys)
+do
+    local find, gsub, format, byte, mtype = string.find, string.gsub, string.format, string.byte, math.type
+    local function escape(c) return format('\\u%04x', byte(c)) end
+    -- control characters, quote and backslash are escaped; text with special
+    -- characters is written as UTF-8 (see SAVE_FORMAT 2). The classes list
+    -- the bytes themselves: %c depends on the system's language settings.
+    local function text_of(s)
+        if find(s, '[\0-\31\127"\\\128-\255]') then
+            if dfhack.df2utf and find(s, '[\128-\255]') then s = dfhack.df2utf(s) end
+            s = gsub(s, '[\0-\31\127"\\]', escape)
+        end
+        return '"' .. s .. '"'
+    end
+    local put
+    function put(v, out, n, depth)
+        local t = type(v)
+        if t == 'string' then
+            out[n + 1] = text_of(v)
+            return n + 1
+        elseif t == 'number' then
+            if mtype(v) ~= 'integer' then return nil end
+            out[n + 1] = format('%d', v)
+            return n + 1
+        elseif t == 'boolean' then
+            out[n + 1] = v and 'true' or 'false'
+            return n + 1
+        elseif t ~= 'table' or depth > 12 then
+            return nil
+        end
+        local len = #v
+        if len > 0 then
+            local count = 0
+            for _ in pairs(v) do count = count + 1 end
+            if count ~= len then return nil end
+            out[n + 1] = '['
+            n = n + 1
+            for i = 1, len do
+                if i > 1 then out[n + 1] = ','; n = n + 1 end
+                n = put(v[i], out, n, depth + 1)
+                if not n then return nil end
+            end
+            out[n + 1] = ']'
+            return n + 1
+        end
+        if next(v) == nil then
+            out[n + 1] = '[]'   -- as DFHack's encoder writes an empty table
+            return n + 1
+        end
+        out[n + 1] = '{'
+        n = n + 1
+        local first = true
+        for k, x in pairs(v) do
+            if type(k) ~= 'string' then return nil end
+            out[n + 1] = first and (text_of(k) .. ':') or (',' .. text_of(k) .. ':')
+            n = n + 1
+            first = false
+            n = put(x, out, n, depth + 1)
+            if not n then return nil end
+        end
+        out[n + 1] = '}'
+        return n + 1
+    end
+    function fast_json(v)
+        local out = {}
+        local n = put(v, out, 0, 1)
+        return n and table.concat(out, '', 1, n) or nil
+    end
+end
+
+-- JSON of one value of the state: the fast encoder, else DFHack's (which
+-- cannot write fractions safely, so they are rounded first)
+function json_of(v)
+    local text = fast_json(v)
+    if text then return text end
+    if type(v) == 'table' then
+        round_floats(v, 1)
+    elseif math.type(v) == 'float' then
+        v = math.tointeger(v) or math.floor(v + 0.5)
+    end
+    -- usually it was only a fraction, and the fast encoder takes it now
+    return fast_json(v) or json.encode(v, {pretty = false})
 end
 
 function encode_state()
@@ -491,29 +705,25 @@ function encode_state()
     for k, v in pairs(state) do
         local text
         if BIG_TABLES[k] and type(v) == 'table' then
-            local c = big_json[k]
-            if not c or c.ref ~= v then
-                round_floats(v, 1)
-                c = {ref = v, text = json.encode(v, {pretty = false})}
-                big_json[k] = c
-            end
-            text = c.text
+            text = big_text(k, v)
         else
-            if type(v) == 'table' then
-                round_floats(v, 1)
-            elseif math.type(v) == 'float' then
+            if math.type(v) == 'float' then
                 v = math.tointeger(v) or math.floor(v + 0.5)
                 state[k] = v
             end
-            text = json.encode(v, {pretty = false})
+            text = json_of(v)
         end
-        parts[#parts + 1] = json.encode(tostring(k)) .. ':' .. text
+        parts[#parts + 1] = json_of(tostring(k)) .. ':' .. text
     end
     return '{' .. table.concat(parts, ',') .. '}'
 end
 
+-- persist_wanted: something changed that the next save of the main loop
+-- must write (see request_persist)
+persist_wanted = false
 local function persist()
     if save_blocked then return end
+    persist_wanted = false
     data_version = data_version + 1
     if dfhack.persistent.saveSiteDataString then
         dfhack.persistent.saveSiteDataString(GLOBAL_KEY, encode_state())
@@ -521,6 +731,13 @@ local function persist()
         round_floats(state, 0)
         dfhack.persistent.saveSiteData(GLOBAL_KEY, state)
     end
+end
+
+-- For changes made in the middle of a scan of the main loop: the scan saves
+-- once at its end instead of once per young animal (a birth saved up to
+-- three times, each with all genes encoded anew)
+function request_persist()
+    persist_wanted = true
 end
 
 local BACKUP_KEY = GLOBAL_KEY .. '_unreadable'
@@ -767,7 +984,7 @@ end
 
 local function heritable_values(u)
     local k = key(u.id)
-    if not state.erb[k] then state.erb[k] = snapshot_values(u) big_changed('erb') end
+    if not state.erb[k] then state.erb[k] = snapshot_values(u) end
     return state.erb[k]
 end
 
@@ -809,7 +1026,6 @@ local function inherit_blend(child, mother_values, father_values)
         end
     end
     state.erb[key(child.id)] = e
-    big_changed('erb')
 end
 
 -------------------------------------------------------------------------------
@@ -888,7 +1104,6 @@ local function get_genotype(u, id, race, caste)
         g.m[a] = genes_for_value(e.m[a] or r[3], r)
     end
     state.gen[k] = g
-    big_changed('gen')
     return g
 end
 
@@ -969,8 +1184,7 @@ local function inherit_mendel(child, mother_genotype, father_genotype, rates)
         for _, a in ipairs(MENTAL) do one('m', a, soul.mental_attrs[a]) end
     end
     state.gen[key(child.id)] = g
-    state.erb[key(child.id)] = e
-    big_changed('gen') big_changed('erb')   -- so that switching to blend mode later still works
+    state.erb[key(child.id)] = e   -- so that switching to blend mode later still works
 end
 
 -------------------------------------------------------------------------------
@@ -1073,6 +1287,7 @@ function trait_genes(u, id, trait)
     if not genes then return nil end
     state.merkmale[k] = saved or {}
     state.merkmale[k][trait] = genes
+    big_changed('merkmale', k)
     return genes, true
 end
 
@@ -1125,6 +1340,7 @@ function inherit_size(child, mother, mother_id, father, father_id, rates)
     local k = key(child.id)
     state.merkmale[k] = state.merkmale[k] or {}
     state.merkmale[k].size = genes
+    big_changed('merkmale', k)
     for _, d in ipairs(dims) do
         local jitter = (math.random() + math.random() - 1) * SIZE_JITTER
         child.appearance.body_modifiers[d.i] = size_value(genes, d.r, child.race, jitter)
@@ -1156,6 +1372,9 @@ SAVAGE_GIANT_BONUS = 2      -- giant genes in a savage biome
 SAVAGE_FROM = 66            -- DF's savagery 0..100; from 66 the biome counts as savage
 TICKS_PER_DAY_SCAN = 1200   -- the main loop forgets gone animals once a day
 last_prune_day = last_prune_day
+FULL_SCAN_TICKS = 100       -- how often the main loop looks at every unit (see scan)
+last_full_scan = -1
+last_full_save = nil        -- game day of the last full rebuild of the saved text
 -- by the layer the mother was in at conception (map feature start_depth);
 -- surface and anything above the first cavern layer: 1
 DEPTH_FACTORS = {[0] = 1.25, [1] = 1.5, [2] = 2, [3] = 2, [4] = 6}   -- caverns 1..3, magma sea, underworld
@@ -1458,6 +1677,7 @@ function inherit_metabolism(child, mother, mother_id, father, father_id, rates)
     local k = key(child.id)
     state.merkmale[k] = state.merkmale[k] or {}
     state.merkmale[k].meta = cross(mg, fg, nil, nil, rates)
+    big_changed('merkmale', k)
     local caste = df.creature_raw.find(child.race).caste[child.caste]
     if mother and not caste.flags.LAYS_EGGS then
         local f = mother.counters2.stored_fat * (1 + (math.random() * 2 - 1) * 0.05)
@@ -1750,6 +1970,7 @@ function inherit_wool(child, mother, mother_id, father, father_id, rates)
     local k = key(child.id)
     state.merkmale[k] = state.merkmale[k] or {}
     state.merkmale[k].wool = cross(mg, fg, nil, nil, rates)
+    big_changed('merkmale', k)
 end
 
 -- Body layer indices of the hair tissue (the wool), for hairless animals
@@ -1984,6 +2205,7 @@ function inherit_fertility(child, mother, mother_id, father, father_id, rates)
     local k = key(child.id)
     state.merkmale[k] = state.merkmale[k] or {}
     state.merkmale[k].fert = cross(mg, fg, nil, nil, rates)
+    big_changed('merkmale', k)
 end
 
 -- Whether an animal is infertile by its genes (only with saved genes: an
@@ -2617,7 +2839,7 @@ local function generation_of(id, depth)
     if not c then return 0 end
     if not c.gen then
         c.gen = 1 + math.max(generation_of(c.mother, depth + 1), generation_of(c.father, depth + 1))
-        big_changed('children')
+        big_changed('children', key(id))
     end
     return c.gen
 end
@@ -3244,7 +3466,6 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
         mname = mother and dfhack.units.getReadableName(mother) or parent_name_from_histfig(mother_id),
         fname = father and dfhack.units.getReadableName(father) or parent_name_from_histfig(father_id)}
     state.children[key(u.id)] = record   -- filled in below, before the next save
-    big_changed('children')
 
     -- hidden colours, family links, the game's own parent fields
     local parents = {}
@@ -3345,7 +3566,7 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
         local soul = soul_of(u)
         if soul and mental_shown() then check('m', MENTAL, soul.mental_attrs) end
     end
-    big_changed('children') big_changed('gen') big_changed('erb')   -- the record is complete now
+    big_changed('children', key(u.id))   -- the record is complete now
     if dfhack.units.isFortControlled(u) then
         local text = birth_text(dfhack.units.getReadableName(u), remarkable, poor)
         if text then table.insert(pending_announcements, {text = text, unit = u.id}) end
@@ -3363,7 +3584,8 @@ announce_watch_generation = announce_watch_generation or 0   -- global: see loop
 local flush_announcements
 do
     local MAX_LINKED = 40        -- newest announcements kept up to date
-    local WATCH_FRAMES = 2       -- how often the positions are updated
+    local WATCH_FRAMES = 10      -- how often the positions are updated: an animal moves a
+                                 -- tile or two in that time, the click still lands on it
 
     local function linked()
         state.meldungen = state.meldungen or {}
@@ -3373,13 +3595,19 @@ do
     local function watch(generation)
         if generation ~= announce_watch_generation or not dfhack.isMapLoaded() then return end
         local links = linked()
-        for i = #links, 1, -1 do
+        -- nothing moves while the game is paused
+        for i = df.global.pause_state and 0 or #links, 1, -1 do
             local r = df.report.find(links[i].r)
             local u = df.unit.find(links[i].u)
             if not r or not u or dfhack.units.isDead(u) or not dfhack.units.isActive(u) then
                 table.remove(links, i)
-            elseif u.pos.x >= 0 then
-                r.pos.x, r.pos.y, r.pos.z = u.pos.x, u.pos.y, u.pos.z
+            else
+                local pos = u.pos
+                local x = pos.x
+                if x >= 0 then
+                    local rpos = r.pos
+                    rpos.x, rpos.y, rpos.z = x, pos.y, pos.z
+                end
             end
         end
         if #links == 0 or not state.enabled or not setting('announce_follow', DEFAULTS.announce_follow) then return end
@@ -3411,7 +3639,7 @@ do
                 and r.pos.z == u.pos.z and math.abs(r.pos.x - u.pos.x) <= 3 and math.abs(r.pos.y - u.pos.y) <= 3 then
                 table.insert(links, {r = r.id, u = u.id})
                 if #links > MAX_LINKED then table.remove(links, 1) end
-                persist()
+                request_persist()
                 start_announce_watch()
                 return true
             end
@@ -3434,7 +3662,7 @@ do
                 local links = linked()
                 table.insert(links, {r = r.id, u = unit_id})
                 if #links > MAX_LINKED then table.remove(links, 1) end
-                persist()
+                request_persist()
                 start_announce_watch()
                 return
             end
@@ -3695,6 +3923,14 @@ do
     -- Matches new hatchlings to the closest egg of their species that just hatched
     function scan_hatchlings()
         local changed = false
+        -- a hatchling is only ever matched to a recorded clutch with eggs
+        -- that hatched and are not matched yet; without one, the walk over
+        -- all units (a millisecond per scan in a large fortress) finds nothing
+        local open = false
+        for _, rec in pairs(state.eggs) do
+            if (rec.offen or 0) > 0 then open = true break end
+        end
+        if not open then return false end
         for _, u in ipairs(df.global.world.units.active) do
             if not state.children[key(u.id)] and dfhack.units.getAge(u, true) < 0.05
                 and lays_eggs(u) and is_tracked(u) and not dfhack.units.isDead(u) then
@@ -3729,6 +3965,52 @@ end
 -------------------------------------------------------------------------------
 -- 14. Main loop, keybindings, map load
 
+-- The daily update, in parts that run in separate scans, so that no single
+-- frame carries all of it. Each part saves what it changed. The next part is
+-- saved as well (state.day_step): a game saved and loaded in between goes on
+-- with it, and none runs twice. {function, what failed (for the console)}
+DAILY_STEPS = {
+    {{'metabolism_all', 'metabolism'}},
+    {{'hold_wild_while_brooding', 'holding training'}, {'grass_daily', 'grass measurement'}, {'hunger_alarm_daily', 'hunger alarm'}},
+    {{'wool_all', 'wool'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'}},
+}
+function run_daily_step()
+    for _, part in ipairs(DAILY_STEPS[state.day_step] or {}) do
+        local ok, err = pcall(_ENV[part[1]])
+        if not ok then dfhack.printerr(('bloodlines: %s failed: %s'):format(part[2], tostring(err))) end
+    end
+    state.day_step = state.day_step < #DAILY_STEPS and state.day_step + 1 or nil
+end
+
+-- One look at a recorded pregnancy that is still running; true if the state
+-- changed. full: also compare the genes with the recorded father's.
+function watch_pregnancy(u, preg, full)
+    local changed = false
+    -- a birth due soon gets its litter size from the mother's genes
+    if u.pregnancy_timer <= 2 * POLL_TICKS and fertility_on() then
+        local ok_b, err_b = pcall(prepare_birth, u)
+        if not ok_b then dfhack.printerr('bloodlines: litter size failed: ' .. tostring(err_b)) end
+    end
+    local ok_r, undone = pcall(undo_remating, u, preg)
+    if not ok_r then dfhack.printerr('bloodlines: remating fix failed: ' .. tostring(undone))
+    elseif undone then changed = true end
+    if full and by_genes(preg.method) then
+        -- the game overwrites the genes if the mother is covered again:
+        -- if they no longer belong to the recorded father, search again
+        local father = df.unit.find(preg.father)
+        if father and not genes_equal(u.pregnancy_genes, father.appearance.genes) then
+            on_new_pregnancy(u)
+            changed = true
+        end
+    end
+    return changed
+end
+
+-- Runs every POLL_TICKS. Most scans only look at the recorded pregnancies
+-- and the eggs, where a birth or a hatching must be seen quickly. The walk
+-- over all units (new pregnancies, origin of animals) is a full scan, every
+-- FULL_SCAN_TICKS: a pregnancy lasts half a year, and its father is found by
+-- his genes, so it does not matter that it is noticed a little later.
 local function scan()
     local changed = false
     -- a newer script version loaded into a running game may need new fields
@@ -3741,75 +4023,67 @@ local function scan()
         changed = true
     end
     pcall(restore_old_birth_slots)
-    -- new pregnancies; origin of animals (wild, caravan goods)
-    local pregnant = {}
-    for _, u in ipairs(df.global.world.units.active) do
-        if is_tracked(u) and not dfhack.units.isDead(u) then
-            local ok_o, seen_changed = pcall(watch_origin, u)
-            if ok_o and seen_changed then changed = true end
-        end
-        if u.pregnancy_timer > 0 and u.pregnancy_genes and is_tracked(u)
-            and not dfhack.units.isDead(u) then
-            pregnant[key(u.id)] = true
-            -- a birth due soon gets its litter size from the mother's genes
-            if u.pregnancy_timer <= 2 * POLL_TICKS and fertility_on() then
-                local ok_b, err_b = pcall(prepare_birth, u)
-                if not ok_b then dfhack.printerr('bloodlines: litter size failed: ' .. tostring(err_b)) end
-            end
-            local preg = state.pregnancies[key(u.id)]
-            if preg then
-                local ok_r, undone = pcall(undo_remating, u, preg)
-                if ok_r and undone then changed = true end
-                if not ok_r then dfhack.printerr('bloodlines: remating fix failed: ' .. tostring(undone)) end
-            end
-            if not preg then
-                on_new_pregnancy(u)
-                changed = true
-            elseif by_genes(preg.method) then
-                -- the game overwrites the genes if the mother is covered again:
-                -- if they no longer belong to the recorded father, search again
-                local father = df.unit.find(preg.father)
-                if father and not genes_equal(u.pregnancy_genes, father.appearance.genes) then
-                    on_new_pregnancy(u)
-                    changed = true
+    local t_scan = now()
+    local full = not (t_scan >= last_full_scan and t_scan - last_full_scan < FULL_SCAN_TICKS)
+    local ended = {}   -- [mother_id] = pregnancy that ended: birth (or the mother died or left)
+    if full then
+        last_full_scan = t_scan
+        local pregnant = {}
+        for _, u in ipairs(df.global.world.units.active) do
+            if is_tracked(u) and not dfhack.units.isDead(u) then
+                local ok_o, seen_changed = pcall(watch_origin, u)
+                if ok_o and seen_changed then changed = true end
+                if u.pregnancy_timer > 0 and u.pregnancy_genes then
+                    local k = key(u.id)
+                    pregnant[k] = true
+                    local preg = state.pregnancies[k]
+                    if preg then
+                        if watch_pregnancy(u, preg, true) then changed = true end
+                    else
+                        on_new_pregnancy(u)
+                        changed = true
+                    end
                 end
             end
         end
-    end
-    -- pregnancies that ended: birth (or the mother died or left)
-    for mother_id, preg in pairs(state.pregnancies) do
-        if not pregnant[mother_id] then
-            on_birth(tonumber(mother_id), preg)
-            state.pregnancies[mother_id] = nil
-            changed = true
+        for id, preg in pairs(state.pregnancies) do
+            if not pregnant[id] then ended[id] = preg end
+        end
+    else
+        for id, preg in pairs(state.pregnancies) do
+            local u = df.unit.find(tonumber(id))
+            if u and u.pregnancy_timer > 0 and u.pregnancy_genes and not dfhack.units.isDead(u) then
+                if watch_pregnancy(u, preg, false) then changed = true end
+            else
+                ended[id] = preg
+            end
         end
     end
-    local day = now() // TICKS_PER_DAY_SCAN
+    for id, preg in pairs(ended) do
+        on_birth(tonumber(id), preg)
+        state.pregnancies[id] = nil
+        changed = true
+    end
+    local day = t_scan // TICKS_PER_DAY_SCAN
     if day ~= last_prune_day then
         last_prune_day = day
         if prune_seen() then changed = true end
     end
-    -- metabolism once per game day (the day is saved, so loading a save does
-    -- not run an extra day)
+    -- the daily update once per game day (the day is saved, so loading a
+    -- save does not run an extra day)
     if state.meta_tag ~= day then
-        state.meta_tag = day
-        metabolism_all()
-        local ok_h, err_h = pcall(hold_wild_while_brooding)
-        if not ok_h then dfhack.printerr('bloodlines: holding training failed: ' .. tostring(err_h)) end
-        local ok_gr, err_gr = pcall(grass_daily)
-        if not ok_gr then dfhack.printerr('bloodlines: grass measurement failed: ' .. tostring(err_gr)) end
-        local ok_g, err_g = pcall(hunger_alarm_daily)
-        if not ok_g then dfhack.printerr('bloodlines: hunger alarm failed: ' .. tostring(err_g)) end
-        wool_all()
-        local ok_c, err_c = pcall(cap_warnings)
-        if not ok_c then dfhack.printerr('bloodlines: cap warning failed: ' .. tostring(err_c)) end
-        local ok_s, err_s = pcall(auto_sort_daily)
-        if not ok_s then dfhack.printerr('bloodlines: sorting young failed: ' .. tostring(err_s)) end
+        state.meta_tag, state.day_step = day, 1
         changed = true
     end
-    local ok_m, mated = pcall(mod_matings)
-    if not ok_m then dfhack.printerr('bloodlines: mating above the cap failed: ' .. tostring(mated))
-    elseif mated then changed = true end
+    if not full then   -- the walks over all units take turns
+        if state.day_step then
+            run_daily_step()
+            changed = true
+        end
+        local ok_m, mated = pcall(mod_matings)
+        if not ok_m then dfhack.printerr('bloodlines: mating above the cap failed: ' .. tostring(mated))
+        elseif mated then changed = true end
+    end
     local ok_r, claims_changed = pcall(release_stale_claims)
     if not ok_r then dfhack.printerr('bloodlines: nest box claims failed: ' .. tostring(claims_changed))
     elseif claims_changed then changed = true end
@@ -3822,7 +4096,7 @@ local function scan()
     if not ok2 then dfhack.printerr('bloodlines: hatchling scan failed: ' .. tostring(hatchlings_changed))
     elseif hatchlings_changed then changed = true end
     pcall(flush_announcements)
-    if changed then persist() end
+    if changed or persist_wanted then persist() end
 end
 
 -- Each start of the loop gets a new generation number; an older loop that is
@@ -3874,6 +4148,7 @@ local function load_state()
     local saved, problem = read_saved_state()
     save_blocked = (problem == 'unreadable')
     if saved then
+        if (tonumber(saved.format) or 0) >= 2 then text_from_save(saved) end
         utils.assign(state, saved)
         if tonumber(state.format) and state.format > SAVE_FORMAT then
             dfhack.printerr(('bloodlines: this fortress was saved by a newer version of Bloodlines (data format %d, ' ..
@@ -3905,10 +4180,15 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         return
     end
     if sc == SC_PAUSED then
-        -- safety net: when the game pauses, rebuild the whole saved text once,
-        -- in case a change to the big tables was not marked (see persist)
+        -- safety net: at the first pause of a game day the whole saved text is
+        -- rebuilt, in case a change to the big tables was not marked (see
+        -- big_changed); players pause all the time, so not at every pause
         if state.enabled and loaded_site and not save_blocked then
-            big_changed()
+            local day = now() // TICKS_PER_DAY_SCAN
+            if day ~= last_full_save then
+                last_full_save = day
+                big_changed()
+            end
             persist()
         end
         return
@@ -4869,7 +5149,7 @@ do
     end
 
     -- for the herd book (globals: the main chunk is at its local limit)
-    animal_interested, herd_counts_of = interested, herd_counts
+    animal_interested = interested
 
     -- Why the animal will not breed: text key, or nil. The most important
     -- reason wins: no interest > species limit > too many young.
@@ -6234,7 +6514,7 @@ function DetailsWindow:edit_nickname()
             local rec = state.children[key(id)]
             if rec and text == last then
                 rec.nick, rec.race = text, unit.race
-                big_changed('children')
+                big_changed('children', key(id))
             end
             if self.unit_id == id then self:show_unit(id) end
         end, nil, 44, extras)
@@ -6313,15 +6593,6 @@ function show_on_map(id)
         if screen then pcall(function() screen:dismiss() end) end
     end
     pcall(dfhack.gui.revealInDwarfmodeMap, xyz2pos(u.pos.x, u.pos.y, u.pos.z), true, true)
-end
-
--- Closes the mod's windows and centres the map on a pasture
-function show_pasture_on_map(zone)
-    for _, screen in ipairs{pair_screen, pedigree_screen, herdbook_screen, details_screen} do
-        if screen then pcall(function() screen:dismiss() end) end
-    end
-    pcall(dfhack.gui.revealInDwarfmodeMap,
-        xyz2pos((zone.x1 + zone.x2) // 2, (zone.y1 + zone.y2) // 2, zone.z), true, true)
 end
 
 -- Back to the animal shown before the last step (mother, father, litter)
@@ -6760,18 +7031,32 @@ function HerdBookButton:render(dc)
     if not body or not dfhack.screen.inGraphicsMode() or not book_tiles() then return end
     local t = frame_tiles()
     if not t then return end
-    local clip = {clip_x1 = body.x1, clip_y1 = body.y1, clip_x2 = body.x2, clip_y2 = body.y2}
-    pcall(function()
-        local layout = {{t.tl, t.t, t.t, t.tr}, {t.l, nil, nil, t.r}, {t.bl, t.b, t.b, t.br}}
-        for row = 1, 3 do
-            for col = 1, 4 do
-                local handle = layout[row][col]
-                if handle then
-                    draw_lower(dfhack.textures.getTexposByHandle(handle), body.x1 + col - 1, body.y1 + row - 1, clip)
-                end
-            end
+    pcall(draw_button_frame, t, body)
+end
+
+-- This runs every frame of fortress mode, so it makes no tables: the ten
+-- frame cells are listed once and written straight to the screen's lower
+-- layer.
+function draw_button_frame(t, body)
+    local cells = t.cells
+    if not cells then
+        -- {handle, column, row}, clockwise from the top left. Made here and
+        -- not in frame_tiles(): the tiles are kept for the whole session,
+        -- also across a reload of the script by a newer version.
+        cells = {{t.tl, 0, 0}, {t.t, 1, 0}, {t.t, 2, 0}, {t.tr, 3, 0}, {t.r, 3, 1},
+            {t.br, 3, 2}, {t.b, 2, 2}, {t.b, 1, 2}, {t.bl, 0, 2}, {t.l, 0, 1}}
+        t.cells = cells
+    end
+    local gps = df.global.gps
+    local lower, dimx, dimy = gps.screentexpos_lower, gps.dimx, gps.dimy
+    local texpos_of = dfhack.textures.getTexposByHandle
+    for _, cell in ipairs(cells) do
+        local x, y = body.x1 + cell[2], body.y1 + cell[3]
+        if x >= 0 and x < dimx and y >= 0 and y < dimy and x <= body.x2 and y <= body.y2 then
+            local texpos = texpos_of(cell[1])
+            if texpos > 0 then lower[x * dimy + y] = texpos end
         end
-    end)
+    end
 end
 
 -- In the game's zone sheet of a pasture: opens the herd book's Programme tab
@@ -6984,12 +7269,20 @@ function row_tiles()
     return t
 end
 
--- writes a texture into the lower layer of one screen cell (behind the text)
-function draw_lower(texpos, x, y, dc)
+-- Writer for the lower layer of the screen (behind the text), clipped to dc.
+-- Returns put(texpos, x, y). Made once per frame and widget: every field of
+-- the game read from Lua is a call into DFHack, and the lists write a few
+-- thousand cells per frame, so the screen fields are read once here instead
+-- of once per cell (herd book species tab: 5.0 -> 2.0 ms per frame). The
+-- buffer is not kept across frames: the game replaces it on a resize.
+function lower_writer(dc)
     local gps = df.global.gps
-    if texpos <= 0 or x < math.max(0, dc.clip_x1) or x > math.min(gps.dimx - 1, dc.clip_x2)
-        or y < math.max(0, dc.clip_y1) or y > math.min(gps.dimy - 1, dc.clip_y2) then return end
-    gps.screentexpos_lower[x * gps.dimy + y] = texpos
+    local lower, dimy = gps.screentexpos_lower, gps.dimy
+    local x1, x2 = math.max(0, dc.clip_x1), math.min(gps.dimx - 1, dc.clip_x2)
+    local y1, y2 = math.max(0, dc.clip_y1), math.min(dimy - 1, dc.clip_y2)
+    return function(texpos, x, y)
+        if texpos > 0 and x >= x1 and x <= x2 and y >= y1 and y <= y2 then lower[x * dimy + y] = texpos end
+    end
 end
 
 function IconList:draw_rows(dc)
@@ -6998,19 +7291,20 @@ function IconList:draw_rows(dc)
     local tiles = row_tiles()
     local top = self.page_top
     local width = dc.width
+    local ok_w, put = pcall(lower_writer, dc)
     for i = top, math.min(#self.choices, top + self.page_size - 1) do
         local y0 = dc.y1 + (i - top) * self.row_height
-        pcall(function()
+        if ok_w then pcall(function()
             for row = 0, ICON_H - 1 do
                 local box = tiles.box[row]
                 for col = 0, ICON_W - 1 do
-                    draw_lower(col == 0 and box[1] or col == ICON_W - 1 and box[3] or box[2],
-                        dc.x1 + col, y0 + row, dc)
+                    put(col == 0 and box[1] or col == ICON_W - 1 and box[3] or box[2], dc.x1 + col, y0 + row)
                 end
-                for col = ICON_W, width - 2 do draw_lower(tiles.band[row], dc.x1 + col, y0 + row, dc) end
-                draw_lower(tiles.band_end[row], dc.x1 + width - 1, y0 + row, dc)
+                local band = tiles.band[row]
+                for col = ICON_W, width - 2 do put(band, dc.x1 + col, y0 + row) end
+                put(tiles.band_end[row], dc.x1 + width - 1, y0 + row)
             end
-        end)
+        end) end
         local choice = self.choices[i]
         local id = choice.id or (choice.pair and choice.pair.w)
         local u = id and df.unit.find(id)
@@ -9423,14 +9717,24 @@ GRASS_HISTORY = 14
 
 -- all grass on a pasture (each tile up to 100 per grass type)
 function grass_amount(zone)
-    local total = 0
-    for x = zone.x1, zone.x2 do
-        for y = zone.y1, zone.y2 do
-            if dfhack.buildings.containsTile(zone, x, y) then
-                local b = dfhack.maps.getTileBlock(x, y, zone.z)
-                if b then
-                    for _, ev in ipairs(b.block_events) do
-                        if df.block_square_event_grassst:is_instance(ev) then total = total + ev.amount[x % 16][y % 16] end
+    -- map block by map block: the grass of a block is looked up once, not
+    -- once per tile (region18, 11 pastures: 31 ms before)
+    local total, z = 0, zone.z
+    for bx = zone.x1 // 16, zone.x2 // 16 do
+        for by = zone.y1 // 16, zone.y2 // 16 do
+            local b = dfhack.maps.getTileBlock(bx * 16, by * 16, z)
+            local grass = {}
+            for _, ev in ipairs(b and b.block_events or {}) do
+                if df.block_square_event_grassst:is_instance(ev) then grass[#grass + 1] = ev.amount end
+            end
+            if #grass > 0 then
+                for x = math.max(zone.x1, bx * 16), math.min(zone.x2, bx * 16 + 15) do
+                    local columns = {}
+                    for i, amount in ipairs(grass) do columns[i] = amount[x % 16] end
+                    for y = math.max(zone.y1, by * 16), math.min(zone.y2, by * 16 + 15) do
+                        local here = 0
+                        for i = 1, #columns do here = here + columns[i][y % 16] end
+                        if here > 0 and dfhack.buildings.containsTile(zone, x, y) then total = total + here end
                     end
                 end
             end
@@ -9744,17 +10048,6 @@ function pasture_candidates(ids, grazer, race, pos)
         return a.zone.id < b.zone.id
     end)
     return list
-end
-
-function free_breeding_pasture(ids, grazer, race, pos)
-    local c = pasture_candidates(ids, grazer, race, pos)[1]
-    if c and not c.empty then return c.zone, c.other end
-end
-
-function empty_small_pasture(ids, grazer, pos)
-    for _, c in ipairs(pasture_candidates(ids, grazer, nil, pos)) do
-        if c.empty then return c.zone end
-    end
 end
 
 -- Where the mod may put this animal: nil if it must stay where it is.
@@ -10179,8 +10472,10 @@ function MarkedList:onRenderBody(dc)
     if dfhack.screen.inGraphicsMode() then
         local tiles = row_tiles()
         pcall(function()
-            for col = 0, dc.width - 2 do draw_lower(tiles.band[1], dc.x1 + col, y, dc) end
-            draw_lower(tiles.band_end[1], dc.x1 + dc.width - 1, y, dc)
+            local put = lower_writer(dc)
+            local band = tiles.band[1]
+            for col = 0, dc.width - 2 do put(band, dc.x1 + col, y) end
+            put(tiles.band_end[1], dc.x1 + dc.width - 1, y)
         end)
     end
 end
@@ -11681,25 +11976,31 @@ function clear_anchored(rect)
     local gps = df.global.gps
     if not rect or not gps.screentexpos_anchored then return end
     local dimx, dimy = gps.dimx, gps.dimy
-    local anchors = {}
+    -- read once: this runs for every cell of every open window, every frame
+    local anchored, flag = gps.screentexpos_anchored, gps.screentexpos_flag
+    local anchors
     for x = math.max(0, rect.x1), math.min(dimx - 1, rect.x2) do
+        local base = x * dimy
         for y = math.max(0, rect.y1), math.min(dimy - 1, rect.y2) do
-            local i = x * dimy + y
-            if gps.screentexpos_anchored[i] ~= 0 then
-                local f = gps.screentexpos_flag[i]
+            local i = base + y
+            if anchored[i] ~= 0 then
+                local f = flag[i]
                 if f & 4 ~= 0 then
                     local ax, ay = x - (f // 64) % 64, y - (f // 4096) % 64
-                    if ax >= 0 and ay >= 0 then anchors[ax * dimy + ay] = true end
+                    if ax >= 0 and ay >= 0 then
+                        anchors = anchors or {}
+                        anchors[ax * dimy + ay] = true
+                    end
                 end
-                gps.screentexpos_anchored[i] = 0
-                gps.screentexpos_flag[i] = 0
+                anchored[i] = 0
+                flag[i] = 0
             end
         end
     end
-    for i in pairs(anchors) do
+    for i in pairs(anchors or {}) do
         if i < dimx * dimy then
-            gps.screentexpos_anchored[i] = 0
-            gps.screentexpos_flag[i] = 0
+            anchored[i] = 0
+            flag[i] = 0
         end
     end
 end

@@ -139,6 +139,10 @@ Rules when changing the saved data:
    in `migrate_state()`. Each step there must be safe to run twice.
 3. Store whole numbers only. DFHack writes fractions with the system's decimal
    separator, and `0,25` is not valid JSON. `persist()` rounds as a safety net.
+   Text is the game's CP437 in memory and UTF-8 in the save (format 2, see
+   `SAVE_FORMAT`): `fast_json()` converts when writing, `text_from_save()`
+   when loading. Never hand CP437 text to a JSON file as it is: DFHack's save
+   writer damages every special character and can make the data unreadable.
 4. If saved data cannot be read, `read_saved_state()` keeps a copy under
    `bloodlines_unreadable` before anything is written.
 
