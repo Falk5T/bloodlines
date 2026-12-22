@@ -990,6 +990,16 @@ do
   t.lab_set_genes(u, {kind = 't', a = 'size'}, 'ss11111111')
   check('lab size', u.appearance.body_modifiers[0] == 114 and u.flags3.size_modifier_computed == false)
   check('lab body follows the size', info.size_base == 4445 and info.length_base == 353 and u.body.blood_max == 4445 and u.body.blood_count == 2223)
+  -- templates: a copy of this animal on another one, and what the file may hold
+  local copy = t.template_of(u)
+  t.lab_reset(u)
+  t.apply_template(u, copy)
+  check('lab template brings everything back', attrs.STRENGTH.value == 2700 and attrs.AGILITY.value == 2000
+    and u.appearance.body_modifiers[0] == 114 and u.counters2.stored_fat == 800000)
+  check('lab default templates', #t.default_templates() == 7 and t.valid_template(t.default_templates()[5]))
+  check('lab damaged template refused', not t.valid_template({name = 'x', genes = {STRENGTH = '11'}}) and not t.valid_template({genes = {}}))
+  for _, tpl in ipairs(t.default_templates()) do t.apply_template(u, tpl) end
+  check('lab runt', attrs.STRENGTH.value == 200 and info.size_base < 3000)
   t.lab_reset(u)
   check('lab reset', attrs.STRENGTH.value == 1000 and attrs.AGILITY.value == 1000 and attrs.AGILITY.max_value == 2000
     and info.size_base == 3000 and info.area_cur == 213 and u.body.blood_max == 3000 and u.counters2.stored_fat == 500000 and u.appearance.body_modifiers[0] == 100 and env.state.fett_mod['5'] == nil and env.lab_data['5'] == nil)

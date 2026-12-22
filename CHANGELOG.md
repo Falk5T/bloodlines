@@ -10,7 +10,13 @@ affected.
   button "Gene lab" there (key l). Set every gene of an animal to weak, strong,
   prime or defect by clicking it, for the attributes, the size and the
   metabolism, and set its fat. The animal changes at once, so you can see what
-  a breeding line would be worth in a fight. Only in the arena; nothing is saved.
+  a breeding line would be worth in a fight. Only in the arena; the animals are
+  not saved.
+- **Templates for the gene lab:** a list of ready-made sets of genes (giant,
+  tank, sprinter and more) that fit every species. Apply one to an animal or to
+  all of its species, save an animal as a new template, change, rename and
+  remove them. The list is kept for the next arena in
+  `dfhack-config/bloodlines/lab_templates.json`.
 
 ### Fixed
 - **Error in the object testing arena:** the mod tried to save there, which is
