@@ -402,8 +402,8 @@ function damaged_by_save(text)
 end
 
 -- Format 1 -> 2: names the save damaged are put right where the game still
--- has the real one: a founder's nickname (so the mod knows its own name
--- again) and the names of parents that are still on the map. Other damaged
+-- has the real one: the nickname of a founder or a young (so the mod knows
+-- its own name again) and the names of parents that are still on the map. Other damaged
 -- text (parents that are gone, notes) cannot be restored.
 function heal_damaged_names(s)
     local healed = 0
@@ -416,7 +416,11 @@ function heal_damaged_names(s)
         local real = u and real_text(rec.nick, u.name.nickname)
         if real then rec.nick, healed = real, healed + 1 end
     end
-    for _, rec in pairs(s.children or {}) do
+    for id, rec in pairs(s.children or {}) do
+        -- the young's own name from the lists
+        local own = type(rec.nick) == 'string' and rec.nick:find('[\128-\255]') and df.unit.find(tonumber(id))
+        local own_name = own and real_text(rec.nick, own.name.nickname)
+        if own_name then rec.nick, healed = own_name, healed + 1 end
         for field, parent in pairs({mname = rec.mother, fname = rec.father}) do
             local saved = rec[field]
             if type(saved) == 'string' and saved:find('[\128-\255]') then

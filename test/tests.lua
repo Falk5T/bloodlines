@@ -808,6 +808,10 @@ do
     check('heal parent name', st.children['9'].mname == 'As\137n Litast, Hen' and st.children['9'].fname == 'Rex')
     check('heal leaves gone or renamed', st.children['10'].mname == 'Lost\215\178' and st.children['10'].fname == 'Renamed\215\178')
     check('heal twice changes nothing', env.heal_damaged_names(st) == 0)
+    -- a young animal's own list name (missed at first, found 2026-12-22)
+    st = {children = {['470'] = {nick = 'Nun\215\178'}, ['471'] = {nick = 'X\215\178'}, ['900'] = {nick = 'Gone\215\178'}, ['901'] = {nick = 'Bella'}}}
+    check('heal young name', env.heal_damaged_names(st) == 1 and st.children['470'].nick == 'Nun\151r')
+    check('heal young name leaves others', st.children['471'].nick == 'X\215\178' and st.children['900'].nick == 'Gone\215\178' and st.children['901'].nick == 'Bella')
     env.df.unit, env.dfhack.units = old_df_unit, old_units
   end
   check('persist_wanted starts false', env.persist_wanted == false)
