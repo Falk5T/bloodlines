@@ -2,8 +2,9 @@
 # Adds/refreshes trailing comments with the English text after T('key') / TC('key') calls,
 # or checks them (--check). Lines with more than two text calls or an unrelated
 # trailing comment are left alone.
-import re, sys
+import glob, re, sys
 MOD = 'bloodlines/scripts_modinstalled/'   # run from the repository root
+SOURCES = [MOD + 'bloodlines.lua'] + [p for p in sorted(glob.glob(MOD + 'internal/bloodlines/*.lua')) if '/strings_' not in p]
 strs = open(MOD + 'internal/bloodlines/strings_en.lua', encoding='utf-8').read()
 EN = {}
 for m in re.finditer(r"^\s+([a-zA-Z_0-9]+)\s*=\s*(['\"])(.*?)\2,\s*(--.*)?$", strs, re.M):
@@ -13,8 +14,8 @@ def short(t):
     return t if len(t) <= 48 else t[:45].rstrip() + '...'
 CALL = re.compile(r"\bTC?\('([a-zA-Z_0-9]+)'")
 MARK = ' -- EN: '
-def process(check):
-    src = open(MOD + 'bloodlines.lua', encoding='utf-8').read().split('\n')
+def process(path, check):
+    src = open(path, encoding='utf-8').read().split('\n')
     out, bad = [], []
     for n, line in enumerate(src, 1):
         code = line.split(MARK)[0].rstrip()
@@ -28,9 +29,13 @@ def process(check):
         else:
             out.append(want or code if (want or MARK in line) else line)
     if check:
-        print('comments ok' if not bad else 'outdated EN comments on lines %s' % bad)
+        if bad: print('%s: outdated EN comments on lines %s' % (path, bad))
         return not bad
-    open(MOD + 'bloodlines.lua', 'w', encoding='utf-8').write('\n'.join(out))
+    open(path, 'w', encoding='utf-8').write('\n'.join(out))
 if __name__ == '__main__':
-    ok = process('--check' in sys.argv)
-    sys.exit(0 if ok in (None, True) else 1)
+    check = '--check' in sys.argv
+    results = [process(path, check) for path in SOURCES]
+    if check:
+        ok = all(results)
+        if ok: print('comments ok (%d files)' % len(SOURCES))
+        sys.exit(0 if ok else 1)

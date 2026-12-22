@@ -32,6 +32,8 @@ affected.
 - The position of a birth announcement follows its animal five times a
   second instead of every other frame, and not at all while the game is
   paused.
+- For modders: the code is split into nine files under
+  `internal/bloodlines/`, and the unit tests are in the repository.
 
 ## 1.4.1 – 2026-12-21
 
