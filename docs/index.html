@@ -328,7 +328,7 @@
   dl.traits dt { font-family: var(--sc); color: var(--ember); }
   dl.traits dd { margin: 0; color: var(--tallow-dim); }
   .strand { margin-top: 1.75rem; }
-  .strand .row { grid-template-columns: 6ch auto 6ch; }
+  .strand .row { grid-template-columns: 5.2ch auto 4ch; gap: .8ch; }
   .strand .g { opacity: 0; transform: translateY(-1.2em); animation: drop .45s cubic-bezier(.2,.9,.3,1.2) forwards; animation-play-state: paused; }
   .strand .pup .val { animation-play-state: paused; }
   .strand.on .g, .strand.on .pup .val { animation-play-state: running; }
@@ -344,8 +344,7 @@
     .facts, .ladder, .fine { grid-template-columns: 1fr; }
     .rung:nth-child(2), .rung:nth-child(3) { margin-top: 0; }
     .hero { background-position: 65% center; padding-top: 10rem; }
-    .cross .row { grid-template-columns: 6.5ch auto; }
-    .cross .val { display: none; }
+    .cross .row, .strand .row { grid-template-columns: 6ch auto 4ch; gap: .8ch; }
     .coop .text { margin-left: 0; }
     .book .gallery { grid-template-columns: 1fr; }
     .bench, .packs, .sources { grid-template-columns: 1fr; }
@@ -356,6 +355,11 @@
     .packs > div { order: -1; }
     dl.traits { grid-template-columns: 1fr; }
   }
+  @media (max-width: 385px) {
+    .cross .row, .strand .row { grid-template-columns: 6.5ch auto; }
+    .cross .val { display: none; }
+  }
+  @media (max-width: 345px) { .cross { font-size: 1.15rem; } }
   @media (prefers-reduced-motion: reduce) {
     .inherit .halt { display: none; }
     .strand .g, .strand .pup .val { animation: none; opacity: 1; transform: none; }
