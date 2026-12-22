@@ -3,6 +3,33 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Fixed
+- **Names with special characters were damaged in the saved data.** Text of
+  the game (an animal's name like "Nunùr", a note you typed) was saved in the
+  game's own character set, and the save file turned every special character
+  and the letter after it into one wrong sign. A parent that had left the map
+  showed a broken name, and the mod no longer recognised a founder's name as
+  its own (so "new names" and "remove nicknames" skipped that animal). A text
+  that *ended* in a special character could make the whole Bloodlines data of
+  a fortress unreadable at the next load. Text is now saved as UTF-8. Names
+  already damaged are put right when the fortress loads, wherever the animal
+  is still on the map; names of animals that are gone stay as they are.
+  Older versions of the mod can still read the data, but show such names with
+  wrong characters.
+
+### Changed
+- **Less stutter.** Saving the mod's data after a birth, a hatching or the
+  daily update is much faster, and it happens once per event instead of once
+  per young. Measured in a large fortress (1,300 units, 930 recorded young):
+  a birth froze the game for about 400 ms before (more for a large litter)
+  and for about 100 ms now; the mod's share of the running game fell from
+  2.7 % to 1.3 %. The herd book draws about twice as fast.
+- The position of a birth announcement follows its animal five times a
+  second instead of every other frame, and not at all while the game is
+  paused.
+
 ## 1.4.1 – 2026-12-21
 
 Small fixes for 1.4.0. Saves are not affected.
