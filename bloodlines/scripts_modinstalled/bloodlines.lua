@@ -107,7 +107,7 @@ utils = require('utils')
 widgets = require('gui.widgets')
 
 GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 
 -- The parts share this script's environment: what one defines as a global,
 -- all others see (a Lua file can only have 200 local variables at its top

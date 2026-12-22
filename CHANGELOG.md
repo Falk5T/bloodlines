@@ -3,7 +3,10 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
-## Unreleased
+## 1.4.2 – 2026-12-22
+
+Fixes names with special characters and removes most of the stutter. Existing
+saves are converted when they load.
 
 ### Fixed
 - **Names with special characters were damaged in the saved data.** Text of
