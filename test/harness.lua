@@ -31,19 +31,17 @@ env.df = {
   mental_attribute_type = enum{'ANALYTICAL_ABILITY','FOCUS','WILLPOWER','CREATIVITY','INTUITION','PATIENCE','MEMORY','LINGUISTIC_ABILITY','SPATIAL_SENSE','MUSICALITY','KINESTHETIC_SENSE','EMPATHY','SOCIAL_AWARENESS'},
   global = {game = {main_interface = {view_sheets = {}}}},
 }
-env.dfhack = {onStateChange = {}, utf2df = function(s) return s end, findScript = function() return MOD .. '/internal/bloodlines/strings_en.lua' end,
-  filesystem = {listdir = function() return {'strings_en.lua'} end}, persistent = {}}
+env.dfhack = {onStateChange = {}, utf2df = function(s) return s end, findScript = function(name) return MOD .. '/' .. name .. '.lua' end,
+  filesystem = {mtime = function() return 1 end, isfile = function() return true end, listdir = function() return {'strings_en.lua'} end}, persistent = {}}
 env.dfhack_flags = {module = true}
-local f = io.open(MOD .. '/bloodlines.lua'); local src = f:read('a'); f:close()
--- expose locals for tests: append an export block before the command-line section
-src = src:gsub('\n%-%-%-+\n%-%- 20%. Command line', [[
-
-TEST = {decimal = decimal, litter_letter = litter_letter, wrap_lines = wrap_lines, T = T, TC = TC, genes_for_value = genes_for_value,
-  value_from_genes = value_from_genes, cross = cross, expressed_defects = expressed_defects, prime_counts = prime_counts,
-  genetic_value = genetic_value, inbreeding_coefficient = inbreeding_coefficient, migrate_state = migrate_state,
-  round_floats = round_floats, birth_text = birth_text, fill_missing_fields = fill_missing_fields,
-  default_state = default_state, set_language = set_language, generation_of = generation_of, MENTAL = MENTAL,
-  details_mode = details_mode, mental_shown = mental_shown, scan = scan, heritable_values = heritable_values, read_config = read_config, inbreeding_mode = inbreeding_mode, defects_on = defects_on}
-%0]])
-assert(load(src, 'bloodlines', 't', env))()
+-- The tests also reach the top-level locals of each part: here they become
+-- globals (tools/check_globals.py finds a local that another part needs).
+local function read(path) local f = assert(io.open(path)); local src = f:read('a'); f:close(); return src end
+env.loadfile = function(path, mode, e)
+  local src = '\n' .. read(path)
+  src = src:gsub('\nlocal function ', '\nfunction '):gsub('\nlocal ([%w_, ]+=)', '\n%1')
+  return load(src, '@' .. path, mode, e)
+end
+assert(load(read(MOD .. '/bloodlines.lua'), '@bloodlines.lua', 't', env))()
+env.TEST = env
 return env

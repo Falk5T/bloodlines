@@ -6,7 +6,7 @@ import re, sys
 lua = open('bloodlines/scripts_modinstalled/bloodlines.lua', encoding='utf-8').read()
 info = open('bloodlines/info.txt', encoding='utf-8').read()
 log = open('CHANGELOG.md', encoding='utf-8').read()
-version = re.search(r"^local VERSION = '([^']+)'", lua, re.M).group(1)
+version = re.search(r"^(?:local )?VERSION = '([^']+)'", lua, re.M).group(1)
 found = {
     'info.txt DISPLAYED_VERSION': re.search(r'\[DISPLAYED_VERSION:([^\]]+)\]', info).group(1),
     'info.txt NUMERIC_VERSION': '.'.join(re.search(r'\[NUMERIC_VERSION:(\d+)\]', info).group(1)),
