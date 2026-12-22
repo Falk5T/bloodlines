@@ -165,9 +165,9 @@ the window to *Always* (no skill needed) or *Off*, and hide the mental
 attributes if you only care about the physical ones.
 
 ### One settings window
-Press **Ctrl+Shift+B** anywhere in fortress mode. Five tabs (General, Genes,
-Size, Traits, Display); each option has a short explanation and is saved with
-the fortress.
+Press **Ctrl+Shift+B** anywhere in fortress mode. Six tabs (General, Genes,
+Size, Traits, Names, Display); each option has a short explanation and is saved
+with the fortress.
 
 ![Settings window](screenshots/v130/11_settings_traits.jpg)
 
