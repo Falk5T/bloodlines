@@ -10,10 +10,21 @@ bloodlines/
   info.txt                                   mod metadata for Dwarf Fortress and the Workshop
   preview.png                                Workshop preview image
   scripts_modinstalled/
-    bloodlines.lua                           the whole mod (about 2,500 lines)
-    internal/bloodlines/strings_en.lua       all player-visible text (English)
-tools/
-  en_comments.py                             keeps the English text comments in the code up to date
+    bloodlines.lua                           starts the parts, then the console commands (section 20)
+    internal/bloodlines/
+      core.lua                               constants, texts, saved state, settings, attributes (1-5)
+      genetics.lua                           inheritance of everything, population cap (6-7g)
+      records.lua                            fathers, pedigree, names, births, eggs (8-13)
+      mainloop.lua                           main loop, map load, console output (14-15)
+      overlays.lua                           UI helpers, overlays on the unit sheet (16-17)
+      details.lua                            breeding details window (18)
+      herdbook.lua                           herd book, pastures, pair planner (18b-18c)
+      pedigree.lua                           pedigree window (18d)
+      settings.lua                           settings window (19)
+      strings_<language>.lua                 all player-visible text
+  bloodlines_names/                          name lists for nicknames
+test/                                        unit tests that run outside the game
+tools/                                       checks for texts, comments, names and version numbers
 ```
 
 DFHack's script manager finds `bloodlines.lua` because the mod is installed
@@ -22,17 +33,28 @@ in every fortress. `--@module = true` lets DFHack's overlay plugin load the
 overlay classes from it. Files under `internal/` are helpers that do not show
 up as commands.
 
-`bloodlines.lua` is one file on purpose. It is split into 20 numbered sections,
-listed at the top of the file. Search for `-- 7.` to jump to section 7.
+The numbered sections run through all files; search for `-- 7.` to find
+section 7. `bloodlines.lua` runs the parts in order **in its own environment**:
+what one part defines as a global, all others see. A `local` at the top level
+of a part is only for names that this file alone uses. Because Lua says nothing
+about a misspelt global, `tools/check_globals.py` reads the compiled code and
+reports names that are never set. Run it after every change.
+
+DFHack runs `bloodlines.lua` again for every command, also while the game is
+running. Globals written as `x = x or {}` keep their value then.
 
 ## The big picture
 
 ```
  every 25 ticks (section 14: scan)
-   ├─ new pregnancy?  → find the father (8), remember him
    ├─ pregnancy over? → for each newborn: process_offspring (12)
    ├─ fertile eggs    → remember both parents per egg (13)
    └─ new hatchling?  → match it to its egg, then process_offspring (12)
+ every 100 ticks, a walk over all units
+   ├─ new pregnancy?  → find the father (8), remember him
+   └─ wild animals and caravan goods are remembered for their origin (7c)
+ once a game day, in three parts in separate scans (DAILY_STEPS)
+   └─ metabolism, grass, hunger alarm, wool, warnings, sorting young
 
  process_offspring
    ├─ record parents, hidden colours (9), family links (10)
@@ -110,7 +132,11 @@ penalty lowers four fitness attributes by coefficient × 0.4 (mild) or × 0.8
 
 ## Saved data
 
-The state is stored with `dfhack.persistent.saveSiteData('bloodlines', state)`.
+The state is stored as JSON under the key `bloodlines` with
+`dfhack.persistent.saveSiteDataString`. `encode_state()` builds the text. The
+JSON of each animal's record in the big tables (`BIG_TABLES`) is kept between
+saves. A new or replaced record is noticed; one changed in place needs
+`big_changed(name, id)`.
 
 **The field names never change.** Older and newer versions of the mod read the
 same data, and a player can go back to an older version. Several names are
@@ -139,12 +165,16 @@ Rules when changing the saved data:
    in `migrate_state()`. Each step there must be safe to run twice.
 3. Store whole numbers only. DFHack writes fractions with the system's decimal
    separator, and `0,25` is not valid JSON. `persist()` rounds as a safety net.
+   Text is the game's CP437 in memory and UTF-8 in the save (format 2, see
+   `SAVE_FORMAT`): `fast_json()` converts when writing, `text_from_save()`
+   when loading. Never hand CP437 text to a JSON file as it is: DFHack's save
+   writer damages every special character and can make the data unreadable.
 4. If saved data cannot be read, `read_saved_state()` keeps a copy under
    `bloodlines_unreadable` before anything is written.
 
 ## Text and translations
 
-No player-visible text is written directly in `bloodlines.lua`. It calls
+No player-visible text is written directly in the code. It calls
 `T('key')` for text on the game screen and `TC('key')` for console output; the
 texts are in `internal/bloodlines/strings_<language>.lua`.
 
@@ -184,16 +214,24 @@ texts are in `internal/bloodlines/strings_<language>.lua`.
 
 ## Testing a change
 
-There is no automated test inside the game. Before a release:
+Outside the game, from the repository root (Lua 5.3, the version DFHack uses):
+
+```
+lua5.3 test/run.lua                 unit tests with stand-ins for DFHack
+python3 tools/check_globals.py      misspelt or unused names
+python3 tools/check_strings.py      text keys defined twice or only in a translation
+python3 tools/en_comments.py --check
+python3 tools/check_version.py      the same version everywhere
+```
+
+The tests cover the logic (genetics, inbreeding, saving, texts, main loop), not
+the windows. In the game, before a release:
 
 1. Keep a copy of a test save that has data from the previous version.
 2. Load it with the new version and compare fathers, genes, litters and
    inbreeding before and after; save, reload and compare again.
-3. Breed a litter and hatch eggs; open both windows at a few screen sizes.
+3. Breed a litter and hatch eggs; open all windows at a few screen sizes.
 4. Never test in a fortress you care about.
-
-The pure logic (genetics, inbreeding, migration, text) can be checked outside
-the game with Lua 5.3 by stubbing the DFHack API.
 
 ## Contributing
 

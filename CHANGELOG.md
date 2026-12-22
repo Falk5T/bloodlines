@@ -3,6 +3,41 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.4.2 – 2026-12-22
+
+Fixes names with special characters and removes most of the stutter. Existing
+saves are converted when they load.
+
+### Fixed
+- **Names with special characters were damaged in the saved data.** Text of
+  the game (an animal's name like "Nunùr", a note you typed) was saved in the
+  game's own character set, and the save file turned every special character
+  and the letter after it into one wrong sign. A parent that had left the map
+  showed a broken name, and the mod no longer recognised a founder's name as
+  its own (so "new names" and "remove nicknames" skipped that animal). A text
+  that *ended* in a special character could make the whole Bloodlines data of
+  a fortress unreadable at the next load. Text is now saved as UTF-8. Names
+  already damaged are put right when the fortress loads, wherever the animal
+  is still on the map; names of animals that are gone stay as they are.
+  Older versions of the mod can still read the data, but show such names with
+  wrong characters.
+
+### Changed
+- **Less stutter.** The mod's data is saved much faster: only the animals
+  that changed are written anew, and once per event instead of once per
+  young. Measured in a large fortress (1,300 units, 930 recorded young): a
+  birth froze the game for about 400 ms before and for at most 44 ms now (a
+  litter of three). The daily update runs in three small parts instead of
+  one. The mod's share of the running game fell from 2.7 % to 0.8 %. The herd
+  book draws about twice as fast.
+- New pregnancies are noticed within 100 ticks instead of 25. Births and
+  hatchings are still seen within 25 ticks.
+- The position of a birth announcement follows its animal five times a
+  second instead of every other frame, and not at all while the game is
+  paused.
+- For modders: the code is split into nine files under
+  `internal/bloodlines/`, and the unit tests are in the repository.
+
 ## 1.4.1 – 2026-12-21
 
 Small fixes for 1.4.0. Saves are not affected.
