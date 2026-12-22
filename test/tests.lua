@@ -952,6 +952,50 @@ do
   env.scan, env.state, env.loop_generation, env.save_blocked = old.scan, old.state, old.gen, old.blocked
   env.big_changed()
 end
+-- the gene lab (arena): genes, values and fat of one animal
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {state = env.state, soul = env.soul_of, att = env.att_range, dims = env.size_dims, giant = env.is_giant_species, lab = env.lab_data, race = env.df.creature_raw}
+  local r = {[0] = 200, 400, 700, 1000, 1300, 1600, 2000}
+  local sr = {[0] = 90, 95, 98, 100, 102, 105, 110}
+  env.att_range = function() return r end
+  env.soul_of = function() return nil end
+  env.size_dims = function() return {{i = 0, r = sr}, {i = 1, r = sr}, {i = 2, r = sr}} end
+  env.is_giant_species = function() return false end
+  env.lab_data = {}
+  env.state = {mode = 'mendel', gen = {}, erb = {}, merkmale = {}, fett_mod = {}}
+  local attrs = {}
+  for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+  local info = {size_base = 3000, size_cur = 3100, area_base = 208, area_cur = 213, length_base = 310, length_cur = 314}
+  local u = {id = 5, race = 0, caste = 0, body = {physical_attrs = attrs, size_info = info, blood_count = 1500, blood_max = 3000}, counters2 = {stored_fat = 500000},
+    appearance = {body_modifiers = {[0] = 100, 100, 100}}, flags3 = {}}
+  local S = {kind = 'p', a = 'STRENGTH'}
+  t.lab_entry(u)
+  t.lab_set_genes(u, S, '1111111111')
+  check('lab all strong', attrs.STRENGTH.value == 2000 and t.lab_genes(u, S) == '1111111111')
+  t.lab_set_genes(u, S, 'ss11111111')
+  check('lab prime pair above the species', attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, '1010101010')
+  t.lab_set_fat(u, 1000000)
+  check('lab fat slows', attrs.AGILITY.value == 700 and attrs.ENDURANCE.value == 800 and attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 'p', a = 'AGILITY'}, '1111111111')
+  check('lab genes keep the effect of the fat', attrs.AGILITY.value == 1400)
+  for _ = 1, 50 do t.lab_set_fat(u, 0) t.lab_set_fat(u, 730000) end
+  t.lab_set_fat(u, 500000)
+  check('lab fat never drifts', attrs.AGILITY.value == 2000 and attrs.ENDURANCE.value == 1000)
+  -- two prime pairs move the limit: 80 % fat is not slow yet
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, 'ssss101010')
+  t.lab_set_fat(u, 800000)
+  check('lab prime metabolism carries fat', attrs.AGILITY.value == 2000)
+  t.lab_set_genes(u, {kind = 't', a = 'size'}, 'ss11111111')
+  check('lab size', u.appearance.body_modifiers[0] == 114 and u.flags3.size_modifier_computed == false)
+  check('lab body follows the size', info.size_base == 4445 and info.length_base == 353 and u.body.blood_max == 4445 and u.body.blood_count == 2223)
+  t.lab_reset(u)
+  check('lab reset', attrs.STRENGTH.value == 1000 and attrs.AGILITY.value == 1000 and attrs.AGILITY.max_value == 2000
+    and info.size_base == 3000 and info.area_cur == 213 and u.body.blood_max == 3000 and u.counters2.stored_fat == 500000 and u.appearance.body_modifiers[0] == 100 and env.state.fett_mod['5'] == nil and env.lab_data['5'] == nil)
+  env.state, env.soul_of, env.att_range, env.size_dims, env.is_giant_species, env.lab_data = old.state, old.soul, old.att, old.dims, old.giant, old.lab
+  env.big_changed()
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')

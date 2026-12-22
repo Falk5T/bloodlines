@@ -1560,14 +1560,18 @@ function DetailsWindow:init()
             ClickLabel{view_id = 'traits', frame = {t = 0, l = 0, r = 0, b = 0}, auto_height = false, text = '',
                 on_click = function() self:click_traits() end},
         }},
+        -- in the arena no animal has parents: the gene lab is in their place
+        widgets.HotkeyLabel{frame = {b = 0, l = 0, w = 3 + #T('lab_open'), h = 1}, key = 'CUSTOM_L', label = T('lab_open'), -- EN: "Gene lab" | "Gene lab"
+            visible = function() return not self.passive and in_arena() end,
+            on_activate = function() open_lab(df.unit.find(self.unit_id)) end},
         -- greyed out while the parent is unknown or no longer in the world
         widgets.HotkeyLabel{frame = place(#mother), key = 'CUSTOM_M', label = mother,
             enabled = function() return self:parent_of('mother') ~= nil end,
-            visible = function() return not self.passive end,
+            visible = function() return not self.passive and not in_arena() end,
             on_activate = function() self:jump_to('mother') end},
         widgets.HotkeyLabel{frame = place(#father), key = 'CUSTOM_F', label = father,
             enabled = function() return self:parent_of('father') ~= nil end,
-            visible = function() return not self.passive end,
+            visible = function() return not self.passive and not in_arena() end,
             on_activate = function() self:jump_to('father') end},
         widgets.HotkeyLabel{frame = place(#back), key = 'CUSTOM_B', label = back,
             enabled = function() return #self.history > 0 end,

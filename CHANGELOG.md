@@ -5,6 +5,13 @@ affected.
 
 ## Unreleased
 
+### Added
+- **Gene lab in the object testing arena:** the breeding details window has a
+  button "Gene lab" there (key l). Set every gene of an animal to weak, strong,
+  prime or defect by clicking it, for the attributes, the size and the
+  metabolism, and set its fat. The animal changes at once, so you can see what
+  a breeding line would be worth in a fight. Only in the arena; nothing is saved.
+
 ### Fixed
 - **Error in the object testing arena:** the mod tried to save there, which is
   not possible, printed an error and switched itself off. The breeding details

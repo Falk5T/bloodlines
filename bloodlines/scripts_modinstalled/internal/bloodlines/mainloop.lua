@@ -218,6 +218,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         -- (other mods, other graphics); the mod's own tiles are reserved and stay
         species_texpos_cache = {}
         forget_name_lists()
+        lab_forget()   -- the next arena counts its animals from 0 again
         state.enabled = false
         loaded_site = nil
         set_details_key(false)
