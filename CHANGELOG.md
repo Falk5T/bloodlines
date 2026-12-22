@@ -23,11 +23,10 @@ affected.
 - **Less stutter.** The mod's data is saved much faster: only the animals
   that changed are written anew, and once per event instead of once per
   young. Measured in a large fortress (1,300 units, 930 recorded young): a
-  birth froze the game for about 400 ms before (more for a large litter) and
-  for about 20 ms now. The daily update runs in three small parts instead of
-  one; the mod's longest pause in 2.5 days without a birth was 42 ms. The mod's
-  share of the running game fell from 2.7 % to 0.8 %. The herd book draws
-  about twice as fast.
+  birth froze the game for about 400 ms before and for at most 44 ms now (a
+  litter of three). The daily update runs in three small parts instead of
+  one. The mod's share of the running game fell from 2.7 % to 0.8 %. The herd
+  book draws about twice as fast.
 - New pregnancies are noticed within 100 ticks instead of 25. Births and
   hatchings are still seen within 25 ticks.
 - The position of a birth announcement follows its animal five times a
