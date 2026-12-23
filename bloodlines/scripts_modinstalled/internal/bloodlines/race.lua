@@ -607,7 +607,9 @@ local NAME_W = 30
 local TABLE_W = 74
 
 function RaceWindow:init()
-    self.placing, self.follow = false, true
+    self.placing = false
+    -- camera: 'leader', 'chosen' (self.chosen, the id of a runner) or 'off'
+    self.camera, self.chosen = 'leader', nil
     local function button(row, x, key_, label, fn, visible)
         return widgets.HotkeyLabel{frame = {b = row, l = x, w = 3 + #label + (key_ == 'SELECT' and 4 or 0), h = 1},
             key = key_, label = label, on_activate = fn, visible = visible}
@@ -656,13 +658,17 @@ function RaceWindow:init()
                 widgets.Label{view_id = 'clock', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 widgets.Label{view_id = 'head', frame = {t = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 widgets.List{view_id = 'standings', frame = {t = 3, l = 0, r = 0, h = MAX_RUNNERS}, text_pen = COLOR_GREY,
-                    cursor_pen = COLOR_WHITE, on_select = function(_, choice) self:show_splits(choice) end},
+                    cursor_pen = COLOR_WHITE, on_select = function(_, choice) self:choose(choice) end,
+                    on_submit = function(_, choice) self:choose(choice) end},
                 widgets.Label{view_id = 'splits', frame = {t = 4 + MAX_RUNNERS, l = 0, r = 0, b = 2}, auto_height = false, text = ''},
                 button(0, 0, 'CUSTOM_R', T('race_again'), function() self:start() end, function() return not running() end), -- EN: "Run again"
                 button(0, 0, 'CUSTOM_X', T('race_stop'), function() if race_now then race_end(race_now) end end, running), -- EN: "Stop the race"
                 button(0, 24, 'CUSTOM_B', T('race_back'), function() self:show_setup() end, function() return not running() end), -- EN: "Runners and course"
-                widgets.ToggleHotkeyLabel{frame = {b = 0, l = 24, w = 30, h = 1}, key = 'CUSTOM_C', label = T('race_follow'), -- EN: "Camera follows"
-                    initial_option = true, on_change = function(v) self.follow = v end, visible = running},
+                widgets.CycleHotkeyLabel{view_id = 'camera', frame = {b = 0, l = 24, r = 0, h = 1}, key = 'CUSTOM_C', label = T('race_camera') .. ' ', -- EN: "Camera:"
+                    options = {{label = T('race_camera_leader'), value = 'leader', pen = COLOR_LIGHTGREEN}, -- EN: "the leader"
+                        {label = function() return self:chosen_name() end, value = 'chosen', pen = COLOR_LIGHTGREEN},
+                        {label = T('race_camera_off'), value = 'off', pen = COLOR_GREY}}, -- EN: "stays"
+                    on_change = function(v) self:set_camera(v) end, visible = running},
             }},
         }},
     }
@@ -796,7 +802,55 @@ function RaceWindow:show_standings(race)
     for i in ipairs(order) do
         table.insert(choices, {runner = order[i], text = {{text = standing_line(race, order, i), pen = i == 1 and not order[i].out and COLOR_YELLOW or nil}}})
     end
-    self.subviews.standings:setChoices(choices, self.subviews.standings:getSelected() or 1)
+    -- the cursor stays on the chosen runner when the order changes
+    self.filling = true
+    self.subviews.standings:setChoices(choices, self:chosen_place(order) or 1)
+    self.filling = false
+end
+
+local function camera_to(u)
+    local dims, mx, my = dfhack.gui.getDwarfmodeViewDims(), dfhack.maps.getTileSize()
+    local w, h = dims.map_x2 - dims.map_x1 + 1, dims.map_y2 - dims.map_y1 + 1
+    -- a map smaller than the view stays in the middle
+    local function edge(at, view, map) return map <= view and (map - view) // 2 or math.max(0, math.min(at - view // 2, map - view)) end
+    df.global.window_x, df.global.window_y = edge(u.pos.x, w, mx), edge(u.pos.y, h, my)
+    df.global.window_z = u.pos.z
+end
+
+function RaceWindow:move_camera()
+    local race = race_now
+    if not race or race.phase == 'done' or self.camera == 'off' then return end
+    local u = df.unit.find(self.camera == 'chosen' and self.chosen or race_order(race.runners)[1].id)
+    if u then camera_to(u) end
+end
+
+function RaceWindow:chosen_place(order)
+    for i, r in ipairs(order) do if r.id == self.chosen then return i end end
+end
+
+function RaceWindow:chosen_name()
+    for _, r in ipairs(race_now and race_now.runners or {}) do if r.id == self.chosen then return r.name end end
+    return ''
+end
+
+-- The player picked a runner in the list: the camera follows it from now on
+function RaceWindow:choose(choice)
+    if self.filling or not choice then return end
+    self.chosen = choice.runner.id
+    if self.camera == 'leader' then
+        self.camera = 'chosen'
+        self.subviews.camera:setOption('chosen')
+    end
+    self:move_camera()
+    self:show_splits(choice)
+end
+
+function RaceWindow:set_camera(mode)
+    self.camera = mode
+    if mode == 'leader' then self.chosen = nil
+    elseif mode == 'chosen' and not self.chosen and race_now then self.chosen = race_order(race_now.runners)[1].id end
+    if race_now then self:show_standings(race_now) end
+    self:move_camera()
 end
 
 -- When the chosen runner passed each point; with several laps the lap times
@@ -823,14 +877,6 @@ function RaceWindow:show_splits(choice)
     self.subviews.splits:setText(text)
 end
 
-local function camera_to(u)
-    local dims, mx, my = dfhack.gui.getDwarfmodeViewDims(), dfhack.maps.getTileSize()
-    local w, h = dims.map_x2 - dims.map_x1 + 1, dims.map_y2 - dims.map_y1 + 1
-    df.global.window_x = math.max(0, math.min(u.pos.x - w // 2, math.max(0, mx - w)))
-    df.global.window_y = math.max(0, math.min(u.pos.y - h // 2, math.max(0, my - h)))
-    df.global.window_z = u.pos.z
-end
-
 function RaceWindow:onRenderBody(dc)
     local race = race_now
     if race and race.phase == 'count' then
@@ -843,13 +889,11 @@ function RaceWindow:onRenderBody(dc)
         self:show_standings(race)
         if race.phase == 'run' then
             self.subviews.clock:setText({{text = T('race_clock', race.t), pen = COLOR_WHITE}}) -- EN: "%d ticks"
-            local first = race_order(race.runners)[1]
-            local u = self.follow and df.unit.find(first.id)
-            if u then camera_to(u) end
+            self:move_camera()
         elseif race.phase == 'done' then
             race.t = 'done'
             self.subviews.clock:setText({{text = T('race_over'), pen = COLOR_LIGHTGREEN}}) -- EN: "Over!  * = best time on this course. Speed: t..."
-            self:show_splits({runner = race.order[1]})
+            self:show_splits({runner = race.order[self:chosen_place(race.order) or 1]})
         end
     end
     RaceWindow.super.onRenderBody(self, dc)

@@ -22,7 +22,8 @@ affected.
   course by clicking points on the map (or take a straight track or a round
   course with one key), once or for up to 99 laps, and start. The animals really run, so
   Strength, Agility, Endurance and the species decide. The window shows the
-  order while they run, then the times, the gaps, the speed, the best time of
+  order while they run, with the camera on the leader or on the animal you
+  choose in the list, then the times, the gaps, the speed, the best time of
   every animal on this course and its time for every point or lap. During a race the
   animals do not attack each other, and herd animals do not stop to stroll;
   afterwards they stand where they were.
