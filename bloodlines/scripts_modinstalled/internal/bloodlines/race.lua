@@ -653,6 +653,7 @@ function RaceWindow:init()
                 cycle(3, 0, 'CUSTOM_T', T('race_opt_rate') .. ' ', rates, race_course.rate, function(v) race_course.rate = v end), -- EN: "Show it at:"
                 widgets.Label{view_id = 'message', frame = {b = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 button(0, 0, 'CUSTOM_R', T('race_start'), function() self:start() end), -- EN: "Start the race"
+                button(0, 24, 'CUSTOM_M', T('race_small'), function() self:set_small(true) end), -- EN: "Small window (closes the others)"
             }},
             widgets.Panel{subviews = {
                 widgets.Label{view_id = 'clock', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
@@ -660,7 +661,8 @@ function RaceWindow:init()
                 widgets.List{view_id = 'standings', frame = {t = 3, l = 0, r = 0, h = MAX_RUNNERS}, text_pen = COLOR_GREY,
                     cursor_pen = COLOR_WHITE, on_select = function(_, choice) self:choose(choice) end,
                     on_submit = function(_, choice) self:choose(choice) end},
-                widgets.Label{view_id = 'splits', frame = {t = 4 + MAX_RUNNERS, l = 0, r = 0, b = 2}, auto_height = false, text = ''},
+                widgets.Label{view_id = 'splits', frame = {t = 4 + MAX_RUNNERS, l = 0, r = 0, b = 3}, auto_height = false, text = ''},
+                button(1, 0, 'CUSTOM_M', T('race_small'), function() self:set_small(true) end), -- EN: "Small window (closes the others)"
                 button(0, 0, 'CUSTOM_R', T('race_again'), function() self:start() end, function() return not running() end), -- EN: "Run again"
                 button(0, 0, 'CUSTOM_X', T('race_stop'), function() if race_now then race_end(race_now) end end, running), -- EN: "Stop the race"
                 button(0, 24, 'CUSTOM_B', T('race_back'), function() self:show_setup() end, function() return not running() end), -- EN: "Runners and course"
@@ -676,10 +678,30 @@ function RaceWindow:init()
 end
 
 function RaceWindow:say(message)
+    self.message = message
     self.subviews.message:setText(message and {{text = message.text, pen = message.bad and COLOR_LIGHTRED or COLOR_LIGHTGREEN}} or '')
+    self:refresh_strip()
+end
+
+-- The small window shows the same things in short
+function RaceWindow:refresh_strip()
+    local strip = self.parent_view and self.parent_view.subviews.strip
+    if strip and strip.visible then strip:refresh(self) end
+end
+
+-- Large or small. Small also closes the windows an animal was opened with, so
+-- only the race is left on the map.
+function RaceWindow:set_small(small)
+    local screen = self.parent_view
+    if not screen then return end
+    screen.subviews.strip.visible, self.visible = small, not small
+    if small then close_other_windows() end
+    self:refresh_strip()
+    screen:updateLayout()
 end
 
 function RaceWindow:show_setup()
+    if self.visible == false then self:set_small(false) end   -- to choose runners
     self.subviews.pages:setSelected(1)
     self:refresh_animals()
     self:refresh_course()
@@ -728,9 +750,18 @@ function RaceWindow:refresh_course()
     self.subviews.course:setText({line, NEWLINE,
         self.placing and {text = T('race_hint_place'), pen = COLOR_LIGHTCYAN} -- EN: "Click the map: next point. Right click: take..."
             or {text = T('race_hint'), pen = COLOR_GREY}}) -- EN: "Choose runners with a click or Enter. The num..."
+    self.length, self.lost = length, lost
+    self:refresh_strip()
 end
 
+-- The small window makes room on the map as long as points are set
 function RaceWindow:set_placing(on)
+    if on and not self.placing then
+        self.was_large = self.visible ~= false
+        self:set_small(true)
+    elseif self.placing and not on and self.was_large then
+        self:set_small(false)
+    end
     self.placing = on
     self:say()
     self:refresh_course()
@@ -774,6 +805,7 @@ function RaceWindow:start()
     self.shown = nil
     self.subviews.splits:setText('')
     self.subviews.pages:setSelected(2)
+    self:refresh_strip()
 end
 
 -- Ticks behind the winner, tiles behind the leader while running
@@ -806,6 +838,7 @@ function RaceWindow:show_standings(race)
     self.filling = true
     self.subviews.standings:setChoices(choices, self:chosen_place(order) or 1)
     self.filling = false
+    self:refresh_strip()
 end
 
 local function camera_to(u)
@@ -843,6 +876,7 @@ function RaceWindow:choose(choice)
     end
     self:move_camera()
     self:show_splits(choice)
+    self:refresh_strip()
 end
 
 function RaceWindow:set_camera(mode)
@@ -877,34 +911,184 @@ function RaceWindow:show_splits(choice)
     self.subviews.splits:setText(text)
 end
 
-function RaceWindow:onRenderBody(dc)
+-- Goes on where the window of another screen was
+function RaceWindow:take_over(screen, strip)
+    local old, old_strip = screen.subviews.window, screen.subviews.strip
+    self.placing, self.was_large, self.chosen, self.camera = old.placing, old.was_large, old.chosen, old.camera
+    self.frame, strip.frame = old.frame, old_strip.frame
+    self.visible, strip.visible = old.visible, old_strip.visible
+    self.subviews.camera:setOption(old.camera)
+    if race_now then self.subviews.pages:setSelected(2) end
+    self.fresh = true
+end
+
+-- Every frame, whichever window is shown: countdown, order, camera
+function RaceWindow:drive()
     local race = race_now
+    if self.fresh then self.fresh = nil self:refresh_strip() end
     if race and race.phase == 'count' then
         local left = race.go_at - dfhack.getTickCount()
         if left <= 0 then race_go(race)
         else self.subviews.clock:setText({{text = T('race_countdown', left // 1000 + 1), pen = COLOR_YELLOW}}) end -- EN: "Ready... %d"
     end
-    if race and self.shown ~= race.t then
-        self.shown = race.phase == 'done' and 'done' or race.t
+    local now_shown = race and (race.phase == 'done' and 'done' or race.t)
+    if race and self.shown ~= now_shown then
+        self.shown = now_shown
         self:show_standings(race)
         if race.phase == 'run' then
             self.subviews.clock:setText({{text = T('race_clock', race.t), pen = COLOR_WHITE}}) -- EN: "%d ticks"
             self:move_camera()
         elseif race.phase == 'done' then
-            race.t = 'done'
             self.subviews.clock:setText({{text = T('race_over'), pen = COLOR_LIGHTGREEN}}) -- EN: "Over!  * = best time on this course. Speed: t..."
             self:show_splits({runner = race.order[self:chosen_place(race.order) or 1]})
         end
     end
-    RaceWindow.super.onRenderBody(self, dc)
+    if race and race.phase == 'count' then self:refresh_strip() end
+end
+
+-------------------------------------------------------------------------------
+-- The small window
+
+local STRIP_W = 40   -- 36 inside: a line of strip_line
+
+-- The other windows of the mod that are open
+local function other_windows()
+    local list = {}
+    for _, name in ipairs({'template_screen', 'lab_screen', 'pair_screen', 'pedigree_screen', 'herdbook_screen', 'details_screen'}) do
+        local screen = _ENV[name]
+        if screen and not screen:isDismissed() then table.insert(list, screen) end
+    end
+    return list
+end
+
+local function close_sheet()
+    -- with the game's own key, never by writing to the sheet
+    if view_sheets.open then gui.simulateInput(dfhack.gui.getDFViewscreen(true), 'LEAVESCREEN') end
+end
+
+-- Closes the other windows of the mod and the unit sheet of the game.
+-- A closed window below an open one stops the game (it no longer passes the
+-- frames on), so the race window goes too and comes back when they are gone.
+function close_other_windows()
+    local others, screen = other_windows(), race_screen
+    if #others == 0 then close_sheet() return end
+    local paused = df.global.pause_state   -- a race goes on meanwhile
+    screen.moving = true
+    screen:dismiss()
+    for _, other in ipairs(others) do other:dismiss() end
+    local tries = 0
+    local function reopen()
+        tries = tries + 1
+        if tries < 30 and dfhack.gui.getCurViewscreen(true) ~= dfhack.gui.getDFViewscreen(true) then
+            dfhack.timeout(1, 'frames', reopen)
+            return
+        end
+        if race_screen or not in_arena() then return end
+        close_sheet()
+        race_screen = RaceScreen{before = screen}:show()
+        race_screen.saved_pause_state = screen.saved_pause_state
+        df.global.pause_state = paused
+    end
+    dfhack.timeout(1, 'frames', reopen)
+end
+
+RaceStrip = defclass(RaceStrip, widgets.Window)
+RaceStrip.ATTRS{resizable = false, visible = false, frame_inset = {t = 0, b = 0, l = 1, r = 1}}
+
+function RaceStrip:init()
+    self:addviews{
+        widgets.Label{view_id = 'top', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+        widgets.List{view_id = 'runners', frame = {t = 1, l = 0, r = 0, h = 1}, text_pen = COLOR_GREY, cursor_pen = COLOR_WHITE,
+            on_select = function(_, choice) self.win:choose(choice) end, on_submit = function(_, choice) self.win:choose(choice) end},
+        clickable_tokens(ClickLabel{view_id = 'keys', frame = {b = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''}),
+    }
+end
+
+-- Place, name, then tiles to go and lap, or time and gap
+local function strip_line(race, order, i)
+    local r, first = order[i], order[1]
+    local text = (r.out and ' -' or rpad(race_place(order, i), 2)) .. ' ' .. pad(r.name, 17)
+    if r.out then return text .. ' ' .. T('race_out_' .. r.out) end
+    if r.time then return text .. rpad(r.time, 7) .. rpad(r.time > first.time and '+' .. (r.time - first.time) or '', 8) end
+    return text .. rpad(tiles_left(r), 7) .. rpad(race.laps > 0 and ('%d/%d'):format(r.marks[r.next_mark].lap, race.laps) or '', 7)
+        .. (r.down and '!' or '')
+end
+
+function RaceStrip:refresh(win)
+    self.win = win
+    local race = win.subviews.pages:getSelected() == 2 and race_now or nil
+    local top, keys, rows = {}, {}, 0
+    local function add(key_, text, fn)
+        if #keys > 0 then table.insert(keys, NEWLINE) end
+        table.insert(keys, {key = key_, key_sep = ': ', text = text, on_activate = fn})
+        rows = rows + 1
+    end
+    local list = self.subviews.runners
+    if race then
+        local order, choices = race.order or race_order(race.runners), {}
+        for i, r in ipairs(order) do
+            choices[i] = {runner = r, text = {{text = strip_line(race, order, i), pen = i == 1 and not r.out and COLOR_YELLOW or nil}}}
+        end
+        win.filling = true
+        list:setChoices(choices, win:chosen_place(order) or 1)
+        win.filling = false
+        list.frame.h, list.visible = #choices, true
+        if race.phase == 'count' then
+            table.insert(top, {text = T('race_countdown', math.max(0, race.go_at - dfhack.getTickCount()) // 1000 + 1), pen = COLOR_YELLOW}) -- EN: "Ready... %d"
+        elseif race.phase == 'run' then
+            table.insert(top, {text = T('race_clock', race.t), pen = COLOR_WHITE}) -- EN: "%d ticks"
+        else
+            table.insert(top, {text = T('race_small_over'), pen = COLOR_LIGHTGREEN}) -- EN: "The race is over."
+        end
+        if race.phase == 'done' then
+            add('CUSTOM_R', T('race_again'), function() win:start() end) -- EN: "Run again"
+            add('CUSTOM_B', T('race_back'), function() win:show_setup() end) -- EN: "Runners and course"
+        else
+            add('CUSTOM_X', T('race_stop'), function() race_end(race) end) -- EN: "Stop the race"
+            add('CUSTOM_C', T('race_camera') .. ' ' .. win.subviews.camera:getOptionLabel(), function() win.subviews.camera:cycle() end) -- EN: "Camera:"
+        end
+    else
+        list.visible, list.frame.h = false, 0
+        local n = #race_course.points
+        local function line(text, pen)
+            for _, part in ipairs(wrap_lines(text, STRIP_W - 4)) do
+                if #top > 0 then table.insert(top, NEWLINE) end
+                table.insert(top, {text = part, pen = pen})
+            end
+        end
+        line(win.lost and T('race_no_way', win.lost) or n < 2 and T('race_small_points', n) -- EN: "No way to point %d. Is there a wall in between?" | "Points: %d (at least two)"
+            or race_course.round and T('race_small_round', win.length, race_course.laps) or T('race_small_once', win.length), -- EN: "%d tiles per lap, %d laps" | "%d tiles"
+            win.lost and COLOR_LIGHTRED or COLOR_WHITE)
+        line(T('race_small_runners', #race_picked), COLOR_WHITE) -- EN: "Runners: %d"
+        if win.placing then line(T('race_hint_place'), COLOR_LIGHTCYAN) end -- EN: "Click the map: next point. Right click: take..."
+        if win.message then line(win.message.text, win.message.bad and COLOR_LIGHTRED or COLOR_LIGHTGREEN) end
+        add('CUSTOM_P', win.placing and T('race_place_done') or T('race_place'), function() win:set_placing(not win.placing) end) -- EN: "Course is ready" | "Points on the map"
+        add('CUSTOM_X', T('race_clear'), function() win:clear() end) -- EN: "Clear"
+        add('CUSTOM_R', T('race_start'), function() win.was_large = false win:start() end) -- EN: "Start the race"
+    end
+    add('CUSTOM_M', T('race_large'), function() win:set_placing(false) win:set_small(false) end) -- EN: "Large window"
+    local top_rows = 1
+    for _, token in ipairs(top) do if token == NEWLINE then top_rows = top_rows + 1 end end
+    self.subviews.top.frame.h, list.frame.t, self.subviews.keys.frame.h = top_rows, top_rows, rows
+    self.subviews.top:setText(top)
+    self.subviews.keys:setText(keys)
+    local h = top_rows + list.frame.h + 1 + rows + 2
+    local layout = ('%d %d %d'):format(h, top_rows, rows)
+    if self.layout ~= layout then
+        self.frame.h, self.layout = h, layout
+        if self.parent_view then self.parent_view:updateLayout() end
+    end
 end
 
 RaceScreen = defclass(RaceScreen, gui.ZScreen)
-RaceScreen.ATTRS{focus_path = 'bloodlines/race', defocusable = false, pass_movement_keys = true}   -- see DetailsScreen
+RaceScreen.ATTRS{focus_path = 'bloodlines/race', defocusable = false, pass_movement_keys = true,   -- see DetailsScreen
+    before = DEFAULT_NIL}   -- the screen this one replaces
 
 function RaceScreen:init()
     self:addviews{RaceWindow{view_id = 'window', frame_title = T('race_title'), -- EN: "Race"
-        resizable = true, resize_min = {w = TABLE_W + 4, h = 24}, frame = {w = TABLE_W + 4, h = 30, l = 2, t = 6}}}
+        resizable = true, resize_min = {w = TABLE_W + 4, h = 24}, frame = {w = TABLE_W + 4, h = 30, l = 2, t = 6}},
+        RaceStrip{view_id = 'strip', frame_title = T('race_title'), frame = {w = STRIP_W, h = 12, l = 2, t = 6}}} -- EN: "Race"
+    if self.before then self.subviews.window:take_over(self.before, self.subviews.strip) end
 end
 
 -- While points are set, a click on the map belongs to the course
@@ -925,6 +1109,9 @@ function RaceScreen:onInput(keys)
             else table.remove(race_course.points) win:refresh_course() end
         end
         return true
+    elseif keys.LEAVESCREEN and win.placing then
+        win:set_placing(false)
+        return true
     end
     return RaceScreen.super.onInput(self, keys)
 end
@@ -932,7 +1119,9 @@ end
 -- The course on the map: green tiles, a number at every point
 function RaceScreen:onRenderFrame(dc, rect)
     RaceScreen.super.onRenderFrame(self, dc, rect)
-    local win, z = self.subviews.window, df.global.window_z
+    local win = self.subviews.window
+    win:drive()
+    local z = df.global.window_z
     if race_now and race_now.phase == 'run' then return end
     local on = (win.tiles or {})[z]
     if on then
@@ -957,6 +1146,7 @@ function RaceScreen:onRenderFrame(dc, rect)
 end
 
 function RaceScreen:onDismiss()
+    if self.moving then race_screen = nil return end
     if race_now then race_end(race_now) end
     race_now, race_screen = nil, nil
 end

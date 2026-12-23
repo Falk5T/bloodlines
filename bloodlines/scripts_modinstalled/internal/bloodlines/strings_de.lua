@@ -1082,4 +1082,12 @@ STRINGS = {
     race_course_round = 'Rundkurs: %d Punkte, %d Felder je Runde, %d insgesamt',
     race_lap_now = 'Runde %d von %d',
     race_lap_times = 'Runden von %s (in Klammern: diese Runde; grün: schnellste)',
+    race_small = 'Kleines Fenster (schließt andere)',
+    race_large = 'Großes Fenster',
+    race_small_over = 'Das Rennen ist vorbei.',
+    race_small_points = 'Punkte: %d (mindestens zwei)',
+    race_small_round = '%d Felder je Runde, %d Runden',
+    race_small_once = '%d Felder',
+    race_small_runners = 'Läufer: %d',
+    race_place_done = 'Strecke ist fertig',
 }

@@ -1031,4 +1031,12 @@ STRINGS = {
     race_course_round = 'Round course: %d points, %d tiles per lap, %d in all',
     race_lap_now = 'lap %d of %d',
     race_lap_times = 'Laps of %s (in brackets: this lap; green: the fastest)',
+    race_small = 'Small window (closes the others)',   -- max 36; texts of the small window: max 31
+    race_large = 'Large window',
+    race_small_over = 'The race is over.',
+    race_small_points = 'Points: %d (at least two)',
+    race_small_round = '%d tiles per lap, %d laps',
+    race_small_once = '%d tiles',
+    race_small_runners = 'Runners: %d',
+    race_place_done = 'Course is ready',
 }
