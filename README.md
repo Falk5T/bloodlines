@@ -349,6 +349,8 @@ Bug reports, ideas and pull requests are welcome in the
 - [ARCHITECTURE.md](ARCHITECTURE.md) explains how the mod works, the saved
   data format and the rules for changing it.
 - [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+- [research](research/README.md) shows what attributes, size and fat do in fights
+  and races, measured in the arena, with all data and scripts.
 - Code and comments are in English; player-visible text goes into
   `strings_en.lua`.
 
