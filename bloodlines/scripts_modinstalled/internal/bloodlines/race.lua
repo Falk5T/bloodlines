@@ -1000,7 +1000,7 @@ function RaceStrip:init()
         widgets.Label{view_id = 'top', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
         widgets.List{view_id = 'runners', frame = {t = 1, l = 0, r = 0, h = 1}, text_pen = COLOR_GREY, cursor_pen = COLOR_WHITE,
             on_select = function(_, choice) self.win:choose(choice) end, on_submit = function(_, choice) self.win:choose(choice) end},
-        clickable_tokens(ClickLabel{view_id = 'keys', frame = {b = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''}),
+        ClickLabel{view_id = 'keys', frame = {b = 0, l = 0, r = 0, h = 1}, auto_height = false, text = '', token_clicks = true},
     }
 end
 
@@ -1044,7 +1044,7 @@ function RaceStrip:refresh(win)
             add('CUSTOM_R', T('race_again'), function() win:start() end) -- EN: "Run again"
             add('CUSTOM_B', T('race_back'), function() win:show_setup() end) -- EN: "Runners and course"
         else
-            add('CUSTOM_X', T('race_stop'), function() race_end(race) end) -- EN: "Stop the race"
+            add('CUSTOM_X', T('race_stop'), function() if race_now then race_end(race_now) end end) -- EN: "Stop the race"
             add('CUSTOM_C', T('race_camera') .. ' ' .. win.subviews.camera:getOptionLabel(), function() win.subviews.camera:cycle() end) -- EN: "Camera:"
         end
     else
@@ -1071,7 +1071,15 @@ function RaceStrip:refresh(win)
     for _, token in ipairs(top) do if token == NEWLINE then top_rows = top_rows + 1 end end
     self.subviews.top.frame.h, list.frame.t, self.subviews.keys.frame.h = top_rows, top_rows, rows
     self.subviews.top:setText(top)
-    self.subviews.keys:setText(keys)
+    -- only when they change: the line under the mouse lights up by where it was
+    -- drawn last, and a race refreshes the window every tick
+    local shown = {}
+    for _, token in ipairs(keys) do if token ~= NEWLINE then table.insert(shown, token.key .. token.text) end end
+    shown = table.concat(shown, '|')
+    if self.keys_shown ~= shown then
+        self.keys_shown = shown
+        self.subviews.keys:setText(keys)
+    end
     local h = top_rows + list.frame.h + 1 + rows + 2
     local layout = ('%d %d %d'):format(h, top_rows, rows)
     if self.layout ~= layout then
