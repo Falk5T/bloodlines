@@ -928,6 +928,134 @@ do
   env.df.unit, env.df.items_other_id, env.state = old.unit, old.other, old.state
   env.big_changed()
 end
+-- the arena: nothing is read or saved, the loop stays off, all details open
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {world = d.world, persistent = d.persistent, state = env.state, scan = env.scan, timeout = d.timeout,
+    loaded = d.isMapLoaded, gen = env.loop_generation, blocked = env.save_blocked}
+  local arena, saves, reads, scans = true, 0, 0, 0
+  d.world = {isArena = function() return arena end}
+  d.persistent = {saveSiteDataString = function() saves = saves + 1 end, getSiteData = function() reads = reads + 1 return {format = 2} end}
+  d.isMapLoaded = function() return true end
+  d.timeout = function() end
+  env.scan = function() scans = scans + 1 end
+  env.save_blocked = false
+  env.state = {enabled = true, details = 'skill'}
+  t.persist() t.start_loop()
+  check('arena reads and saves nothing', t.read_saved_state() == nil and saves == 0 and reads == 0)
+  check('arena loop stays off', scans == 0)
+  check('arena details always', t.details_mode() == 'always')
+  arena = false
+  t.persist() t.start_loop()
+  check('fortress saves, reads and runs', saves == 1 and t.read_saved_state() ~= nil and scans == 1 and t.details_mode() == 'skill')
+  d.world, d.persistent, d.timeout, d.isMapLoaded = old.world, old.persistent, old.timeout, old.loaded
+  env.scan, env.state, env.loop_generation, env.save_blocked = old.scan, old.state, old.gen, old.blocked
+  env.big_changed()
+end
+-- the gene lab (arena): genes, values and fat of one animal
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {state = env.state, soul = env.soul_of, att = env.att_range, dims = env.size_dims, giant = env.is_giant_species, lab = env.lab_data, race = env.df.creature_raw}
+  local r = {[0] = 200, 400, 700, 1000, 1300, 1600, 2000}
+  local sr = {[0] = 90, 95, 98, 100, 102, 105, 110}
+  env.att_range = function() return r end
+  env.soul_of = function() return nil end
+  env.size_dims = function() return {{i = 0, r = sr}, {i = 1, r = sr}, {i = 2, r = sr}} end
+  env.is_giant_species = function() return false end
+  env.lab_data = {}
+  env.state = {mode = 'mendel', gen = {}, erb = {}, merkmale = {}, fett_mod = {}}
+  local attrs = {}
+  for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+  local info = {size_base = 3000, size_cur = 3100, area_base = 208, area_cur = 213, length_base = 310, length_cur = 314}
+  local u = {id = 5, race = 0, caste = 0, body = {physical_attrs = attrs, size_info = info, blood_count = 1500, blood_max = 3000}, counters2 = {stored_fat = 500000},
+    appearance = {body_modifiers = {[0] = 100, 100, 100}}, flags3 = {}}
+  local S = {kind = 'p', a = 'STRENGTH'}
+  t.lab_entry(u)
+  t.lab_set_genes(u, S, '1111111111')
+  check('lab all strong', attrs.STRENGTH.value == 2000 and t.lab_genes(u, S) == '1111111111')
+  t.lab_set_genes(u, S, 'ss11111111')
+  check('lab prime pair above the species', attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, '1010101010')
+  t.lab_set_fat(u, 1000000)
+  check('lab fat slows', attrs.AGILITY.value == 700 and attrs.ENDURANCE.value == 800 and attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 'p', a = 'AGILITY'}, '1111111111')
+  check('lab genes keep the effect of the fat', attrs.AGILITY.value == 1400)
+  for _ = 1, 50 do t.lab_set_fat(u, 0) t.lab_set_fat(u, 730000) end
+  t.lab_set_fat(u, 500000)
+  check('lab fat never drifts', attrs.AGILITY.value == 2000 and attrs.ENDURANCE.value == 1000)
+  -- two prime pairs move the limit: 80 % fat is not slow yet
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, 'ssss101010')
+  t.lab_set_fat(u, 800000)
+  check('lab prime metabolism carries fat', attrs.AGILITY.value == 2000)
+  t.lab_set_genes(u, {kind = 't', a = 'size'}, 'ss11111111')
+  check('lab size', u.appearance.body_modifiers[0] == 114 and u.flags3.size_modifier_computed == false)
+  check('lab body follows the size', info.size_base == 4445 and info.length_base == 353 and u.body.blood_max == 4445 and u.body.blood_count == 2223)
+  -- templates: a copy of this animal on another one, and what the file may hold
+  local copy = t.template_of(u)
+  t.lab_reset(u)
+  t.apply_template(u, copy)
+  check('lab template brings everything back', attrs.STRENGTH.value == 2700 and attrs.AGILITY.value == 2000
+    and u.appearance.body_modifiers[0] == 114 and u.counters2.stored_fat == 800000)
+  check('lab default templates', #t.default_templates() == 7 and t.valid_template(t.default_templates()[5]))
+  check('lab damaged template refused', not t.valid_template({name = 'x', genes = {STRENGTH = '11'}}) and not t.valid_template({genes = {}}))
+  for _, tpl in ipairs(t.default_templates()) do t.apply_template(u, tpl) end
+  check('lab runt', attrs.STRENGTH.value == 200 and info.size_base < 3000)
+  t.lab_reset(u)
+  check('lab reset', attrs.STRENGTH.value == 1000 and attrs.AGILITY.value == 1000 and attrs.AGILITY.max_value == 2000
+    and info.size_base == 3000 and info.area_cur == 213 and u.body.blood_max == 3000 and u.counters2.stored_fat == 500000 and u.appearance.body_modifiers[0] == 100 and env.state.fett_mod['5'] == nil and env.lab_data['5'] == nil)
+  env.state, env.soul_of, env.att_range, env.size_dims, env.is_giant_species, env.lab_data = old.state, old.soul, old.att, old.dims, old.giant, old.lab
+  env.big_changed()
+end
+-- grazers keep what the game burns above its own level (measured 2026-12-23)
+do
+  local g = env.df.global
+  local old = {state = env.state, raw = env.df.creature_raw, vol = env.volume_factor, world = g.world, units = env.dfhack.units, brood = env.brooding_mothers, now = env.now, tracked = env.is_tracked}
+  local caste = {flags = {GRAZER = true}, misc = {grazer = 598}}
+  env.df.creature_raw = {find = function() return {caste = {[0] = caste}} end}
+  env.volume_factor = function() return 1 end
+  local function animal(id, fat, hunger)
+    local attrs = {} for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+    return {id = id, race = 0, caste = 0, flags1 = {}, body = {physical_attrs = attrs}, counters2 = {stored_fat = fat, hunger_timer = hunger}}
+  end
+  env.state = {mode = 'mendel', merkmale = {['1'] = {meta = '1010101010'}, ['2'] = {meta = '1010101010'}}, fett_mod = {}}
+  local u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, 450000)
+  check('grazer gets the burnt fat back', u.counters2.stored_fat > 451000 and u.counters2.stored_fat < 453000)
+  u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, nil)
+  check('grazer unknown yesterday', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  u = animal(1, 440000, 60000)
+  t.metabolism_day(u, nil, 450000)
+  check('hungry grazer gets nothing back', u.counters2.stored_fat == 440000)
+  u = animal(1, 560000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('surplus fat still goes', u.counters2.stored_fat < 560000 and u.counters2.stored_fat > 550000)
+  u = animal(1, 490000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('given back only up to the natural level', u.counters2.stored_fat == 500000)
+  caste.flags.GRAZER = nil
+  u = animal(1, 440000, 0)
+  t.metabolism_day(u, nil, 450000)
+  check('others as before', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  caste.flags.GRAZER = true
+  -- over days: remembered, and forgotten when a day is missing
+  local day = 10
+  env.now = function() return day * 1200 + 100 end
+  env.is_tracked = function() return true end
+  env.brooding_mothers = function() return {}, {} end
+  env.dfhack.units = {isFortControlled = function() return true end, isCitizen = function() return false end, isActive = function() return true end, isDead = function() return false end}
+  u = animal(1, 500000, 9000)
+  g.world = {units = {active = {u}}}
+  for _ = 1, 20 do t.metabolism_all() u.counters2.stored_fat = u.counters2.stored_fat - 12000 day = day + 1 end
+  t.metabolism_all()
+  check('high Recuperation holds its level', u.counters2.stored_fat == 500000 and env.state.fett_gestern.tag == day and env.state.fett_gestern['1'] == 500000)
+  u.counters2.stored_fat, day = 300000, day + 5
+  t.metabolism_all()
+  check('nothing given back after a gap', u.counters2.stored_fat < 303000)
+  env.state, env.df.creature_raw, env.volume_factor, g.world, env.dfhack.units = old.state, old.raw, old.vol, old.world, old.units
+  env.brooding_mothers, env.now, env.is_tracked = old.brood, old.now, old.tracked
+  env.big_changed()
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')

@@ -114,7 +114,7 @@ VERSION = '1.4.2'
 -- level, and the mod outgrew that). DFHack runs this file again for every
 -- command, so the compiled parts are kept and only read again when a file
 -- changed.
-PARTS = {'core', 'genetics', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings'}
+PARTS = {'core', 'genetics', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings', 'lab'}
 part_code = part_code or {}   -- [name] = {path, mtime, run = the compiled part}
 -- (findScript looks through every script folder, so it is asked only once)
 local parts_dir = (dfhack.findScript('internal/bloodlines/core') or ''):match('^(.*[/\\])')

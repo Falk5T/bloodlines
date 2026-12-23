@@ -283,7 +283,7 @@ function SettingsWindow:init()
             get_cur_page = function() return self.subviews.pages:getSelected() end},
         widgets.Pages{view_id = 'pages', frame = {t = 3, l = 0, r = 0, b = 2}, subviews = page_panels},
         widgets.Label{frame = {b = 0, l = 0}, text = {
-            {text = T('set_footer', VERSION), pen = COLOR_GREY}, -- EN: "Bloodlines %s, saved per fortress."
+            {text = T(in_arena() and 'set_footer_arena' or 'set_footer', VERSION), pen = COLOR_GREY},
             {text = T('set_footer_key'), pen = COLOR_LIGHTGREEN}, -- EN: "Ctrl+Shift+B"
             {text = T('set_footer_end'), pen = COLOR_GREY}}}, -- EN: "opens this window."
     }
