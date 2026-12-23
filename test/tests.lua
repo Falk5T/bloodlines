@@ -1006,6 +1006,77 @@ do
   env.state, env.soul_of, env.att_range, env.size_dims, env.is_giant_species, env.lab_data = old.state, old.soul, old.att, old.dims, old.giant, old.lab
   env.big_changed()
 end
+-- races (arena): the way, the lanes, times and places
+do
+  local walls = {}
+  local function free(p) return p.x >= 0 and p.y >= 0 and p.x < 48 and p.y < 48 and p.z == 0 and not walls[p.x .. ',' .. p.y] end
+  local function can(a, b) return free(a) and free(b) and math.max(math.abs(a.x - b.x), math.abs(a.y - b.y)) == 1 end
+  local function P(x, y) return {x = x, y = y, z = 0} end
+  local function joined(start, way) local last = start for _, p in ipairs(way) do if not can(last, p) then return false end last = p end return true end
+  local w = t.race_line(P(2, 5), P(12, 5), can)
+  check('race straight', #w == 10 and w[10].x == 12 and joined(P(2, 5), w))
+  w = t.race_line(P(10, 10), P(3, 7), can)
+  check('race slanted, backwards', #w == 7 and w[7].x == 3 and w[7].y == 7 and joined(P(10, 10), w))
+  for y = 0, 20 do walls['7,' .. y] = true end
+  check('race wall stops the straight', t.race_line(P(2, 5), P(12, 5), can) == nil)
+  w = t.race_way(P(2, 5), P(12, 5), can)
+  check('race around the wall', w and joined(P(2, 5), w) and w[#w].x == 12 and w[#w].y == 5 and #w == 32)
+  for y = 21, 47 do walls['7,' .. y] = true end
+  check('race closed wall', t.race_way(P(2, 5), P(12, 5), can) == nil)
+  walls = {}
+  check('race stops once', #t.race_stops(3, 0) == 2 and t.race_stops(3, 0)[2].point == 3)
+  local s = t.race_stops(3, 2)
+  check('race stops laps', #s == 6 and s[3].point == 1 and s[3].lap == 1 and s[6].point == 1 and s[6].lap == 2)
+  local len, starts = nil, {}
+  for lane = 1, 8 do
+    local plan = t.race_plan({P(12, 14), P(32, 14), P(32, 30)}, 1, lane, can, free)
+    len = len or #plan.route
+    check('race lane ' .. lane .. ' as long as the others', #plan.route == len and joined(plan.start, plan.route) and not starts[plan.start.x .. ',' .. plan.start.y])
+    starts[plan.start.x .. ',' .. plan.start.y] = true
+  end
+  walls['13,16'] = true
+  local plan = t.race_plan({P(12, 14), P(32, 14)}, 0, 2, can, free)
+  check('race start in a wall: lane 1', plan.start.x == 12 and plan.start.y == 14 and #plan.route == 20)
+  walls = {['20,16'] = true}
+  plan = t.race_plan({P(12, 14), P(32, 14)}, 0, 2, can, free)
+  check('race lane with a longer way: lane 1', plan.start.y == 14 and plan.cost == 200)
+  walls = {}
+  local none, point = t.race_plan({P(2, 2), P(60, 2)}, 0, 1, can, free)
+  check('race point out of reach', none == nil and point == 2)
+  -- following the way, also after being pushed off it
+  local r = t.race_plan({P(2, 5), P(12, 5), P(12, 15)}, 0, 1, can, free)
+  r.at, r.next_mark, r.splits, r.walked, r.lane = 0, 1, {}, 0, 1
+  t.race_follow(r, P(3, 5), can)
+  check('race one step', r.at == 1 and not t.race_time(r, 4))
+  t.race_follow(r, P(8, 7), can)
+  check('race led back', r.at == 0 and r.walked == 1 and joined(P(8, 7), r.route) and r.route[r.marks[1].at].x == 12 and r.route[r.marks[1].at].y == 5
+    and r.route[r.marks[2].at].y == 15 and #r.route == r.marks[2].at)
+  local ticks, over = 0, false
+  for _, p in ipairs({table.unpack(r.route)}) do ticks = ticks + 2 t.race_follow(r, p, can) over = t.race_time(r, ticks) end
+  check('race through', over and #r.splits == 2 and r.splits[2] == ticks and r.splits[1] < ticks)
+  -- the last tile of a laid path is never passed on the way (the game would stop there)
+  local laps = t.race_plan({P(10, 10), P(20, 10), P(20, 15)}, 3, 1, can, free)
+  laps.at, over = 0, true
+  local steps = 0
+  while laps.at < #laps.route do
+    local last = t.race_chunk(laps)
+    for i = laps.at, last - 1 do local p = laps.route[i] or laps.start over = over and not (p.x == laps.route[last].x and p.y == laps.route[last].y) end
+    laps.at, steps = last, steps + 1
+  end
+  check('race path never ends on a tile it passes', over and laps.at == #laps.route and steps < 10)
+  -- places
+  local list = {{lane = 1, route = {1, 2, 3}, at = 1}, {lane = 2, route = {}, at = 0, time = 90}, {lane = 3, route = {}, at = 0, out = 'dead'},
+    {lane = 4, route = {1, 2, 3}, at = 2}, {lane = 5, route = {}, at = 0, time = 80}, {lane = 6, route = {}, at = 0, time = 90}}
+  local o = t.race_order(list)
+  check('race order', o[1].lane == 5 and o[2].lane == 2 and o[3].lane == 6 and o[4].lane == 4 and o[5].lane == 1 and o[6].lane == 3)
+  check('race shared place', t.race_place(o, 1) == 1 and t.race_place(o, 3) == 2 and t.race_place(o, 4) == 4)
+  -- a straight in the view
+  for y = 0, 47 do walls['20,' .. y] = true end
+  local line = t.race_straight({10, 11, 9}, 1, 46, 0, free)
+  check('race straight in view', line[1].x == 21 and line[2].x == 46 and line[1].y == 10)
+  check('race no straight', t.race_straight({10}, 1, 9, 0, free) == nil)
+end
+
 -- grazers keep what the game burns above its own level (measured 2026-12-23)
 do
   local g = env.df.global

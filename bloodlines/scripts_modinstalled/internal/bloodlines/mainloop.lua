@@ -219,6 +219,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         species_texpos_cache = {}
         forget_name_lists()
         lab_forget()   -- the next arena counts its animals from 0 again
+        race_forget()
         state.enabled = false
         loaded_site = nil
         set_details_key(false)

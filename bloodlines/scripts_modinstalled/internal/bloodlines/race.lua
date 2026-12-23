@@ -1,0 +1,827 @@
+-- Bloodlines: races in the object testing arena (section 22)
+--
+-- A part of bloodlines.lua, run by it in the same environment (see "Parts"
+-- there). A name used by several parts is a global; `local` at the top level
+-- is only for names this file alone uses.
+
+-------------------------------------------------------------------------------
+-- 22. Races (arena only)
+--
+-- The runners really run: the mod lays the way from point to point into the
+-- path of the animal and orders its fastest gait; the game does the rest, so
+-- attributes, size and exhaustion decide (measured 2026-12-23, see research/).
+-- While a race lasts the mod
+--   * takes back every attack: animals of one species fight when they meet,
+--     also in the same team,
+--   * lets runners pass through each other, so nobody is held up,
+--   * switches the species' tag MEANDERER off: with it horses only stroll.
+-- All of it is undone when the race ends or its window closes.
+
+local GOAL = df.unit_path_goal and df.unit_path_goal.WildernessRoamer
+local CHUNK = 60            -- tiles laid into the path of a runner at once
+local MAX_RUNNERS = 8
+local GIVE_UP = 3000        -- ticks without a step
+local SEARCH_LIMIT = 40000  -- tiles looked at before a way counts as blocked
+local COUNTDOWN_MS = 3000
+local LAPS = {0, 1, 2, 3, 5, 10}          -- 0: once from the first to the last point
+local RATES = {10, 20, 50, 100, 1000}     -- ticks per second
+
+-- until the map is unloaded: the course, who runs, the best times on it
+race_course = race_course or {points = {}, laps = 0, sprint = true, rate = 20}
+race_picked = race_picked or {}
+race_best = race_best or {}
+race_now = race_now or nil
+
+function race_forget()
+    race_course.points, race_picked, race_best, race_now = {}, {}, {}, nil
+end
+
+local function same(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end
+local function tile(x, y, z) return {x = x, y = y, z = z} end
+
+-------------------------------------------------------------------------------
+-- The way. Tiles are {x, y, z}; can(a, b) says whether a step is possible.
+
+-- The straight way without the first tile, or nil if something is in between
+function race_line(a, b, can)
+    if a.z ~= b.z then return nil end
+    local dx, dy = b.x - a.x, b.y - a.y
+    local n, way, last = math.max(math.abs(dx), math.abs(dy)), {}, a
+    for i = 1, n do
+        local p = tile(a.x + (2 * dx * i + n) // (2 * n), a.y + (2 * dy * i + n) // (2 * n), a.z)
+        if not can(last, p) then return nil end
+        way[i], last = p, p
+    end
+    return way
+end
+
+-- The shortest way around obstacles (A*, a diagonal step costs 1.4)
+function race_search(a, b, can)
+    local function id(p) return (p.z * 1024 + p.y) * 1024 + p.x end
+    local function guess(p)
+        local dx, dy = math.abs(p.x - b.x), math.abs(p.y - b.y)
+        return 10 * math.max(dx, dy) + 4 * math.min(dx, dy)
+    end
+    local heap, cost, from, done, looked = {}, {[id(a)] = 0}, {}, {}, 0
+    local function push(f, p)
+        local i = #heap + 1
+        while i > 1 and heap[i // 2][1] > f do heap[i] = heap[i // 2] i = i // 2 end
+        heap[i] = {f, p}
+    end
+    local function pop()
+        local top, last = heap[1], table.remove(heap)
+        if #heap > 0 then
+            local i = 1
+            while 2 * i <= #heap do
+                local c = 2 * i
+                if c < #heap and heap[c + 1][1] < heap[c][1] then c = c + 1 end
+                if heap[c][1] >= last[1] then break end
+                heap[i] = heap[c]
+                i = c
+            end
+            heap[i] = last
+        end
+        return top[2]
+    end
+    push(guess(a), a)
+    while #heap > 0 and looked < SEARCH_LIMIT do
+        local p = pop()
+        local k = id(p)
+        if same(p, b) then
+            local way = {}
+            while not same(p, a) do table.insert(way, 1, p) p = from[id(p)] end
+            return way
+        end
+        if not done[k] then
+            done[k], looked = true, looked + 1
+            for dz = -1, 1 do for dy = -1, 1 do for dx = -1, 1 do
+                local q = tile(p.x + dx, p.y + dy, p.z + dz)
+                local kq = id(q)
+                if (dx ~= 0 or dy ~= 0) and q.x >= 0 and q.y >= 0 and q.z >= 0 and not done[kq] and can(p, q) then
+                    local c = cost[k] + (dx ~= 0 and dy ~= 0 and 14 or 10)
+                    if not cost[kq] or c < cost[kq] then
+                        cost[kq], from[kq] = c, p
+                        push(c + guess(q), q)
+                    end
+                end
+            end end end
+        end
+    end
+end
+
+function race_way(a, b, can) return race_line(a, b, can) or race_search(a, b, can) end
+
+-- Read from the tiles: the game's own walking areas are empty as long as a new
+-- arena has not run for a tick
+local function shape_at(p)
+    local tt = dfhack.maps.getTileType(p.x, p.y, p.z)
+    return tt and df.tiletype.attrs[tt].shape
+end
+
+local function walkable(p)
+    local shape = shape_at(p)
+    if not shape or not df.tiletype_shape.attrs[shape].walkable then return false end
+    local flags, occupancy = dfhack.maps.getTileFlags(p.x, p.y, p.z)
+    return flags.flow_size < 4 and occupancy.building <= df.tile_building_occ.Passable
+end
+
+local function can_step(a, b)
+    if not walkable(b) then return false end
+    if a.z == b.z then return true end
+    local low, high = a, b
+    if a.z > b.z then low, high = b, a end
+    return shape_at(low) == df.tiletype_shape.RAMP and shape_at(tile(low.x, low.y, high.z)) == df.tiletype_shape.RAMP_TOP
+end
+
+-- Every runner has a lane: all points of the course moved by the same steps,
+-- so the ways are equally long. One step right and two down keeps lanes apart
+-- on straights and on diagonals. Lanes 1, 2, 3...: 0, 1, -1, 2, -2... steps
+function race_lane(p, lane)
+    local k = lane % 2 == 0 and lane // 2 or -(lane // 2)
+    return tile(p.x + k, p.y + 2 * k, p.z)
+end
+
+-- The points in the order they are reached: {point =, lap =}
+function race_stops(count, laps)
+    local stops = {}
+    for lap = 1, math.max(1, laps) do
+        for i = 2, count do table.insert(stops, {point = i, lap = lap}) end
+        if laps > 0 then table.insert(stops, {point = 1, lap = lap}) end
+    end
+    return stops
+end
+
+-- Way through these points: {start =, route = tiles, cost =, marks = {{at =
+-- index in the route, point =, lap =}}}, or nil and the point out of reach
+local function plan_way(own, laps, can)
+    local route, marks, legs, at, cost = {}, {}, {}, 1, 0
+    for _, stop in ipairs(race_stops(#own, laps)) do
+        local k = at * 100 + stop.point
+        legs[k] = legs[k] or race_way(own[at], own[stop.point], can)
+        if not legs[k] then return nil, stop.point end
+        for _, p in ipairs(legs[k]) do
+            local last = route[#route] or own[1]
+            cost = cost + (p.x ~= last.x and p.y ~= last.y and 14 or 10)
+            route[#route + 1] = p
+        end
+        table.insert(marks, {at = #route, point = stop.point, lap = stop.lap})
+        at = stop.point
+    end
+    return {start = own[1], route = route, marks = marks, cost = cost}
+end
+
+-- The same course for everybody. A lane that a wall blocks or makes longer is
+-- not used: its runner takes lane 1, runners pass through each other anyway.
+function race_plan(points, laps, lane, can, free)
+    if lane > 1 then
+        local own, open = {}, true
+        for i, p in ipairs(points) do
+            own[i] = race_lane(p, lane)
+            open = open and free(own[i])
+        end
+        local plan = open and plan_way(own, laps, can)
+        local first, point = plan_way(points, laps, can)
+        if not first then return nil, point end
+        return plan and plan.cost == first.cost and plan or first
+    end
+    return plan_way(points, laps, can)
+end
+
+-------------------------------------------------------------------------------
+-- The race
+
+-- Where the runner is on its way; leads it back if it left the way
+function race_follow(r, pos, can)
+    if same(pos, r.route[r.at] or r.start) then return end
+    for i = r.at + 1, math.min(r.at + 8, #r.route) do
+        if same(pos, r.route[i]) then r.at = i return end
+    end
+    for i = r.at - 1, math.max(1, r.at - 4), -1 do
+        if same(pos, r.route[i]) then r.at = i return end
+    end
+    -- off the way: to the tile after the nearest one, so nobody gains or loses
+    -- much, and past no point
+    local mark, near, target = r.marks[r.next_mark], math.huge, #r.route
+    for i = math.max(1, r.at - 4), math.min(r.at + 12, mark and mark.at or #r.route) do
+        local p = r.route[i]
+        local d = math.max(math.abs(p.x - pos.x), math.abs(p.y - pos.y), math.abs(p.z - pos.z))
+        if d < near then near, target = d, i + 1 end
+    end
+    target = math.min(target, mark and mark.at or #r.route)
+    local way = r.route[target] and race_way(tile(pos.x, pos.y, pos.z), r.route[target], can)
+    if not way then return end
+    local route = {}
+    for _, p in ipairs(way) do route[#route + 1] = p end
+    for i = target + 1, #r.route do route[#route + 1] = r.route[i] end
+    for i = r.next_mark, #r.marks do r.marks[i].at = r.marks[i].at + #way - target end
+    r.walked, r.start, r.route, r.at = r.walked + r.at, tile(pos.x, pos.y, pos.z), route, 0
+end
+
+-- Times for the points the runner has passed; true when it is through
+function race_time(r, t)
+    while r.marks[r.next_mark] and r.at >= r.marks[r.next_mark].at do
+        r.splits[r.next_mark] = t
+        r.next_mark = r.next_mark + 1
+    end
+    return r.next_mark > #r.marks
+end
+
+-- Tiles left, for the order of those still running
+local function tiles_left(r) return #r.route - r.at end
+
+-- First who is through, by time; then by the way that is left; at the end who
+-- gave up or died
+function race_order(runners)
+    local list = {}
+    for i, r in ipairs(runners) do list[i] = r end
+    local function rank(r) return r.out and 3 or r.time and 1 or 2 end
+    table.sort(list, function(a, b)
+        if rank(a) ~= rank(b) then return rank(a) < rank(b) end
+        if a.time and b.time and a.time ~= b.time then return a.time < b.time end
+        if not a.time and tiles_left(a) ~= tiles_left(b) then return tiles_left(a) < tiles_left(b) end
+        return a.lane < b.lane
+    end)
+    return list
+end
+
+-- Equal times share a place
+function race_place(order, i)
+    while i > 1 and order[i].time and order[i - 1].time == order[i].time do i = i - 1 end
+    return i
+end
+
+local function drop_actions(u, all)
+    for i = #u.actions - 1, 0, -1 do
+        local action = u.actions[i]
+        if all or action.type == df.unit_action_type.Attack then
+            u.actions:erase(i)
+            action:delete()
+        end
+    end
+end
+
+local function clear_path(u)
+    u.path.goal = -1
+    for _, c in ipairs({'x', 'y', 'z'}) do u.path.path[c]:resize(0) end
+end
+
+-- How far to lay the path. The game stops an animal that stands on the last
+-- tile of its path, so that tile must not be passed before (laps).
+function race_chunk(r)
+    local seen, last = {}, r.at + 1
+    for i = r.at, math.min(r.at + CHUNK, #r.route) do
+        local p = r.route[i] or r.start
+        local k = ('%d,%d,%d'):format(p.x, p.y, p.z)
+        if not seen[k] and i > r.at then last = i end
+        seen[k] = true
+    end
+    return last
+end
+
+local function lay_path(u, r)
+    local path, last = u.path.path, race_chunk(r)
+    clear_path(u)
+    for i = r.at + 1, last do
+        local p = r.route[i]
+        path.x:insert('#', p.x) path.y:insert('#', p.y) path.z:insert('#', p.z)
+    end
+    local dest = r.route[last]
+    u.path.dest.x, u.path.dest.y, u.path.dest.z = dest.x, dest.y, dest.z
+    u.path.goal = GOAL
+end
+
+-- Marks the tile of a runner as free, so the others can pass
+local function open_tile(pos)
+    local block = dfhack.maps.getTileBlock(pos.x, pos.y, pos.z)
+    if block then block.occupancy[pos.x % 16][pos.y % 16].unit = false end
+end
+
+local function put(u, p) dfhack.units.teleport(u, xyz2pos(p.x, p.y, p.z)) end
+
+-- Every living animal that could disturb the race
+local function arena_animals()
+    local list = {}
+    for _, u in ipairs(df.global.world.units.active) do
+        if dfhack.units.isActive(u) and not dfhack.units.isDead(u) then table.insert(list, u) end
+    end
+    return list
+end
+
+function race_animals()
+    local list = {}
+    for _, u in ipairs(arena_animals()) do if is_tracked(u) then table.insert(list, u) end end
+    return list
+end
+
+-- "Dog 1" as the arena names them, or a name of its own; else the species
+local function runner_name(u)
+    local name = dfhack.units.getVisibleName(u)
+    name = name and dfhack.translation.translateName(name) or ''
+    return ('%s #%d'):format(name ~= '' and name or dfhack.units.getReadableName(u), u.id)
+end
+
+local function race_message(key_, ...) return {text = T(key_, ...), bad = true} end
+
+-- Puts the runners at the start; false and a message if that is not possible
+function race_prepare(ids)
+    if #race_course.points < 2 then return false, race_message('race_need_points') end
+    local runners = {}
+    for _, id in ipairs(ids) do
+        local u = df.unit.find(id)
+        if u and not dfhack.units.isDead(u) and dfhack.units.isActive(u) then
+            local r, point = race_plan(race_course.points, race_course.laps, #runners + 1, can_step, walkable)
+            if not r then return false, race_message('race_no_way', point) end
+            r.id, r.lane, r.at, r.next_mark, r.splits, r.walked = id, #runners + 1, 0, 1, {}, 0
+            r.name = runner_name(u)
+            r.home = tile(u.pos.x, u.pos.y, u.pos.z)
+            r.gait = {on = u.status.unit_command_flag.HAVE_COMMAND_GAIT, index = u.status.command_gait_index[0]}
+            table.insert(runners, r)
+        end
+    end
+    if #runners == 0 then return false, race_message('race_need_runners') end
+    local race = {runners = runners, phase = 'count', t = -1, go_at = dfhack.getTickCount() + COUNTDOWN_MS, strollers = {},
+        fps = df.global.enabler.fps, laps = race_course.laps, points = #race_course.points}
+    df.global.pause_state = true
+    for _, r in ipairs(runners) do
+        local u = df.unit.find(r.id)
+        local caste = df.creature_raw.find(u.race).caste[u.caste]
+        drop_actions(u, true)
+        clear_path(u)
+        put(u, r.start)
+        u.counters2.exhaustion, u.job.gait_buildup = 0, 0   -- everybody starts rested
+        u.counters.winded, u.counters.stunned = 0, 0
+        u.flags1.on_ground = false
+        u.status.unit_command_flag.HAVE_COMMAND_GAIT = true
+        u.status.command_gait_index[0] = race_course.sprint and caste.body_info.fastest_gait_index[0]
+            or caste.body_info.default_gait_index[0]
+        if caste.flags.MEANDERER then
+            caste.flags.MEANDERER = false
+            table.insert(race.strollers, {u.race, u.caste})
+        end
+    end
+    race_now = race
+    return true
+end
+
+local function race_tick(race)
+    if race_now ~= race or race.phase ~= 'run' then return end
+    local t = df.global.world.frame_counter - race.t0
+    for _, u in ipairs(race.field) do
+        if #u.actions > 0 then drop_actions(u) end
+    end
+    local open = false
+    for _, r in ipairs(race.runners) do
+        local u = df.unit.find(r.id)
+        if not u or dfhack.units.isDead(u) or not dfhack.units.isActive(u) then
+            r.out = r.out or (not r.time and 'dead' or nil)
+        elseif r.time or r.out then
+            drop_actions(u, true)
+            clear_path(u)
+            if not same(u.pos, r.stand) then put(u, r.stand) end
+            open_tile(u.pos)
+        else
+            local before = r.at
+            race_follow(r, u.pos, can_step)
+            if r.at ~= before then r.moved = t end
+            r.down = u.flags1.on_ground or u.counters.unconscious > 0
+            if race_time(r, t) then
+                r.time, r.tiles = t, r.walked + r.at
+            elseif t - (r.moved or 0) > GIVE_UP then
+                r.out = 'gave_up'
+            else
+                open = true
+                if u.path.goal ~= GOAL or #u.path.path.x == 0 then lay_path(u, r) end
+            end
+            if r.time or r.out then r.stand = tile(u.pos.x, u.pos.y, u.pos.z) end
+            open_tile(u.pos)
+        end
+    end
+    race.t = t
+    if open then dfhack.timeout(1, 'ticks', function() race_step(race) end)
+    else race_end(race) end
+end
+
+-- An error must not leave the arena in the middle of a race
+function race_step(race)
+    local ok, err = pcall(race_tick, race)
+    if ok then return end
+    dfhack.printerr('bloodlines: race stopped: ' .. tostring(err))
+    race_end(race)
+end
+
+function race_go(race)
+    race.phase, race.t0, race.t, race.field = 'run', df.global.world.frame_counter, 0, arena_animals()
+    df.global.enabler.fps = race_course.rate
+    for _, r in ipairs(race.runners) do
+        local u = df.unit.find(r.id)
+        lay_path(u, r)
+        open_tile(u.pos)
+    end
+    df.global.pause_state = false
+    dfhack.timeout(1, 'ticks', function() race_step(race) end)
+end
+
+-- The course as text: best times only count on the same one
+function race_signature()
+    local parts = {race_course.laps, tostring(race_course.sprint)}
+    for _, p in ipairs(race_course.points) do table.insert(parts, ('%d,%d,%d'):format(p.x, p.y, p.z)) end
+    return table.concat(parts, ' ')
+end
+
+-- Everything back as it was; the animals return to where they stood. The game
+-- is paused: animals of one species would fight again at once.
+function race_end(race)
+    if race.phase == 'done' then return end
+    local finished = race.phase == 'run'
+    race.phase = 'done'
+    if not dfhack.isMapLoaded() or not in_arena() then race_now = nil return end
+    df.global.pause_state = true
+    df.global.enabler.fps = race.fps
+    for _, s in ipairs(race.strollers) do df.creature_raw.find(s[1]).caste[s[2]].flags.MEANDERER = true end
+    local best = race_signature()
+    race_best[best] = race_best[best] or {}
+    for _, r in ipairs(race.runners) do
+        local u = df.unit.find(r.id)
+        if not r.time and not r.out then r.out = 'stopped' end
+        if u and not dfhack.units.isDead(u) and dfhack.units.isActive(u) then
+            drop_actions(u, true)
+            clear_path(u)
+            u.status.unit_command_flag.HAVE_COMMAND_GAIT = r.gait.on
+            u.status.command_gait_index[0] = r.gait.index
+            put(u, r.home)
+        end
+        if finished and r.time then
+            r.record = r.time < (race_best[best][r.id] or math.huge)
+            race_best[best][r.id] = math.min(r.time, race_best[best][r.id] or math.huge)
+        end
+        r.best = race_best[best][r.id]
+    end
+    race.order = race_order(race.runners)
+end
+
+-------------------------------------------------------------------------------
+-- The course
+
+function race_add_point(pos)
+    local p = tile(pos.x, pos.y, pos.z)
+    local last = race_course.points[#race_course.points]
+    if not walkable(p) or (last and same(p, last)) then return false end
+    table.insert(race_course.points, p)
+    return true
+end
+
+-- The longest free straight in the middle of the view, for a race without
+-- laying a course first
+function race_straight(rows, x1, x2, z, free)
+    local best, from, to = 0, nil, nil
+    for _, y in ipairs(rows) do
+        local start = nil
+        for x = x1, x2 + 1 do
+            local ok = x <= x2 and free(tile(x, y, z))
+            if ok and not start then start = x end
+            if not ok and start then
+                if x - start > best then best, from, to = x - start, tile(start, y, z), tile(x - 1, y, z) end
+                start = nil
+            end
+        end
+    end
+    if best >= 10 then return {from, to} end
+end
+
+local function straight_in_view()
+    local dims, mx, my = dfhack.gui.getDwarfmodeViewDims(), dfhack.maps.getTileSize()
+    local x1, y1 = math.max(1, df.global.window_x + 1), math.max(1, df.global.window_y + 1)
+    local x2 = math.min(mx - 2, df.global.window_x + dims.map_x2 - dims.map_x1 - 1)
+    local y2 = math.min(my - 2, df.global.window_y + dims.map_y2 - dims.map_y1 - 1)
+    local rows, middle = {}, (y1 + y2) // 2
+    for d = 0, math.max(0, (y2 - y1) // 2) do
+        table.insert(rows, middle + d)
+        if d > 0 then table.insert(rows, middle - d) end
+    end
+    -- with room for every lane if there is such a place
+    local function with_lanes(p)
+        for lane = 1, math.max(2, #race_picked) do
+            if not walkable(tile(p.x, race_lane(p, lane).y, p.z)) then return false end
+        end
+        return true
+    end
+    local side = math.max(1, #race_picked // 2)
+    return race_straight(rows, math.max(x1, side), math.min(x2, mx - 1 - side), df.global.window_z, with_lanes)
+        or race_straight(rows, x1, x2, df.global.window_z, walkable)
+end
+
+-- The way in the middle, for the map: {[z] = {[y] = {[x] = true}}}, its length
+-- in tiles and the first point that cannot be reached
+local function course_tiles()
+    local on, n, lost = {}, 0, nil
+    local plan, point = race_plan(race_course.points, math.min(race_course.laps, 1), 1, can_step, walkable)
+    if plan then
+        n = #plan.route
+        for _, p in ipairs(plan.route) do
+            on[p.z] = on[p.z] or {}
+            on[p.z][p.y] = on[p.z][p.y] or {}
+            on[p.z][p.y][p.x] = true
+        end
+    else
+        lost = point
+    end
+    return on, n * math.max(1, race_course.laps), lost
+end
+
+-------------------------------------------------------------------------------
+-- The window
+
+RaceWindow = defclass(RaceWindow, widgets.Window)
+
+local NAME_W = 30
+local TABLE_W = 74
+
+function RaceWindow:init()
+    self.placing, self.follow = false, true
+    local function button(row, x, key_, label, fn, visible)
+        return widgets.HotkeyLabel{frame = {b = row, l = x, w = 3 + #label + (key_ == 'SELECT' and 4 or 0), h = 1},
+            key = key_, label = label, on_activate = fn, visible = visible}
+    end
+    local function cycle(row, x, key_, label, options, initial, fn)
+        local w = 0
+        for _, o in ipairs(options) do w = math.max(w, #o.label) o.pen = COLOR_YELLOW end
+        return widgets.CycleHotkeyLabel{frame = {b = row, l = x, w = 4 + #label + w, h = 1}, key = key_, label = label,
+            options = options, initial_option = initial, on_change = fn}
+    end
+    local laps, rates = {}, {}
+    for _, n in ipairs(LAPS) do
+        table.insert(laps, {label = n == 0 and T('race_once') or T(n == 1 and 'race_lap' or 'race_laps', n), value = n}) -- EN: "once to the last point"
+    end
+    for _, n in ipairs(RATES) do
+        table.insert(rates, {label = n == 1000 and T('race_full_speed') or T('race_rate', n), value = n}) -- EN: "full speed" | "%d ticks per second"
+    end
+    local function running() return race_now and race_now.phase ~= 'done' end
+    self:addviews{
+        widgets.Pages{view_id = 'pages', frame = {t = 0, l = 0, r = 0, b = 0}, subviews = {
+            widgets.Panel{subviews = {
+                widgets.Label{frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = {{pen = COLOR_YELLOW,
+                    text = '    ' .. pad(T('race_col_runner'), NAME_W) .. rpad('Str', 6) .. rpad('Agi', 6) .. rpad('End', 6) -- EN: "Runner"
+                        .. rpad(T('lab_size'), 8) .. rpad(T('lab_fat'), 7)}}}, -- EN: "Size" | "Fat"
+                widgets.List{view_id = 'animals', frame = {t = 1, l = 0, r = 0, b = 10}, text_pen = COLOR_GREY,
+                    cursor_pen = COLOR_WHITE, on_submit = function(_, choice) self:toggle(choice.id) end},
+                widgets.Label{view_id = 'course', frame = {b = 7, l = 0, r = 0, h = 2}, auto_height = false, text = ''},
+                button(6, 0, 'CUSTOM_P', T('race_place'), function() self:set_placing(not self.placing) end), -- EN: "Set points on the map"
+                button(6, 32, 'CUSTOM_K', T('race_straight'), function() self:straight() end), -- EN: "Straight track here"
+                button(6, 60, 'CUSTOM_X', T('race_clear'), function() self:clear() end), -- EN: "Clear"
+                cycle(5, 0, 'CUSTOM_L', T('race_opt_laps') .. ' ', laps, race_course.laps, -- EN: "Distance:"
+                    function(v) race_course.laps = v self:refresh_course() end),
+                cycle(4, 0, 'CUSTOM_G', T('race_opt_gait') .. ' ', {{label = T('race_sprint'), value = true}, -- EN: "Gait:" | "sprint"
+                    {label = T('race_normal'), value = false}}, race_course.sprint, function(v) race_course.sprint = v end), -- EN: "normal"
+                cycle(3, 0, 'CUSTOM_T', T('race_opt_rate') .. ' ', rates, race_course.rate, function(v) race_course.rate = v end), -- EN: "Show it at:"
+                widgets.Label{view_id = 'message', frame = {b = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+                button(0, 0, 'CUSTOM_R', T('race_start'), function() self:start() end), -- EN: "Start the race"
+            }},
+            widgets.Panel{subviews = {
+                widgets.Label{view_id = 'clock', frame = {t = 0, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+                widgets.Label{view_id = 'head', frame = {t = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
+                widgets.List{view_id = 'standings', frame = {t = 3, l = 0, r = 0, h = MAX_RUNNERS}, text_pen = COLOR_GREY,
+                    cursor_pen = COLOR_WHITE, on_select = function(_, choice) self:show_splits(choice) end},
+                widgets.Label{view_id = 'splits', frame = {t = 4 + MAX_RUNNERS, l = 0, r = 0, b = 2}, auto_height = false, text = ''},
+                button(0, 0, 'CUSTOM_R', T('race_again'), function() self:start() end, function() return not running() end), -- EN: "Run again"
+                button(0, 0, 'CUSTOM_X', T('race_stop'), function() if race_now then race_end(race_now) end end, running), -- EN: "Stop the race"
+                button(0, 24, 'CUSTOM_B', T('race_back'), function() self:show_setup() end, function() return not running() end), -- EN: "Runners and course"
+                widgets.ToggleHotkeyLabel{frame = {b = 0, l = 24, w = 30, h = 1}, key = 'CUSTOM_C', label = T('race_follow'), -- EN: "Camera follows"
+                    initial_option = true, on_change = function(v) self.follow = v end, visible = running},
+            }},
+        }},
+    }
+    self:show_setup()
+end
+
+function RaceWindow:say(message)
+    self.subviews.message:setText(message and {{text = message.text, pen = message.bad and COLOR_LIGHTRED or COLOR_LIGHTGREEN}} or '')
+end
+
+function RaceWindow:show_setup()
+    self.subviews.pages:setSelected(1)
+    self:refresh_animals()
+    self:refresh_course()
+end
+
+local function picked_at(id)
+    for i, other in ipairs(race_picked) do if other == id then return i end end
+end
+
+function RaceWindow:refresh_animals()
+    local choices, here = {}, {}
+    for _, u in ipairs(race_animals()) do
+        here[u.id] = true
+        local at, attrs = picked_at(u.id), u.body.physical_attrs
+        table.insert(choices, {id = u.id, text = {
+            {text = at and ('[%d] '):format(at) or '[ ] ', pen = at and COLOR_LIGHTGREEN or COLOR_DARKGREY},
+            pad(runner_name(u), NAME_W)
+                .. rpad(attrs.STRENGTH.value, 6) .. rpad(attrs.AGILITY.value, 6) .. rpad(attrs.ENDURANCE.value, 6)
+                .. rpad(('%d %%'):format(math.floor(volume_factor(u) * 100 + 0.5)), 8)
+                .. rpad(('%d %%'):format(math.floor(u.counters2.stored_fat / FAT_MAX * 100 + 0.5)), 7)}})
+    end
+    for i = #race_picked, 1, -1 do if not here[race_picked[i]] then table.remove(race_picked, i) end end
+    local list = self.subviews.animals
+    local at = list:getSelected()
+    list:setChoices(choices, at)
+    if #choices == 0 then self:say(race_message('race_no_animals')) end
+end
+
+function RaceWindow:toggle(id)
+    local at = picked_at(id)
+    if at then table.remove(race_picked, at)
+    elseif #race_picked < MAX_RUNNERS then table.insert(race_picked, id)
+    else self:say(race_message('race_full', MAX_RUNNERS)) return end
+    self:say()
+    self:refresh_animals()
+end
+
+function RaceWindow:refresh_course()
+    local n, length, lost = #race_course.points, 0, nil
+    self.tiles = {}
+    if n >= 2 then self.tiles, length, lost = course_tiles() end
+    local line = lost and {text = T('race_no_way', lost), pen = COLOR_LIGHTRED} -- EN: "No way to point %d. Is there a wall in between?"
+        or {text = n < 2 and T('race_course_open', n) or T('race_course', n, length), pen = COLOR_WHITE} -- EN: "Course: %d point(s). It needs at least two." | "Course: %d points, %d tiles"
+    self.subviews.course:setText({line, NEWLINE,
+        self.placing and {text = T('race_hint_place'), pen = COLOR_LIGHTCYAN} -- EN: "Click the map: next point. Right click: take..."
+            or {text = T('race_hint'), pen = COLOR_GREY}}) -- EN: "Choose runners with a click or Enter. The num..."
+end
+
+function RaceWindow:set_placing(on)
+    self.placing = on
+    self:say()
+    self:refresh_course()
+end
+
+function RaceWindow:clear()
+    race_course.points = {}
+    self:say()
+    self:refresh_course()
+end
+
+function RaceWindow:straight()
+    local points = straight_in_view()
+    if not points then self:say(race_message('race_no_straight')) return end
+    race_course.points = points
+    self:say()
+    self:set_placing(false)
+end
+
+function RaceWindow:start()
+    self:set_placing(false)
+    local ok, message = race_prepare(race_picked)
+    if not ok then
+        self:show_setup()
+        self:say(message)
+        return
+    end
+    self.shown = nil
+    self.subviews.splits:setText('')
+    self.subviews.pages:setSelected(2)
+end
+
+-- Ticks behind the winner, tiles behind the leader while running
+local function standing_line(race, order, i)
+    local r, first = order[i], order[1]
+    local name = pad(r.name, NAME_W)
+    local place = r.out and '  -' or rpad(race_place(order, i), 3)
+    if race.phase == 'done' then
+        if r.out then return place .. '  ' .. name .. '  ' .. T('race_out_' .. r.out) end
+        return place .. '  ' .. name .. rpad(r.time, 8) .. rpad(r.time > first.time and '+' .. (r.time - first.time) or '', 8)
+            .. rpad(decimal(100 * r.tiles / math.max(1, r.time), 1), 9) .. rpad(r.best or '', 8) .. (r.record and ' *' or '')
+    end
+    local info = r.out and T('race_out_' .. r.out) or r.time and T('race_through', r.time) -- EN: "through after %d ticks"
+        or T('race_points_done', r.next_mark - 1, #r.marks) .. (r.down and '  ' .. T('race_down') or '') -- EN: "point %d of %d" | "down!"
+    return place .. '  ' .. name .. rpad(r.time and '' or tiles_left(r), 8) .. '  ' .. info
+end
+
+function RaceWindow:show_standings(race)
+    local order = race.order or race_order(race.runners)
+    local done = race.phase == 'done'
+    self.subviews.head:setText({{pen = COLOR_YELLOW, text = pad('', 5) .. pad(T('race_col_runner'), NAME_W) -- EN: "Runner"
+        .. (done and rpad(T('race_col_time'), 8) .. rpad(T('race_col_gap'), 8) .. rpad(T('race_col_speed'), 9) .. rpad(T('race_col_best'), 8)
+            or rpad(T('race_col_left'), 8))}}) -- EN: "To go"
+    local choices = {}
+    for i in ipairs(order) do
+        table.insert(choices, {runner = order[i], text = {{text = standing_line(race, order, i), pen = i == 1 and not order[i].out and COLOR_YELLOW or nil}}})
+    end
+    self.subviews.standings:setChoices(choices, self.subviews.standings:getSelected() or 1)
+end
+
+-- When the chosen runner passed each point
+function RaceWindow:show_splits(choice)
+    local race = race_now
+    if not race or race.phase ~= 'done' or not choice then return end
+    local r, text, last = choice.runner, {}, 0
+    table.insert(text, {text = T('race_splits', r.name), pen = COLOR_YELLOW}) -- EN: "Times of %s (in brackets: since the last point)"
+    table.insert(text, NEWLINE)
+    for i, t in ipairs(r.splits) do
+        local m = r.marks[i]
+        local where = race.laps > 1 and ('%d.%d'):format(m.lap, m.point) or tostring(m.point)
+        table.insert(text, {text = pad(('%s: %d (+%d)'):format(where, t, t - last), 18), pen = COLOR_GREY})
+        if i % 4 == 0 then table.insert(text, NEWLINE) end
+        last = t
+    end
+    self.subviews.splits:setText(text)
+end
+
+local function camera_to(u)
+    local dims, mx, my = dfhack.gui.getDwarfmodeViewDims(), dfhack.maps.getTileSize()
+    local w, h = dims.map_x2 - dims.map_x1 + 1, dims.map_y2 - dims.map_y1 + 1
+    df.global.window_x = math.max(0, math.min(u.pos.x - w // 2, math.max(0, mx - w)))
+    df.global.window_y = math.max(0, math.min(u.pos.y - h // 2, math.max(0, my - h)))
+    df.global.window_z = u.pos.z
+end
+
+function RaceWindow:onRenderBody(dc)
+    local race = race_now
+    if race and race.phase == 'count' then
+        local left = race.go_at - dfhack.getTickCount()
+        if left <= 0 then race_go(race)
+        else self.subviews.clock:setText({{text = T('race_countdown', left // 1000 + 1), pen = COLOR_YELLOW}}) end -- EN: "Ready... %d"
+    end
+    if race and self.shown ~= race.t then
+        self.shown = race.phase == 'done' and 'done' or race.t
+        self:show_standings(race)
+        if race.phase == 'run' then
+            self.subviews.clock:setText({{text = T('race_clock', race.t), pen = COLOR_WHITE}}) -- EN: "%d ticks"
+            local first = race_order(race.runners)[1]
+            local u = self.follow and df.unit.find(first.id)
+            if u then camera_to(u) end
+        elseif race.phase == 'done' then
+            race.t = 'done'
+            self.subviews.clock:setText({{text = T('race_over'), pen = COLOR_LIGHTGREEN}}) -- EN: "Over!  * = best time on this course. Speed: t..."
+            self:show_splits({runner = race.order[1]})
+        end
+    end
+    RaceWindow.super.onRenderBody(self, dc)
+end
+
+RaceScreen = defclass(RaceScreen, gui.ZScreen)
+RaceScreen.ATTRS{focus_path = 'bloodlines/race', defocusable = false, pass_movement_keys = true}   -- see DetailsScreen
+
+function RaceScreen:init()
+    self:addviews{RaceWindow{view_id = 'window', frame_title = T('race_title'), -- EN: "Race"
+        resizable = true, resize_min = {w = TABLE_W + 4, h = 24}, frame = {w = TABLE_W + 4, h = 30, l = 2, t = 6}}}
+end
+
+-- While points are set, a click on the map belongs to the course
+function RaceScreen:onInput(keys)
+    local win = self.subviews.window
+    local on_map = not self:isMouseOver()
+    if win.placing and on_map and keys._MOUSE_L then
+        local pos = dfhack.gui.getMousePos()
+        if pos then
+            local ok = race_add_point(pos)
+            win:say(not ok and race_message('race_bad_tile') or nil)
+            win:refresh_course()
+        end
+        return true
+    elseif keys._MOUSE_R and (win.placing or (race_now and race_now.phase ~= 'done')) then
+        if win.placing then
+            if #race_course.points == 0 then win:set_placing(false)
+            else table.remove(race_course.points) win:refresh_course() end
+        end
+        return true
+    end
+    return RaceScreen.super.onInput(self, keys)
+end
+
+-- The course on the map: green tiles, a number at every point
+function RaceScreen:onRenderFrame(dc, rect)
+    RaceScreen.super.onRenderFrame(self, dc, rect)
+    local win, z = self.subviews.window, df.global.window_z
+    if race_now and race_now.phase == 'run' then return end
+    local on = (win.tiles or {})[z]
+    if on then
+        local graphic = dfhack.screen.findGraphicsTile('CURSORS', 1, 2)
+        require('gui.dwarfmode').renderMapOverlay(function(pos)
+            if on[pos.y] and on[pos.y][pos.x] then return COLOR_GREEN, 'x', graphic end
+        end)
+    end
+    local gps = df.global.gps
+    local graphics = dfhack.screen.inGraphicsMode()
+    local size = gps.viewport_zoom_factor * 32 // 128
+    for i, p in ipairs(race_course.points) do
+        local x, y = p.x - df.global.window_x, p.y - df.global.window_y
+        if p.z == z and x >= 0 and y >= 0 then
+            if graphics then
+                x = (x * size + size // 2) // gps.tile_pixel_x
+                y = (y * size + size // 2) // gps.tile_pixel_y
+            end
+            dfhack.screen.paintString({fg = COLOR_YELLOW, bg = COLOR_BLACK, bold = true}, x, y, tostring(i))
+        end
+    end
+end
+
+function RaceScreen:onDismiss()
+    if race_now then race_end(race_now) end
+    race_now, race_screen = nil, nil
+end
+
+-- u: an animal to start with, or nil
+function open_race(u)
+    if not in_arena() then return end
+    if u and is_tracked(u) and not picked_at(u.id) and #race_picked < MAX_RUNNERS then table.insert(race_picked, u.id) end
+    if race_screen then race_screen:dismiss() end
+    race_screen = RaceScreen{}:show()
+end

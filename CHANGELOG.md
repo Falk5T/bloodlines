@@ -17,6 +17,15 @@ affected.
   all of its species, save an animal as a new template, change, rename and
   remove them. The list is kept for the next arena in
   `dfhack-config/bloodlines/lab_templates.json`.
+- **Races in the object testing arena:** button "Race" in the breeding details
+  window (key r), or `bloodlines race`. Choose up to eight animals, lay a
+  course by clicking points on the map (or take a straight track with one
+  key), once or for up to ten laps, and start. The animals really run, so
+  Strength, Agility, Endurance and the species decide. The window shows the
+  order while they run, then the times, the gaps, the speed, the best time of
+  every animal on this course and its time at every point. During a race the
+  animals do not attack each other, and herd animals do not stop to stroll;
+  afterwards they stand where they were.
 
 ### Fixed
 - **Error in the object testing arena:** the mod tried to save there, which is
