@@ -1006,6 +1006,56 @@ do
   env.state, env.soul_of, env.att_range, env.size_dims, env.is_giant_species, env.lab_data = old.state, old.soul, old.att, old.dims, old.giant, old.lab
   env.big_changed()
 end
+-- grazers keep what the game burns above its own level (measured 2026-12-23)
+do
+  local g = env.df.global
+  local old = {state = env.state, raw = env.df.creature_raw, vol = env.volume_factor, world = g.world, units = env.dfhack.units, brood = env.brooding_mothers, now = env.now, tracked = env.is_tracked}
+  local caste = {flags = {GRAZER = true}, misc = {grazer = 598}}
+  env.df.creature_raw = {find = function() return {caste = {[0] = caste}} end}
+  env.volume_factor = function() return 1 end
+  local function animal(id, fat, hunger)
+    local attrs = {} for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+    return {id = id, race = 0, caste = 0, flags1 = {}, body = {physical_attrs = attrs}, counters2 = {stored_fat = fat, hunger_timer = hunger}}
+  end
+  env.state = {mode = 'mendel', merkmale = {['1'] = {meta = '1010101010'}, ['2'] = {meta = '1010101010'}}, fett_mod = {}}
+  local u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, 450000)
+  check('grazer gets the burnt fat back', u.counters2.stored_fat > 451000 and u.counters2.stored_fat < 453000)
+  u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, nil)
+  check('grazer unknown yesterday', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  u = animal(1, 440000, 60000)
+  t.metabolism_day(u, nil, 450000)
+  check('hungry grazer gets nothing back', u.counters2.stored_fat == 440000)
+  u = animal(1, 560000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('surplus fat still goes', u.counters2.stored_fat < 560000 and u.counters2.stored_fat > 550000)
+  u = animal(1, 490000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('given back only up to the natural level', u.counters2.stored_fat == 500000)
+  caste.flags.GRAZER = nil
+  u = animal(1, 440000, 0)
+  t.metabolism_day(u, nil, 450000)
+  check('others as before', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  caste.flags.GRAZER = true
+  -- over days: remembered, and forgotten when a day is missing
+  local day = 10
+  env.now = function() return day * 1200 + 100 end
+  env.is_tracked = function() return true end
+  env.brooding_mothers = function() return {}, {} end
+  env.dfhack.units = {isFortControlled = function() return true end, isCitizen = function() return false end, isActive = function() return true end, isDead = function() return false end}
+  u = animal(1, 500000, 9000)
+  g.world = {units = {active = {u}}}
+  for _ = 1, 20 do t.metabolism_all() u.counters2.stored_fat = u.counters2.stored_fat - 12000 day = day + 1 end
+  t.metabolism_all()
+  check('high Recuperation holds its level', u.counters2.stored_fat == 500000 and env.state.fett_gestern.tag == day and env.state.fett_gestern['1'] == 500000)
+  u.counters2.stored_fat, day = 300000, day + 5
+  t.metabolism_all()
+  check('nothing given back after a gap', u.counters2.stored_fat < 303000)
+  env.state, env.df.creature_raw, env.volume_factor, g.world, env.dfhack.units = old.state, old.raw, old.vol, old.world, old.units
+  env.brooding_mothers, env.now, env.is_tracked = old.brood, old.now, old.tracked
+  env.big_changed()
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')

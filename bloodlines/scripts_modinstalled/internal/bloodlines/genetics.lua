@@ -565,7 +565,9 @@ end
 -- body size) and turns the fat into an Agility and Endurance modifier around
 -- a neutral point: lean animals are quicker, fat ones slower. Vanilla has no
 -- fat target, and fat changes no attribute. The game's fat maximum
--- (1,000,000) stays. Decided 2026-12-04 (roadmap phase 4) and 2026-12-12
+-- (1,000,000) stays. (Not quite, measured 2026-12-23: the game pulls every
+-- grazer down to 1,000,000 - 500 x Recuperation, faster the higher its
+-- Recuperation is; see "given back" in metabolism_day.) Decided 2026-12-04 (roadmap phase 4) and 2026-12-12
 -- (food need also by size). Globals: the main chunk is at its local limit.
 
 META_STEP = 2                   -- each fast gene +2 %, each slow gene -2 %
@@ -820,7 +822,8 @@ function brooding_mothers()
     return out, idle
 end
 
-function metabolism_day(u, brood_left)
+-- last: the fat it had after yesterday's step, nil if unknown
+function metabolism_day(u, brood_left, last)
     local genes = trait_genes(u, u.id, 'meta')
     if not genes then return end
     local met = metabolism_of(genes)
@@ -850,8 +853,17 @@ function metabolism_day(u, brood_left)
             c.hunger_timer = math.max(0, c.hunger_timer + extra)
         end
     end
-    -- fat towards the target: up only on days the animal ate
     local fat = c.stored_fat
+    -- given back: the game burns a grazer's fat above its own level
+    -- (1,000,000 - 500 x Recuperation), several thousand a day. That is more
+    -- than the daily step, so animals bred for Recuperation were thin and
+    -- counted as underfed. A grazer that eats keeps what it had, up to its
+    -- natural level; fat above that still goes, faster with Recuperation.
+    if grazer and fed and last and fat < last then
+        fat = math.max(fat, math.min(last, math.floor(met.target)))
+        c.stored_fat = fat
+    end
+    -- fat towards the target: up only on days the animal ate
     local _, step_factor = appetite(fat, met.target, met)
     local step = FAT_STEP_PER_DAY * step_factor
     -- only grazers live off their fat on the nest: other animals never eat in
@@ -892,6 +904,7 @@ function metabolism_restore()
         end
     end
     state.fett_mod = {}
+    state.fett_gestern = nil
 end
 
 -- A trained animal that is not domestic forgets its training over time:
@@ -936,19 +949,27 @@ end
 -- Once a day for all fortress animals
 function metabolism_all()
     if not metabolism_on() then
+        state.fett_gestern = nil
         if next(state.fett_mod or {}) then metabolism_restore() return true end
         return false
     end
     local ok_b, brood, idle = pcall(brooding_mothers)
     if not ok_b then brood = {} end
     idle = ok_b and idle or {}
+    -- the grazers' fat after yesterday's step: {tag = game day, [unit id] = fat}
+    local day = now() // TICKS_PER_DAY_SCAN
+    local before = state.fett_gestern
+    if not before or before.tag ~= day - 1 then before = {} end
+    local today = {tag = day}
+    state.fett_gestern = today
     for _, u in ipairs(df.global.world.units.active) do
         if dfhack.units.isFortControlled(u) and is_tracked(u) and not dfhack.units.isCitizen(u)
             and dfhack.units.isActive(u) and not dfhack.units.isDead(u) then
             -- on an infertile clutch she sits like on a fertile one and lives
             -- off her fat the same way, until the eggs are taken away
-            local ok, err = pcall(metabolism_day, u, brood[u.id] or (idle[u.id] and BROOD_TICKS))
+            local ok, err = pcall(metabolism_day, u, brood[u.id] or (idle[u.id] and BROOD_TICKS), before[key(u.id)])
             if not ok then dfhack.printerr('bloodlines: metabolism failed: ' .. tostring(err)) return true end
+            if df.creature_raw.find(u.race).caste[u.caste].flags.GRAZER then today[key(u.id)] = u.counters2.stored_fat end
         end
     end
     return true

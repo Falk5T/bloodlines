@@ -23,6 +23,14 @@ affected.
   not possible, printed an error and switched itself off. The breeding details
   window now works in the arena and shows everything; nothing is saved, and
   the mod changes no animal there by itself.
+- **Grazers bred for Recuperation were thin and counted as underfed.** The game
+  burns the fat of grazers, faster the higher their Recuperation is, and the
+  mod could not keep up. Such animals lost up to a quarter of the
+  Recuperation and Disease resistance they were bred for, and slow metabolism
+  genes hardly made a grazer fat. A grazer that has enough to eat now keeps
+  its fat up to its natural level; what it has above that goes faster with
+  high Recuperation. Existing animals put the missing fat back on over the
+  next months, and the penalties fade.
 
 ## 1.4.2 – 2026-12-22
 
