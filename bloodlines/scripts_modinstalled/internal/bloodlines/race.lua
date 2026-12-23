@@ -23,11 +23,12 @@ local MAX_RUNNERS = 8
 local GIVE_UP = 3000        -- ticks without a step
 local SEARCH_LIMIT = 40000  -- tiles looked at before a way counts as blocked
 local COUNTDOWN_MS = 3000
-local LAPS = {0, 1, 2, 3, 5, 10}          -- 0: once from the first to the last point
+local MAX_LAPS = 99
 local RATES = {10, 20, 50, 100, 1000}     -- ticks per second
 
 -- until the map is unloaded: the course, who runs, the best times on it
-race_course = race_course or {points = {}, laps = 0, sprint = true, rate = 20}
+-- (round: from the last point back to the first, laps times)
+race_course = race_course or {points = {}, round = false, laps = 3, sprint = true, rate = 20}
 race_picked = race_picked or {}
 race_best = race_best or {}
 race_now = race_now or nil
@@ -35,6 +36,9 @@ race_now = race_now or nil
 function race_forget()
     race_course.points, race_picked, race_best, race_now = {}, {}, {}, nil
 end
+
+-- How often the course is run round; 0: once from the first to the last point
+function race_rounds() return race_course.round and race_course.laps or 0 end
 
 local function same(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end
 local function tile(x, y, z) return {x = x, y = y, z = z} end
@@ -329,7 +333,7 @@ function race_prepare(ids)
     for _, id in ipairs(ids) do
         local u = df.unit.find(id)
         if u and not dfhack.units.isDead(u) and dfhack.units.isActive(u) then
-            local r, point = race_plan(race_course.points, race_course.laps, #runners + 1, can_step, walkable)
+            local r, point = race_plan(race_course.points, race_rounds(), #runners + 1, can_step, walkable)
             if not r then return false, race_message('race_no_way', point) end
             r.id, r.lane, r.at, r.next_mark, r.splits, r.walked = id, #runners + 1, 0, 1, {}, 0
             r.name = runner_name(u)
@@ -340,7 +344,7 @@ function race_prepare(ids)
     end
     if #runners == 0 then return false, race_message('race_need_runners') end
     local race = {runners = runners, phase = 'count', t = -1, go_at = dfhack.getTickCount() + COUNTDOWN_MS, strollers = {},
-        fps = df.global.enabler.fps, laps = race_course.laps, points = #race_course.points}
+        fps = df.global.enabler.fps, laps = race_rounds(), points = #race_course.points}
     df.global.pause_state = true
     for _, r in ipairs(runners) do
         local u = df.unit.find(r.id)
@@ -423,7 +427,7 @@ end
 
 -- The course as text: best times only count on the same one
 function race_signature()
-    local parts = {race_course.laps, tostring(race_course.sprint)}
+    local parts = {race_rounds(), tostring(race_course.sprint)}
     for _, p in ipairs(race_course.points) do table.insert(parts, ('%d,%d,%d'):format(p.x, p.y, p.z)) end
     return table.concat(parts, ' ')
 end
@@ -488,11 +492,77 @@ function race_straight(rows, x1, x2, z, free)
     if best >= 10 then return {from, to} end
 end
 
-local function straight_in_view()
+-- The largest round course in the area, an octagon: long straights and cut
+-- corners. Every lane must be free, without a detour.
+function race_loop(x1, y1, x2, y2, z, lanes, free)
+    local known = {}
+    local function open(p)
+        local k = p.y * 1024 + p.x
+        if known[k] == nil then known[k] = free(p) end
+        return known[k]
+    end
+    local function can(_, b) return open(b) end
+    local function fits(points)
+        for lane = 1, lanes do
+            local last = race_lane(points[#points], lane)
+            if not open(last) then return false end
+            for _, p in ipairs(points) do
+                local q = race_lane(p, lane)
+                if not race_line(last, q, can) then return false end
+                last = q
+            end
+        end
+        return true
+    end
+    -- the largest first, in steps of two tiles, the middle of the area first
+    local sizes = {}
+    for w = x2 - x1, 8, -2 do for h = y2 - y1, 8, -2 do table.insert(sizes, {w, h}) end end
+    table.sort(sizes, function(a, b)
+        if a[1] + a[2] ~= b[1] + b[2] then return a[1] + a[2] > b[1] + b[2] end
+        return math.min(a[1], a[2]) > math.min(b[1], b[2])
+    end)
+    local function places(from, room)
+        local list = {}
+        for d = 0, room do if d % 2 == room % 2 then
+            table.insert(list, from + (room + d) // 2)
+            if d > 0 then table.insert(list, from + (room - d) // 2) end
+        end end
+        return list
+    end
+    for _, size in ipairs(sizes) do
+        local w, h = size[1], size[2]
+        local c = math.max(2, math.min(w, h) // 4)
+        for _, t in ipairs(places(y1, y2 - y1 - h)) do for _, l in ipairs(places(x1, x2 - x1 - w)) do
+            local right, b = l + w, t + h
+            local points = {tile(l + c, b, z), tile(right - c, b, z), tile(right, b - c, z), tile(right, t + c, z),
+                tile(right - c, t, z), tile(l + c, t, z), tile(l, t + c, z), tile(l, b - c, z)}
+            if fits(points) then return points end
+        end end
+    end
+end
+
+-- The part of the map in view, without its edge: x1, y1, x2, y2
+local function area_in_view()
     local dims, mx, my = dfhack.gui.getDwarfmodeViewDims(), dfhack.maps.getTileSize()
-    local x1, y1 = math.max(1, df.global.window_x + 1), math.max(1, df.global.window_y + 1)
-    local x2 = math.min(mx - 2, df.global.window_x + dims.map_x2 - dims.map_x1 - 1)
-    local y2 = math.min(my - 2, df.global.window_y + dims.map_y2 - dims.map_y1 - 1)
+    return math.max(1, df.global.window_x + 1), math.max(1, df.global.window_y + 1),
+        math.min(mx - 2, df.global.window_x + dims.map_x2 - dims.map_x1 - 1),
+        math.min(my - 2, df.global.window_y + dims.map_y2 - dims.map_y1 - 1)
+end
+
+-- Up to 80 tiles wide and high: a round course may be larger than the view
+local function loop_around_view()
+    local x1, y1, x2, y2 = area_in_view()
+    local mx, my = dfhack.maps.getTileSize()
+    local x, y = (x1 + x2) // 2, (y1 + y2) // 2
+    x1, x2, y1, y2 = math.max(1, math.min(x1, x - 40)), math.min(mx - 2, math.max(x2, x + 40)), math.max(1, math.min(y1, y - 40)), math.min(my - 2, math.max(y2, y + 40))
+    local lanes = math.max(2, #race_picked)
+    return race_loop(x1, y1, x2, y2, df.global.window_z, lanes, walkable)
+        or race_loop(x1, y1, x2, y2, df.global.window_z, 1, walkable)
+end
+
+local function straight_in_view()
+    local x1, y1, x2, y2 = area_in_view()
+    local mx = dfhack.maps.getTileSize()
     local rows, middle = {}, (y1 + y2) // 2
     for d = 0, math.max(0, (y2 - y1) // 2) do
         table.insert(rows, middle + d)
@@ -514,7 +584,7 @@ end
 -- in tiles and the first point that cannot be reached
 local function course_tiles()
     local on, n, lost = {}, 0, nil
-    local plan, point = race_plan(race_course.points, math.min(race_course.laps, 1), 1, can_step, walkable)
+    local plan, point = race_plan(race_course.points, math.min(race_rounds(), 1), 1, can_step, walkable)
     if plan then
         n = #plan.route
         for _, p in ipairs(plan.route) do
@@ -525,7 +595,7 @@ local function course_tiles()
     else
         lost = point
     end
-    return on, n * math.max(1, race_course.laps), lost
+    return on, n, lost
 end
 
 -------------------------------------------------------------------------------
@@ -545,13 +615,10 @@ function RaceWindow:init()
     local function cycle(row, x, key_, label, options, initial, fn)
         local w = 0
         for _, o in ipairs(options) do w = math.max(w, #o.label) o.pen = COLOR_YELLOW end
-        return widgets.CycleHotkeyLabel{frame = {b = row, l = x, w = 4 + #label + w, h = 1}, key = key_, label = label,
+        return widgets.CycleHotkeyLabel{view_id = key_, frame = {b = row, l = x, w = 4 + #label + w, h = 1}, key = key_, label = label,
             options = options, initial_option = initial, on_change = fn}
     end
-    local laps, rates = {}, {}
-    for _, n in ipairs(LAPS) do
-        table.insert(laps, {label = n == 0 and T('race_once') or T(n == 1 and 'race_lap' or 'race_laps', n), value = n}) -- EN: "once to the last point"
-    end
+    local rates = {}
     for _, n in ipairs(RATES) do
         table.insert(rates, {label = n == 1000 and T('race_full_speed') or T('race_rate', n), value = n}) -- EN: "full speed" | "%d ticks per second"
     end
@@ -565,11 +632,20 @@ function RaceWindow:init()
                 widgets.List{view_id = 'animals', frame = {t = 1, l = 0, r = 0, b = 10}, text_pen = COLOR_GREY,
                     cursor_pen = COLOR_WHITE, on_submit = function(_, choice) self:toggle(choice.id) end},
                 widgets.Label{view_id = 'course', frame = {b = 7, l = 0, r = 0, h = 2}, auto_height = false, text = ''},
-                button(6, 0, 'CUSTOM_P', T('race_place'), function() self:set_placing(not self.placing) end), -- EN: "Set points on the map"
-                button(6, 32, 'CUSTOM_K', T('race_straight'), function() self:straight() end), -- EN: "Straight track here"
+                button(6, 0, 'CUSTOM_P', T('race_place'), function() self:set_placing(not self.placing) end), -- EN: "Points on the map"
+                button(6, 22, 'CUSTOM_K', T('race_straight'), function() self:ready_made(straight_in_view(), false, 'race_no_straight') end), -- EN: "Straight track"
+                button(6, 41, 'CUSTOM_O', T('race_loop'), function() self:ready_made(loop_around_view(), true, 'race_no_loop') end), -- EN: "Round course"
                 button(6, 60, 'CUSTOM_X', T('race_clear'), function() self:clear() end), -- EN: "Clear"
-                cycle(5, 0, 'CUSTOM_L', T('race_opt_laps') .. ' ', laps, race_course.laps, -- EN: "Distance:"
-                    function(v) race_course.laps = v self:refresh_course() end),
+                cycle(5, 0, 'CUSTOM_L', T('race_opt_round') .. ' ', {{label = T('race_once'), value = false}, -- EN: "Run:" | "once to the last point"
+                    {label = T('race_round'), value = true}}, race_course.round, -- EN: "round and round"
+                    function(v) race_course.round = v self:refresh_course() end),
+                widgets.HotkeyLabel{frame = {b = 5, l = 41, w = 6 + #T('race_opt_laps') + 2, h = 1}, key = 'CUSTOM_N', -- EN: "Laps:"
+                    label = function() return ('%s %d'):format(T('race_opt_laps'), race_course.laps) end, -- EN: "Laps:"
+                    on_activate = function() self:ask_laps() end, visible = function() return race_course.round end},
+                widgets.HotkeyLabel{frame = {b = 5, l = 60, w = 5, h = 1}, key = 'SECONDSCROLL_UP', key_sep = '', label = '',   -- shown as "Minus"
+                    on_activate = function() self:set_laps(race_course.laps - 1) end, visible = function() return race_course.round end},
+                widgets.HotkeyLabel{frame = {b = 5, l = 67, w = 4, h = 1}, key = 'SECONDSCROLL_DOWN', key_sep = '', label = '',   -- "Plus"
+                    on_activate = function() self:set_laps(race_course.laps + 1) end, visible = function() return race_course.round end},
                 cycle(4, 0, 'CUSTOM_G', T('race_opt_gait') .. ' ', {{label = T('race_sprint'), value = true}, -- EN: "Gait:" | "sprint"
                     {label = T('race_normal'), value = false}}, race_course.sprint, function(v) race_course.sprint = v end), -- EN: "normal"
                 cycle(3, 0, 'CUSTOM_T', T('race_opt_rate') .. ' ', rates, race_course.rate, function(v) race_course.rate = v end), -- EN: "Show it at:"
@@ -640,7 +716,9 @@ function RaceWindow:refresh_course()
     self.tiles = {}
     if n >= 2 then self.tiles, length, lost = course_tiles() end
     local line = lost and {text = T('race_no_way', lost), pen = COLOR_LIGHTRED} -- EN: "No way to point %d. Is there a wall in between?"
-        or {text = n < 2 and T('race_course_open', n) or T('race_course', n, length), pen = COLOR_WHITE} -- EN: "Course: %d point(s). It needs at least two." | "Course: %d points, %d tiles"
+        or {text = n < 2 and T('race_course_open', n) -- EN: "Course: %d point(s). It needs at least two."
+            or race_course.round and T('race_course_round', n, length, length * race_course.laps) -- EN: "Round course: %d points, %d tiles per lap, %d..."
+            or T('race_course', n, length), pen = COLOR_WHITE} -- EN: "Course: %d points, %d tiles"
     self.subviews.course:setText({line, NEWLINE,
         self.placing and {text = T('race_hint_place'), pen = COLOR_LIGHTCYAN} -- EN: "Click the map: next point. Right click: take..."
             or {text = T('race_hint'), pen = COLOR_GREY}}) -- EN: "Choose runners with a click or Enter. The num..."
@@ -658,12 +736,25 @@ function RaceWindow:clear()
     self:refresh_course()
 end
 
-function RaceWindow:straight()
-    local points = straight_in_view()
-    if not points then self:say(race_message('race_no_straight')) return end
-    race_course.points = points
-    self:say()
+-- A course of the mod: a straight or a round one
+function RaceWindow:ready_made(points, round, problem)
+    if not points then self:say(race_message(problem)) return end
+    race_course.points, race_course.round = points, round
+    self.subviews.CUSTOM_L:setOption(round)
     self:set_placing(false)
+end
+
+function RaceWindow:set_laps(n)
+    race_course.laps = math.max(1, math.min(MAX_LAPS, n))
+    self:refresh_course()
+end
+
+function RaceWindow:ask_laps()
+    limit_input(input_prompt(T('race_title'), {{text = T('race_ask_laps', MAX_LAPS), pen = COLOR_GREY}}, nil, -- EN: "Race" | "How many laps? (1 to %d)"
+        tostring(race_course.laps), function(text)
+            local n = math.tointeger(tonumber(text))
+            if n then self:set_laps(n) end
+        end, nil, 40), 2)
 end
 
 function RaceWindow:start()
@@ -690,7 +781,8 @@ local function standing_line(race, order, i)
             .. rpad(decimal(100 * r.tiles / math.max(1, r.time), 1), 9) .. rpad(r.best or '', 8) .. (r.record and ' *' or '')
     end
     local info = r.out and T('race_out_' .. r.out) or r.time and T('race_through', r.time) -- EN: "through after %d ticks"
-        or T('race_points_done', r.next_mark - 1, #r.marks) .. (r.down and '  ' .. T('race_down') or '') -- EN: "point %d of %d" | "down!"
+        or (race.laps > 0 and T('race_lap_now', r.marks[r.next_mark].lap, race.laps) -- EN: "lap %d of %d"
+            or T('race_points_done', r.next_mark - 1, #r.marks)) .. (r.down and '  ' .. T('race_down') or '') -- EN: "point %d of %d" | "down!"
     return place .. '  ' .. name .. rpad(r.time and '' or tiles_left(r), 8) .. '  ' .. info
 end
 
@@ -707,19 +799,26 @@ function RaceWindow:show_standings(race)
     self.subviews.standings:setChoices(choices, self.subviews.standings:getSelected() or 1)
 end
 
--- When the chosen runner passed each point
+-- When the chosen runner passed each point; with several laps the lap times
 function RaceWindow:show_splits(choice)
     local race = race_now
     if not race or race.phase ~= 'done' or not choice then return end
     local r, text, last = choice.runner, {}, 0
-    table.insert(text, {text = T('race_splits', r.name), pen = COLOR_YELLOW}) -- EN: "Times of %s (in brackets: since the last point)"
+    local by_lap = race.laps > 1
+    table.insert(text, {text = by_lap and T('race_lap_times', r.name) or T('race_splits', r.name), pen = COLOR_YELLOW}) -- EN: "Laps of %s (in brackets: this lap; green: the..." | "Times of %s (in brackets: since the last point)"
     table.insert(text, NEWLINE)
+    local cells, fastest = {}, math.huge
     for i, t in ipairs(r.splits) do
         local m = r.marks[i]
-        local where = race.laps > 1 and ('%d.%d'):format(m.lap, m.point) or tostring(m.point)
-        table.insert(text, {text = pad(('%s: %d (+%d)'):format(where, t, t - last), 18), pen = COLOR_GREY})
+        if not by_lap or m.point == 1 then
+            table.insert(cells, {name = by_lap and m.lap or m.point, at = t, own = t - last})
+            fastest, last = math.min(fastest, t - last), t
+        end
+    end
+    for i, c in ipairs(cells) do
+        table.insert(text, {text = pad(('%d: %d (+%d)'):format(c.name, c.at, c.own), 18),
+            pen = by_lap and c.own == fastest and COLOR_LIGHTGREEN or COLOR_GREY})
         if i % 4 == 0 then table.insert(text, NEWLINE) end
-        last = t
     end
     self.subviews.splits:setText(text)
 end

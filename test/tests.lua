@@ -1070,6 +1070,18 @@ do
   local o = t.race_order(list)
   check('race order', o[1].lane == 5 and o[2].lane == 2 and o[3].lane == 6 and o[4].lane == 4 and o[5].lane == 1 and o[6].lane == 3)
   check('race shared place', t.race_place(o, 1) == 1 and t.race_place(o, 3) == 2 and t.race_place(o, 4) == 4)
+  -- a round course around an obstacle, with room for every lane
+  walls = {} for x = 18, 30 do for y = 18, 30 do walls[x .. ',' .. y] = true end end
+  local loop = t.race_loop(1, 1, 46, 46, 0, 8, free)
+  local equal, len8 = loop and #loop == 8, nil
+  for lane = 1, loop and 8 or 0 do local pl = t.race_plan(loop, 2, lane, can, free) len8 = len8 or #pl.route
+    local own = t.race_lane(loop[1], lane) equal = equal and #pl.route == len8 and joined(pl.start, pl.route) and pl.start.x == own.x and pl.start.y == own.y end
+  check('race round course', equal and len8 > 150)
+  walls = {} for x = 0, 47 do for y = 0, 18 do walls[x .. ',' .. y] = true end end
+  loop = t.race_loop(1, 1, 46, 46, 0, 2, free)
+  check('race round course beside an obstacle', loop and loop[5].y > 18 and loop[1].y - loop[5].y >= 20)
+  check('race no room for a round course', t.race_loop(1, 1, 8, 8, 0, 2, free) == nil)
+  walls = {}
   -- a straight in the view
   for y = 0, 47 do walls['20,' .. y] = true end
   local line = t.race_straight({10, 11, 9}, 1, 46, 0, free)
