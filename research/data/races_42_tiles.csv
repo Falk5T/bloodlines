@@ -1,0 +1,1221 @@
+species,condition,gait,ticks,tiles,exhaustion,first_on_ground,body_mass_at_end
+HORSE,mass x0.85,sprint,65,42,140,,42500
+HORSE,mass x3,sprint,68,42,135,,150000
+WATER_BUFFALO,Str+Agi 2000,sprint,74,42,132,,130100
+REINDEER,Str+Agi 100,sprint,75,42,129,,10458
+REINDEER,Str+Agi 100,sprint,81,42,135,,10458
+ELK_BIRD,Str+Agi 2000 lean,sprint,95,42,1809,,12196
+ELK_BIRD,Str+Agi 2700,sprint,102,42,1796,,14839
+HORSE,mass x0.85,normal,141,42,0,,42500
+HORSE,size of a dog,normal,141,42,0,,3119
+HORSE,size of a dog,normal,141,42,0,,48356
+HORSE,size of a dog,normal,145,42,0,,3119
+HORSE,mass x1.2,normal,149,42,0,,60000
+REINDEER,base,normal,149,42,0,62,13515
+SHEEP,Str+Agi 100,sprint,193,42,385,,4022
+PIG,Str+Agi 2000,normal,319,42,0,,6800
+SHEEP,Str+Agi 100,normal,357,42,0,,4022
+REINDEER,base,sprint,61,42,125,,13515
+DOG,mass x0.7,sprint,73,42,144,,2100
+REINDEER,Str+Agi 100,sprint,74,42,174,,10458
+REINDEER,Str+Agi 100,sprint,76,42,131,,10458
+DOG,mass x1.5,sprint,78,42,136,,4500
+DOG,base,sprint,79,42,143,,3119
+DRALTHA,Str+Agi 2000,sprint,98,42,218,,325250
+DRALTHA,Str+Agi 2000,sprint,100,42,181,,325250
+ELK_BIRD,Str+Agi 2700,sprint,101,42,1812,,14839
+WATER_BUFFALO,Str+Agi 100,sprint,119,42,225,,80446
+DOG,Str+Agi 2000,normal,128,42,0,,3903
+HORSE,fat 0,normal,143,42,0,,47916
+DOG,size x2,normal,174,42,0,,6238
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,14839
+ELK_BIRD,Str+Agi 2000 lean,normal,381,42,0,,11562
+PIG,base,normal,440,42,0,,6238
+CHEETAH,Str+Agi 2000,sprint,51,42,113,,6505
+HORSE,mass x1.2,sprint,64,42,123,,60000
+HORSE,size of a dog,sprint,65,42,133,,3119
+DOG,fat 100,sprint,75,42,174,,3363
+DRALTHA,Str+Agi 2000,sprint,97,42,216,,325250
+DRALTHA,Str+Agi 2000,sprint,97,42,194,,325250
+REINDEER,Str+Agi 2000,normal,106,42,0,,16913
+REINDEER,Str+Agi 2000,normal,107,42,0,,12287
+DOG,mass x0.3,normal,145,42,0,,900
+HORSE,size x0.5,normal,146,42,0,,25991
+HORSE,mass x2,normal,161,42,0,,100000
+ELK_BIRD,Str+Agi 100,sprint,169,42,1539,,8044
+DOG,fat 100,normal,176,42,0,,3363
+DOG,size of a horse,normal,177,42,0,,51983
+ELK_BIRD,Str+Agi 100,normal,381,42,0,,6905
+ELK_BIRD,Str+Agi 2000 lean,normal,381,42,0,,12196
+HORSE,Str+Agi 2000 lean,sprint,47,42,92,,60983
+HORSE,mass x0.5,sprint,52,42,104,,25000
+HORSE,mass x0.3,sprint,52,42,110,,15000
+DOG,mass x0.7,sprint,67,42,138,,2100
+WATER_BUFFALO,base,sprint,89,42,173,,103966
+ELK_BIRD,Str+Agi 2000 lean,sprint,92,42,1778,,12196
+SHEEP,Str+Agi 2000,sprint,113,42,236,,6505
+DOG,mass x0.3,normal,145,42,0,,900
+CHEETAH,Str+Agi 100,normal,146,42,0,,4022
+REINDEER,base,normal,146,42,0,,13515
+SHEEP,base,sprint,153,42,333,,3903
+DOG,size of a horse,normal,173,42,0,,51983
+REINDEER,Str+Agi 100,normal,177,42,0,,10458
+DOG,size x2,normal,178,42,0,,6238
+HORSE,Str+Agi 100,normal,184,42,0,,16920
+PIG,Str+Agi 100,sprint,279,42,535,,4826
+WATER_BUFFALO,Str+Agi 2000,sprint,70,42,129,,118437
+DOG,mass x0.85,sprint,74,42,165,,2550
+DOG,mass x1.2,sprint,75,42,146,,3600
+DOG,size x2,sprint,76,42,130,,6238
+DRALTHA,Str+Agi 2000,sprint,98,42,195,,325250
+DRALTHA,Str+Agi 2000,sprint,98,42,209,,325250
+ELK_BIRD,Str+Agi 2000,sprint,99,42,1810,,13010
+DOG,Str+Agi 2700,normal,131,42,0,,4451
+CHEETAH,Str+Agi 100,normal,142,42,0,,4022
+HORSE,fat 0,normal,144,42,0,,45161
+HORSE,mass x1.5,normal,150,42,0,,75000
+HORSE,base,normal,151,42,0,,51983
+HORSE,mass x3,normal,165,42,0,,150000
+DOG,size x2,normal,171,42,0,,6238
+DOG,mass x1.2,normal,180,42,0,,3600
+ELK_BIRD,base,sprint,235,42,1505,20,10396
+CHEETAH,base,sprint,50,42,89,,5198
+HORSE,mass x0.5,sprint,54,42,115,,25000
+HORSE,fat 0,sprint,59,42,117,,47916
+DOG,mass x0.3,sprint,66,42,82,,900
+DOG,fat 100,sprint,75,42,123,,3363
+ELK_BIRD,Str+Agi 2000 lean,sprint,97,42,1799,,12196
+DRALTHA,Str+Agi 2700,sprint,101,42,236,,370983
+REINDEER,Str+Agi 2000,normal,108,42,0,,16913
+WATER_BUFFALO,Str+Agi 100,sprint,113,42,210,,80446
+DRALTHA,base,sprint,143,42,287,,259916
+HORSE,size x2,normal,146,42,0,,47847
+HORSE,mass x1.2,normal,148,42,0,,60000
+DRALTHA,Str+Agi 2000,normal,203,42,0,,303993
+DRALTHA,Str+Agi 2000,normal,203,42,0,,325250
+PIG,base,sprint,221,42,424,,5803
+SHEEP,base,normal,282,42,0,,5198
+DOG,Str+Agi 2700,sprint,56,42,119,,4451
+HORSE,base,sprint,60,42,131,,51983
+DOG,size of a horse,sprint,68,42,118,,51983
+DOG,size of a horse,sprint,70,42,150,,2997
+DRALTHA,Str+Agi 2700,sprint,100,42,205,,370983
+SHEEP,Str+Agi 2000,sprint,111,42,229,,6505
+WATER_BUFFALO,Str+Agi 100,sprint,115,42,207,,80446
+HORSE,mass x0.5,normal,122,42,0,,25000
+HORSE,fat 100,normal,148,42,0,,56050
+HORSE,mass x3,normal,151,42,0,,43266
+DOG,size x0.5,normal,175,42,0,,1559
+DOG,mass x0.7,normal,175,42,0,,1888
+REINDEER,Str+Agi 100,normal,181,42,0,,10458
+DOG,fat 100,normal,183,42,0,,2792
+HORSE,Str+Agi 100,normal,188,42,0,,27738
+SHEEP,Str+Agi 100,normal,359,42,0,,4022
+HORSE,Str+Agi 2000 lean,sprint,50,42,120,,60983
+HORSE,Str+Agi 2700,sprint,51,42,97,,74196
+DOG,mass x0.3,sprint,60,42,152,,900
+HORSE,mass x1.5,sprint,62,42,144,,75000
+DOG,mass x0.3,sprint,63,42,109,,900
+DOG,mass x0.3,sprint,64,42,122,,900
+REINDEER,base,sprint,64,42,141,,13515
+HORSE,mass x2,sprint,65,42,166,,100000
+DOG,size x2,sprint,79,42,118,,6238
+DRALTHA,Str+Agi 2700,sprint,97,42,215,,370983
+HORSE,Str+Agi 2700,normal,105,42,0,,74196
+SHEEP,Str+Agi 2000,sprint,113,42,297,,6505
+HORSE,size x2,normal,142,42,0,,103966
+DOG,fat 100,normal,169,42,0,,3363
+DRALTHA,Str+Agi 2700,normal,207,42,0,,370983
+WATER_BUFFALO,Str+Agi 100,normal,266,42,0,,80446
+DOG,Str+Agi 2700,sprint,55,42,120,,4451
+DOG,mass x0.3,sprint,58,42,134,,900
+HORSE,size x2,sprint,60,42,111,,103966
+HORSE,mass x1.2,sprint,69,42,85,,60000
+DOG,mass x0.85,sprint,75,42,140,,2550
+DOG,fat 100,sprint,76,42,165,,3363
+DOG,fat 100,sprint,76,42,155,,3363
+HORSE,Str+Agi 2000,normal,111,42,0,,65050
+DOG,Str+Agi 2700,normal,128,42,0,,4451
+ELK_BIRD,base,sprint,134,42,1625,,10396
+HORSE,base,normal,148,42,0,,51983
+HORSE,fat 100,normal,148,42,0,,56050
+HORSE,base,normal,150,42,0,,51983
+HORSE,mass x3,normal,160,42,0,,150000
+DRALTHA,Str+Agi 2000 lean,normal,202,42,0,,304916
+PIG,Str+Agi 100,sprint,280,42,593,,4826
+DOG,mass x0.3,sprint,60,42,112,,900
+DOG,Str+Agi 100,sprint,89,42,190,,2413
+HORSE,mass x1.2,normal,148,42,0,,60000
+DOG,mass x0.5,normal,149,42,0,,1500
+DOG,mass x0.85,normal,171,42,0,,2550
+ELK_BIRD,Str+Agi 100,sprint,172,42,1548,,8044
+DOG,fat 0,normal,172,42,0,,2241
+DOG,mass x0.85,normal,177,42,0,,2997
+DOG,mass x2,normal,182,42,0,,2747
+REINDEER,Str+Agi 100,normal,185,42,0,,10458
+DOG,Str+Agi 100,normal,220,42,0,,1109
+DRALTHA,base,normal,274,42,0,,259916
+DRALTHA,Str+Agi 100,normal,342,42,0,,201116
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,13010
+DRALTHA,Str+Agi 100,normal,407,42,0,146,218191
+PIG,Str+Agi 100,normal,546,42,0,,3693
+DOG,Str+Agi 2000 lean,sprint,59,42,111,,3659
+DOG,mass x0.85,sprint,69,42,147,,2550
+DOG,size x0.5,sprint,72,42,145,,1559
+DOG,mass x3,sprint,79,42,156,,9000
+DOG,mass x3,sprint,82,42,144,,9000
+DRALTHA,Str+Agi 2000 lean,sprint,95,42,196,,304916
+HORSE,Str+Agi 2700,normal,112,42,0,,74196
+WATER_BUFFALO,Str+Agi 100,sprint,116,42,193,,80446
+HORSE,mass x0.3,normal,121,42,0,,15000
+HORSE,mass x0.5,normal,123,42,0,,25000
+DOG,mass x0.5,normal,148,42,0,,1500
+HORSE,fat 100,normal,153,42,0,,56050
+DOG,size x0.5,normal,170,42,0,,1559
+SHEEP,Str+Agi 100,sprint,194,42,370,,4022
+WATER_BUFFALO,base,normal,211,42,0,,103966
+PIG,Str+Agi 100,sprint,278,42,588,,5009
+HORSE,Str+Agi 2000 lean,sprint,54,42,103,,60983
+HORSE,size of a dog,sprint,66,42,120,,3119
+DOG,size x0.5,sprint,70,42,128,,1559
+HORSE,size x2,sprint,71,42,146,,103966
+HORSE,fat 100,sprint,72,42,122,,56050
+CHEETAH,Str+Agi 2000,normal,84,42,0,,6505
+WATER_BUFFALO,base,sprint,91,42,209,,103966
+SHEEP,Str+Agi 2000,sprint,115,42,234,,6505
+HORSE,mass x0.85,normal,144,42,0,,42500
+REINDEER,base,normal,149,42,0,,13515
+HORSE,fat 100,normal,151,42,0,,56050
+WATER_BUFFALO,Str+Agi 2000,normal,151,42,0,,124359
+SHEEP,base,sprint,157,42,275,,5198
+REINDEER,Str+Agi 100,normal,179,42,0,,10458
+WATER_BUFFALO,Str+Agi 100,normal,274,42,0,116,74972
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,4335
+REINDEER,Str+Agi 2000,sprint,54,42,106,,16913
+CHEETAH,base,sprint,56,42,89,,5198
+DOG,Str+Agi 2000 lean,sprint,58,42,100,,3521
+HORSE,mass x2,sprint,62,42,132,,100000
+DOG,size x0.5,sprint,71,42,157,,1559
+DOG,fat 0,sprint,76,42,143,,2875
+ELK_BIRD,base,sprint,133,42,1659,,10396
+HORSE,mass x1.2,normal,145,42,0,,60000
+HORSE,base,normal,151,42,0,,51983
+DOG,mass x0.7,normal,154,42,0,,2100
+SHEEP,base,sprint,156,42,292,,5198
+ELK_BIRD,Str+Agi 100,sprint,166,42,1550,,8044
+HORSE,Str+Agi 100,normal,185,42,0,,40223
+DRALTHA,Str+Agi 2000 lean,normal,194,42,0,,304916
+WATER_BUFFALO,base,normal,218,42,0,,103966
+SHEEP,base,normal,284,42,0,,4668
+HORSE,Str+Agi 2000,sprint,49,42,109,,65050
+HORSE,Str+Agi 2700,sprint,49,42,107,,74196
+HORSE,fat 100,sprint,65,42,123,,56050
+DOG,mass x2,sprint,85,42,170,,6000
+ELK_BIRD,Str+Agi 2000 lean,sprint,98,42,1815,,12196
+ELK_BIRD,Str+Agi 2000,sprint,100,42,1740,,13010
+HORSE,mass x0.5,normal,123,42,0,,25000
+HORSE,mass x0.7,normal,139,42,0,,35000
+CHEETAH,Str+Agi 100,normal,145,42,0,,4022
+DOG,mass x0.5,normal,175,42,0,,2622
+DOG,mass x3,normal,200,42,0,,9000
+PIG,base,sprint,217,42,452,,6238
+PIG,Str+Agi 2000,normal,326,42,0,,7806
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,,12196
+PIG,Str+Agi 100,normal,546,42,0,,4751
+PIG,Str+Agi 100,normal,547,42,0,,4826
+REINDEER,Str+Agi 2000,sprint,49,42,87,,16913
+HORSE,mass x0.5,sprint,52,42,84,,25000
+WATER_BUFFALO,Str+Agi 2000,sprint,66,42,149,,130100
+HORSE,mass x2,sprint,68,42,141,,100000
+DOG,mass x1.2,sprint,68,42,109,,3600
+HORSE,Str+Agi 100,sprint,81,42,131,,40223
+DOG,mass x3,sprint,83,42,140,,9000
+WATER_BUFFALO,Str+Agi 100,sprint,115,42,211,,80446
+DRALTHA,base,sprint,139,42,218,,215296
+HORSE,mass x0.85,normal,140,42,0,,51919
+REINDEER,base,normal,143,42,0,,13515
+PIG,Str+Agi 2000,sprint,160,42,359,,7806
+PIG,Str+Agi 2000,sprint,169,42,318,,7806
+DOG,size x0.5,normal,174,42,0,,1559
+DOG,fat 0,normal,255,42,0,117,2875
+PIG,base,sprint,258,42,475,104,6238
+HORSE,mass x0.3,sprint,52,42,109,,15000
+HORSE,mass x0.5,sprint,56,42,131,,25000
+DOG,mass x0.5,sprint,59,42,142,,1500
+WATER_BUFFALO,Str+Agi 2000,sprint,70,42,149,,130100
+DRALTHA,Str+Agi 2700,sprint,98,42,194,,370983
+HORSE,Str+Agi 2700,normal,105,42,0,,74196
+HORSE,Str+Agi 2700,normal,115,42,0,,74196
+HORSE,mass x0.5,normal,125,42,0,,25000
+DRALTHA,base,sprint,136,42,297,,259916
+DOG,mass x0.7,normal,153,42,0,,2100
+DOG,fat 0,normal,169,42,0,,2875
+HORSE,Str+Agi 100,normal,186,42,0,,40223
+DRALTHA,Str+Agi 2000 lean,normal,198,42,0,,304916
+SHEEP,Str+Agi 100,sprint,198,42,422,,4022
+DRALTHA,Str+Agi 2000,normal,208,42,0,,325250
+DRALTHA,base,normal,271,42,0,,228111
+HORSE,mass x0.3,sprint,53,42,129,,15000
+HORSE,Str+Agi 2000 lean,sprint,55,42,103,,60983
+HORSE,mass x1.2,sprint,59,42,120,,60000
+REINDEER,base,sprint,64,42,113,,13515
+DOG,fat 100,sprint,72,42,151,,3363
+HORSE,Str+Agi 100,sprint,78,42,144,,40223
+DOG,fat 0,sprint,80,42,167,,2875
+CHEETAH,Str+Agi 2000,normal,84,42,0,,6505
+WATER_BUFFALO,base,sprint,88,42,152,,103966
+HORSE,fat 100,normal,145,42,0,,56050
+HORSE,size of a dog,normal,147,42,0,,3119
+REINDEER,base,normal,156,42,0,,13515
+PIG,Str+Agi 2000,normal,320,42,0,,7806
+SHEEP,base,normal,375,42,0,172,5198
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,14839
+PIG,Str+Agi 100,normal,549,42,0,,4826
+HORSE,Str+Agi 2000,sprint,48,42,86,,65050
+HORSE,size x0.5,sprint,60,42,124,,25991
+HORSE,fat 100,sprint,61,42,124,,56050
+DOG,mass x0.7,sprint,68,42,130,,2100
+REINDEER,Str+Agi 100,sprint,82,42,202,,10458
+WATER_BUFFALO,base,sprint,92,42,149,,103966
+REINDEER,Str+Agi 2000,normal,100,42,0,,16913
+ELK_BIRD,Str+Agi 2000,sprint,102,42,1755,,12509
+DOG,Str+Agi 2000,normal,127,42,0,,3903
+ELK_BIRD,base,sprint,138,42,1667,,11013
+CHEETAH,Str+Agi 100,normal,153,42,0,,4022
+DOG,mass x0.85,normal,164,42,0,,2550
+DOG,size of a horse,normal,176,42,0,,51983
+DOG,mass x0.7,normal,256,42,0,68,3246
+ELK_BIRD,Str+Agi 2000,normal,381,42,0,,11884
+ELK_BIRD,Str+Agi 2000,normal,381,42,0,,13010
+DOG,Str+Agi 2000,sprint,52,42,91,,3903
+HORSE,fat 0,sprint,59,42,118,,47916
+DOG,size x0.5,sprint,68,42,140,,1559
+CHEETAH,Str+Agi 2000,normal,84,42,0,,6505
+ELK_BIRD,Str+Agi 2000,sprint,97,42,1829,,13010
+ELK_BIRD,Str+Agi 2700,sprint,99,42,1785,,14839
+DOG,mass x0.5,normal,146,42,0,,1500
+HORSE,mass x2,normal,155,42,0,,100000
+HORSE,mass x3,normal,161,42,0,,150000
+DOG,mass x0.85,normal,166,42,0,,2550
+DOG,mass x3,normal,179,42,0,,3028
+DOG,Str+Agi 100,normal,214,42,0,,2314
+WATER_BUFFALO,Str+Agi 100,normal,274,42,0,,80446
+SHEEP,base,normal,278,42,0,,5198
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,14839
+PIG,base,normal,515,42,0,11,6238
+HORSE,mass x0.85,sprint,54,42,130,,42500
+DOG,Str+Agi 2700,sprint,55,42,91,,4451
+HORSE,fat 100,sprint,60,42,115,,56050
+REINDEER,base,sprint,61,42,125,,13515
+DOG,mass x3,sprint,78,42,153,,9000
+WATER_BUFFALO,base,sprint,91,42,164,,103966
+DOG,Str+Agi 100,sprint,94,42,199,,2145
+WATER_BUFFALO,Str+Agi 100,sprint,116,42,226,,86679
+DOG,Str+Agi 2700,normal,131,42,0,,4451
+HORSE,size x0.5,normal,146,42,0,,25991
+SHEEP,base,sprint,156,42,281,,5198
+HORSE,Str+Agi 100,normal,188,42,0,,41308
+WATER_BUFFALO,base,normal,212,42,0,,92568
+WATER_BUFFALO,Str+Agi 100,normal,269,42,0,,80446
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,13010
+ELK_BIRD,Str+Agi 100,normal,381,42,0,249,9460
+HORSE,size x0.5,sprint,59,42,116,,25991
+HORSE,fat 100,sprint,62,42,125,,56050
+DOG,size of a horse,sprint,72,42,163,,51983
+DOG,fat 0,sprint,75,42,191,,2875
+HORSE,Str+Agi 100,sprint,85,42,165,,40223
+HORSE,mass x0.3,normal,124,42,0,,15000
+DOG,mass x0.5,normal,143,42,0,,1500
+HORSE,size x0.5,normal,146,42,0,,25991
+DOG,mass x0.5,normal,165,42,0,,3496
+DOG,size of a horse,normal,175,42,0,,51983
+DRALTHA,Str+Agi 2000,normal,202,42,0,,325250
+DRALTHA,Str+Agi 2000,normal,202,42,0,,325250
+DRALTHA,Str+Agi 2000,normal,206,42,0,,325250
+DOG,Str+Agi 100,normal,220,42,0,,2413
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,,12196
+ELK_BIRD,base,normal,378,42,0,,10396
+CHEETAH,Str+Agi 2000,sprint,49,42,79,,6505
+DOG,Str+Agi 2700,sprint,51,42,111,,4451
+HORSE,mass x0.5,sprint,55,42,99,,25000
+HORSE,mass x0.7,sprint,57,42,120,,50901
+DOG,mass x0.5,sprint,59,42,107,,1500
+DOG,mass x2,sprint,83,42,143,,6000
+ELK_BIRD,Str+Agi 2700,sprint,103,42,1758,,14839
+HORSE,Str+Agi 2000 lean,normal,104,42,0,,60983
+HORSE,base,normal,144,42,0,,52937
+HORSE,size of a dog,normal,151,42,0,,3119
+HORSE,mass x3,normal,153,42,0,,51919
+HORSE,mass x1.5,normal,158,42,0,,75000
+DOG,fat 0,normal,171,42,0,,2875
+DOG,fat 100,normal,174,42,0,,3363
+WATER_BUFFALO,base,normal,217,42,0,,103966
+PIG,Str+Agi 2000,normal,325,42,0,,7806
+REINDEER,Str+Agi 2000,sprint,49,42,108,,16913
+HORSE,mass x0.5,sprint,52,42,117,,25000
+HORSE,size x2,sprint,59,42,123,,103966
+HORSE,size x0.5,sprint,59,42,115,,25991
+REINDEER,base,sprint,62,42,156,,13515
+DOG,mass x0.5,sprint,69,42,140,,1500
+REINDEER,Str+Agi 100,sprint,81,42,136,,10458
+DOG,Str+Agi 100,sprint,91,42,171,,2413
+CHEETAH,base,normal,118,42,0,,5198
+DOG,Str+Agi 2000 lean,normal,126,42,0,,3659
+DOG,Str+Agi 2000,normal,126,42,0,,3903
+HORSE,size x2,normal,149,42,0,,103966
+SHEEP,base,sprint,159,42,315,,5198
+DOG,size x2,normal,171,42,0,62,3278
+DOG,Str+Agi 100,normal,220,42,0,,2413
+ELK_BIRD,base,normal,378,42,0,,10396
+HORSE,Str+Agi 2700,sprint,50,42,121,,74196
+HORSE,mass x0.85,sprint,55,42,124,,42500
+HORSE,mass x0.85,sprint,58,42,104,,42500
+HORSE,size of a dog,sprint,60,42,122,,3119
+HORSE,mass x1.5,sprint,69,42,111,,75000
+DOG,mass x2,sprint,74,42,136,,6000
+DRALTHA,Str+Agi 2000 lean,sprint,99,42,168,,304916
+HORSE,Str+Agi 2700,normal,109,42,0,,74196
+HORSE,mass x0.5,normal,123,42,0,,25000
+HORSE,mass x0.7,normal,139,42,0,,35000
+HORSE,fat 0,normal,147,42,0,,47916
+HORSE,mass x1.5,normal,156,42,0,,75000
+DOG,mass x0.85,normal,172,42,0,128,2550
+DOG,size x0.5,normal,176,42,0,,1559
+DOG,mass x1.5,normal,178,42,0,,4500
+ELK_BIRD,base,normal,381,42,0,,10396
+HORSE,Str+Agi 2000,sprint,49,42,95,,65050
+HORSE,Str+Agi 2000 lean,sprint,51,42,110,,60983
+CHEETAH,Str+Agi 100,sprint,62,42,90,,4022
+DOG,size x2,sprint,77,42,180,,6238
+ELK_BIRD,Str+Agi 2000 lean,sprint,98,42,1778,,12196
+REINDEER,Str+Agi 2000,normal,108,42,0,,16913
+DOG,Str+Agi 2700,normal,132,42,0,,4451
+HORSE,size x2,normal,148,42,0,,44284
+HORSE,mass x1.2,normal,149,42,0,,60000
+WATER_BUFFALO,Str+Agi 2000,normal,158,42,0,,99280
+DOG,fat 0,normal,262,42,0,169,2875
+SHEEP,base,normal,280,42,0,,5198
+PIG,Str+Agi 100,sprint,283,42,511,,4826
+PIG,Str+Agi 2000,normal,318,42,0,,6156
+SHEEP,Str+Agi 100,normal,358,42,0,,3232
+PIG,base,normal,519,42,0,344,6238
+HORSE,Str+Agi 2700,sprint,52,42,62,,74196
+DOG,Str+Agi 2000 lean,sprint,54,42,124,,3659
+HORSE,size x0.5,sprint,63,42,137,,25991
+DOG,mass x1.5,sprint,70,42,157,,4500
+DOG,base,sprint,74,42,151,,3119
+DOG,fat 100,sprint,77,42,172,,3363
+DRALTHA,base,sprint,133,42,225,,259916
+HORSE,size x0.5,normal,139,42,0,,25991
+PIG,Str+Agi 2000,sprint,164,42,281,,7806
+DOG,mass x1.5,normal,184,42,0,,4500
+DOG,mass x2,normal,186,42,0,,6000
+DRALTHA,Str+Agi 2000,normal,201,42,0,,325250
+DRALTHA,Str+Agi 2700,normal,204,42,0,,370983
+DRALTHA,Str+Agi 2700,normal,211,42,0,,358360
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,13010
+ELK_BIRD,Str+Agi 100,normal,381,42,0,,8044
+HORSE,Str+Agi 2000 lean,sprint,49,42,99,,60983
+HORSE,Str+Agi 2700,sprint,51,42,91,,74196
+HORSE,Str+Agi 2000 lean,sprint,53,42,101,,60983
+HORSE,mass x0.3,sprint,54,42,135,,15000
+HORSE,fat 0,sprint,59,42,137,,47916
+HORSE,mass x3,sprint,67,42,130,,150000
+DOG,size x0.5,sprint,69,42,168,,1559
+DOG,size x2,sprint,72,42,161,,6238
+HORSE,Str+Agi 2000 lean,normal,111,42,0,,60983
+DOG,Str+Agi 2000 lean,normal,129,42,0,,3659
+DRALTHA,Str+Agi 2000,sprint,177,42,101,73,325250
+DOG,mass x2,normal,185,42,0,,6000
+WATER_BUFFALO,Str+Agi 100,normal,272,42,0,,91880
+ELK_BIRD,base,normal,378,42,0,,10396
+ELK_BIRD,base,normal,378,42,0,,10396
+PIG,base,normal,435,42,0,,5620
+CHEETAH,Str+Agi 2000,sprint,51,42,95,,6505
+HORSE,size x0.5,sprint,59,42,142,,25991
+DOG,base,sprint,75,42,128,,3119
+DOG,Str+Agi 100,sprint,98,42,173,,2413
+ELK_BIRD,Str+Agi 2700,sprint,99,42,1764,,14839
+HORSE,mass x0.5,normal,121,42,0,,25000
+HORSE,mass x0.85,normal,137,42,0,,42500
+DOG,mass x0.3,normal,149,42,0,,900
+DRALTHA,Str+Agi 100,sprint,169,42,366,,205723
+DOG,base,normal,179,42,0,140,3119
+DOG,mass x1.5,sprint,184,42,81,47,3309
+DRALTHA,Str+Agi 2000 lean,normal,201,42,0,,304916
+SHEEP,Str+Agi 2000,normal,209,42,0,,6505
+SHEEP,Str+Agi 2000,normal,212,42,0,,6505
+PIG,Str+Agi 100,sprint,276,42,544,,4826
+PIG,Str+Agi 100,sprint,279,42,613,,4826
+HORSE,mass x0.7,sprint,56,42,130,,35000
+HORSE,size x2,sprint,59,42,115,,103966
+DOG,mass x0.5,sprint,60,42,94,,1500
+HORSE,fat 0,sprint,61,42,106,,47916
+HORSE,mass x0.85,sprint,63,42,101,,42500
+DOG,mass x0.7,sprint,73,42,146,,3309
+DOG,mass x2,sprint,82,42,152,,6000
+SHEEP,Str+Agi 2000,sprint,110,42,200,,6505
+DOG,Str+Agi 2000,normal,126,42,0,,3903
+DOG,mass x0.7,normal,157,42,0,,2100
+ELK_BIRD,Str+Agi 100,sprint,168,42,1555,,8215
+DOG,base,normal,172,42,0,,3119
+DOG,size of a horse,normal,177,42,0,,51983
+DOG,mass x1.2,normal,179,42,0,,3600
+DOG,Str+Agi 100,normal,218,42,0,,2413
+PIG,Str+Agi 100,normal,572,44,0,,4826
+CHEETAH,base,sprint,52,42,78,,5198
+HORSE,mass x1.2,sprint,65,42,139,,60000
+DOG,base,sprint,77,42,148,,3119
+DOG,mass x2,sprint,84,42,159,,6000
+DOG,mass x1.5,sprint,84,42,143,,4500
+DRALTHA,Str+Agi 2000 lean,sprint,103,42,191,,304916
+HORSE,mass x0.5,normal,125,42,0,,25000
+DOG,Str+Agi 2000,normal,126,42,0,,3903
+HORSE,mass x3,normal,161,42,0,,150000
+WATER_BUFFALO,Str+Agi 2000,normal,162,42,0,,130100
+DOG,size of a horse,normal,175,42,0,,51983
+DRALTHA,Str+Agi 2000,normal,199,42,0,,325250
+DRALTHA,Str+Agi 100,normal,343,42,0,,201116
+SHEEP,Str+Agi 100,normal,359,42,0,,4022
+ELK_BIRD,Str+Agi 100,normal,381,42,0,,8044
+PIG,base,normal,436,42,0,,6238
+HORSE,Str+Agi 2000,sprint,54,42,74,,65050
+HORSE,mass x1.5,sprint,67,42,125,,75000
+DOG,mass x1.5,sprint,78,42,166,,4500
+ELK_BIRD,Str+Agi 2000,sprint,101,42,1752,,13010
+HORSE,Str+Agi 2000 lean,normal,110,42,0,,60983
+WATER_BUFFALO,Str+Agi 100,sprint,113,42,201,,80446
+ELK_BIRD,base,sprint,133,42,1625,,10396
+HORSE,fat 100,normal,147,42,0,,56050
+WATER_BUFFALO,Str+Agi 2000,normal,160,42,0,,130100
+DOG,mass x0.7,normal,160,42,0,,2100
+DRALTHA,Str+Agi 100,sprint,172,42,376,,201116
+DRALTHA,Str+Agi 100,sprint,172,42,340,,201116
+DOG,size of a horse,normal,175,42,0,,3153
+DOG,fat 100,normal,176,42,0,,3363
+DOG,mass x1.5,normal,179,42,0,,4500
+HORSE,mass x0.3,normal,212,42,0,61,15000
+HORSE,fat 0,sprint,60,42,97,,47916
+HORSE,size of a dog,sprint,65,42,109,,3119
+HORSE,mass x1.2,sprint,68,42,116,,60000
+DOG,mass x0.7,sprint,70,42,124,,2100
+DOG,size x2,sprint,71,42,170,,6238
+WATER_BUFFALO,base,sprint,91,42,204,,103966
+ELK_BIRD,Str+Agi 2000,sprint,103,42,1784,,13010
+ELK_BIRD,base,sprint,129,42,1598,,10396
+ELK_BIRD,base,sprint,142,42,1625,,10499
+HORSE,mass x1.2,normal,148,42,0,,60000
+DOG,mass x0.3,normal,150,42,0,,900
+HORSE,mass x2,normal,160,42,0,,100000
+DRALTHA,Str+Agi 100,sprint,168,42,334,,201116
+SHEEP,base,normal,288,42,0,163,4871
+PIG,Str+Agi 2000,normal,317,42,0,,5870
+PIG,Str+Agi 100,normal,546,42,0,,4826
+HORSE,Str+Agi 2000 lean,sprint,50,42,84,,60983
+HORSE,mass x1.2,sprint,60,42,129,,60000
+WATER_BUFFALO,Str+Agi 2000,sprint,67,42,102,,130100
+DOG,mass x0.7,sprint,70,42,136,,2100
+DOG,size x0.5,sprint,72,42,163,,1559
+REINDEER,Str+Agi 100,sprint,79,42,159,,10458
+CHEETAH,Str+Agi 2000,normal,87,42,0,,6505
+HORSE,mass x0.5,normal,121,42,0,,25000
+ELK_BIRD,base,sprint,135,42,1643,,10396
+DOG,mass x0.5,normal,148,42,0,,1500
+DOG,base,normal,175,42,0,,2254
+DRALTHA,Str+Agi 2700,normal,204,42,0,,370983
+DRALTHA,base,normal,275,42,0,,259916
+ELK_BIRD,Str+Agi 100,sprint,278,42,1138,123,8044
+PIG,Str+Agi 100,sprint,282,42,558,,4803
+ELK_BIRD,Str+Agi 2000,normal,401,44,0,342,13010
+HORSE,Str+Agi 2000,sprint,50,42,85,,65050
+DOG,mass x0.3,sprint,62,42,146,,900
+HORSE,size x2,sprint,62,42,116,,51410
+HORSE,size of a dog,sprint,64,42,113,,3119
+DOG,mass x0.85,sprint,73,42,137,,2550
+DOG,size of a horse,sprint,74,42,142,,51983
+DOG,size x0.5,sprint,75,42,187,,1559
+DOG,size of a horse,sprint,76,42,148,,51983
+DOG,size x2,sprint,76,42,140,,6238
+HORSE,Str+Agi 2700,normal,113,42,0,,74196
+HORSE,mass x2,normal,161,42,0,,100000
+HORSE,Str+Agi 100,normal,184,42,0,,40223
+DRALTHA,Str+Agi 2000 lean,normal,201,42,0,,304916
+SHEEP,Str+Agi 2000,normal,209,42,0,,6505
+PIG,base,sprint,226,42,454,,6238
+PIG,base,normal,456,44,0,,6353
+DOG,Str+Agi 2000,sprint,54,42,100,,3903
+HORSE,Str+Agi 2000,sprint,54,42,87,,65050
+DOG,Str+Agi 2700,sprint,57,42,98,,4451
+HORSE,mass x1.5,sprint,63,42,124,,75000
+HORSE,mass x1.2,sprint,64,42,113,,60000
+DOG,fat 0,sprint,71,42,158,,2875
+DOG,Str+Agi 2000,normal,129,42,0,,4538
+DOG,Str+Agi 2000 lean,normal,129,42,0,,3659
+DOG,Str+Agi 2700,normal,134,42,0,,4451
+HORSE,base,normal,147,42,0,,51983
+WATER_BUFFALO,Str+Agi 2000,normal,161,42,0,,118437
+DRALTHA,Str+Agi 100,sprint,170,42,292,,201116
+SHEEP,Str+Agi 100,sprint,198,42,364,,4022
+WATER_BUFFALO,base,normal,217,42,0,,103966
+PIG,base,sprint,328,42,213,130,5534
+WATER_BUFFALO,Str+Agi 100,normal,359,42,0,210,80446
+HORSE,Str+Agi 2000 lean,sprint,48,42,79,,60983
+DOG,Str+Agi 2000 lean,sprint,53,42,115,,3659
+DOG,Str+Agi 2000 lean,sprint,55,42,100,,3659
+HORSE,mass x1.5,sprint,62,42,102,,75000
+HORSE,size x0.5,sprint,63,42,118,,25991
+DOG,mass x0.5,sprint,63,42,143,,1500
+DOG,mass x0.85,sprint,66,42,163,,2550
+DOG,mass x0.85,sprint,71,42,133,,2550
+HORSE,Str+Agi 100,sprint,79,42,150,,40223
+HORSE,fat 100,normal,146,42,0,,56050
+DRALTHA,Str+Agi 100,sprint,169,42,350,,193255
+WATER_BUFFALO,base,normal,212,42,0,,103966
+DOG,mass x3,normal,276,42,0,69,9000
+SHEEP,base,normal,286,42,0,,5198
+ELK_BIRD,Str+Agi 2700,normal,381,42,0,,15467
+PIG,Str+Agi 100,normal,548,42,0,,4826
+HORSE,Str+Agi 2000,sprint,52,42,110,,65050
+DOG,size x0.5,sprint,66,42,164,,1559
+WATER_BUFFALO,Str+Agi 2000,sprint,69,42,120,,130100
+CHEETAH,Str+Agi 2000,normal,87,42,0,,6505
+DOG,Str+Agi 100,sprint,93,42,188,,2413
+DRALTHA,Str+Agi 2000 lean,sprint,98,42,222,,304916
+DRALTHA,Str+Agi 2700,sprint,101,42,245,,370983
+DOG,fat 100,normal,175,42,0,,3363
+DOG,size x0.5,normal,175,42,0,,1559
+HORSE,Str+Agi 100,normal,182,42,0,,40223
+DOG,mass x1.5,normal,187,42,0,,4500
+DOG,mass x2,normal,187,42,0,,6000
+DRALTHA,Str+Agi 2000 lean,normal,201,42,0,,304916
+PIG,base,sprint,216,42,409,,6238
+DOG,Str+Agi 100,normal,308,42,0,62,2413
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,13010
+HORSE,base,sprint,61,42,124,,51983
+HORSE,mass x0.3,sprint,62,42,126,14,15000
+CHEETAH,Str+Agi 2000,normal,87,42,0,,6505
+ELK_BIRD,Str+Agi 2000 lean,sprint,99,42,1800,,12196
+CHEETAH,base,normal,116,42,0,,5198
+HORSE,Str+Agi 2700,normal,118,42,0,,74196
+DOG,mass x0.5,normal,154,42,0,,2903
+DOG,mass x0.7,normal,165,42,0,,3059
+DOG,size of a horse,normal,170,42,0,,51983
+DOG,mass x1.5,normal,175,42,0,,4500
+REINDEER,Str+Agi 100,normal,184,42,0,,11831
+DOG,mass x2,normal,190,42,0,,6000
+DOG,mass x3,normal,190,42,0,,9000
+WATER_BUFFALO,base,normal,215,42,0,,103966
+WATER_BUFFALO,base,normal,215,42,0,,103966
+REINDEER,base,normal,230,42,0,68,12562
+HORSE,Str+Agi 2700,sprint,53,42,99,,74196
+HORSE,mass x0.7,sprint,56,42,122,,35000
+DOG,mass x0.5,sprint,61,42,115,,1500
+DOG,fat 0,sprint,66,42,135,,2875
+DOG,base,sprint,73,42,187,,3119
+DRALTHA,Str+Agi 2700,sprint,103,42,200,,370983
+HORSE,mass x0.3,normal,124,42,0,,15000
+WATER_BUFFALO,Str+Agi 2000,normal,155,42,0,,124359
+HORSE,mass x1.5,normal,162,42,0,,75000
+DOG,size x2,normal,169,42,0,,6238
+DOG,size x2,normal,172,42,0,,2174
+DRALTHA,Str+Agi 2000 lean,normal,202,42,0,,304916
+PIG,Str+Agi 2000,normal,315,42,0,,7806
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,14839
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,11384
+PIG,Str+Agi 100,normal,548,42,0,,4854
+CHEETAH,base,sprint,53,42,93,,5198
+HORSE,Str+Agi 2700,sprint,53,42,73,,74196
+DOG,Str+Agi 2700,sprint,55,42,102,,4451
+CHEETAH,Str+Agi 100,sprint,60,42,153,,4022
+DOG,mass x0.3,sprint,63,42,98,,900
+HORSE,size of a dog,sprint,64,42,109,,3119
+ELK_BIRD,Str+Agi 2700,sprint,105,42,1759,,14342
+DOG,Str+Agi 2000 lean,normal,124,42,0,,3659
+HORSE,fat 100,normal,146,42,0,,56050
+HORSE,fat 100,normal,150,42,0,,56050
+PIG,Str+Agi 2000,sprint,160,42,330,,7806
+DOG,Str+Agi 100,normal,219,42,0,,2531
+DOG,Str+Agi 100,normal,303,42,0,198,2413
+PIG,Str+Agi 2000,normal,319,42,0,,7659
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,319,12196
+ELK_BIRD,Str+Agi 2000 lean,normal,382,42,0,207,12196
+REINDEER,Str+Agi 2000,sprint,49,42,111,,16913
+HORSE,size x2,sprint,60,42,130,,103966
+HORSE,size x2,sprint,61,42,105,,103966
+HORSE,size x0.5,sprint,61,42,109,,25991
+HORSE,mass x2,sprint,64,42,113,,100000
+DOG,mass x0.5,sprint,65,42,143,,1500
+HORSE,mass x1.2,sprint,70,42,120,,60000
+DOG,mass x1.5,sprint,70,42,147,,4500
+DOG,mass x1.5,sprint,76,42,132,,4500
+CHEETAH,Str+Agi 2000,normal,84,42,0,,6505
+HORSE,mass x0.7,normal,141,42,0,,48865
+DRALTHA,base,sprint,152,42,343,60,259916
+ELK_BIRD,Str+Agi 100,sprint,169,42,1481,,8044
+ELK_BIRD,Str+Agi 100,sprint,170,42,1526,,8044
+DOG,mass x1.2,normal,176,42,0,,1890
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,8044
+CHEETAH,Str+Agi 2000,sprint,47,42,98,,6505
+REINDEER,base,sprint,62,42,138,,13515
+HORSE,mass x1.5,sprint,63,42,127,,75000
+HORSE,base,sprint,64,42,89,,51983
+DOG,mass x1.2,sprint,78,42,165,,3600
+ELK_BIRD,Str+Agi 2700,sprint,104,42,1810,,14839
+DOG,Str+Agi 2700,normal,126,42,0,,4451
+SHEEP,base,sprint,153,42,311,,5198
+SHEEP,base,sprint,157,42,347,,5198
+PIG,Str+Agi 2000,sprint,161,42,314,,7806
+DOG,base,normal,176,42,0,,3119
+DRALTHA,Str+Agi 2700,normal,208,42,0,,370983
+DRALTHA,Str+Agi 100,normal,349,42,0,,201116
+SHEEP,Str+Agi 100,normal,355,42,0,,4022
+SHEEP,Str+Agi 100,normal,360,42,0,,4022
+ELK_BIRD,base,normal,378,42,0,,10396
+DOG,Str+Agi 2000 lean,sprint,52,42,108,,3659
+HORSE,mass x0.85,sprint,64,42,106,,42500
+CHEETAH,Str+Agi 100,sprint,64,42,137,,4022
+HORSE,size x0.5,sprint,65,42,82,,25991
+HORSE,mass x2,sprint,68,42,85,,100000
+HORSE,mass x2,sprint,70,42,166,,100000
+DOG,mass x0.7,sprint,74,42,143,,3059
+DOG,mass x1.2,sprint,78,42,132,,3600
+DOG,Str+Agi 2700,normal,132,42,0,,4451
+CHEETAH,Str+Agi 100,normal,146,42,0,,4022
+HORSE,size of a dog,normal,149,42,0,,3119
+WATER_BUFFALO,Str+Agi 2000,normal,153,42,0,,118437
+PIG,Str+Agi 2000,sprint,159,42,261,,7806
+DRALTHA,Str+Agi 100,sprint,166,42,371,,201116
+DOG,mass x0.85,normal,170,42,0,,2550
+DOG,mass x1.5,normal,185,42,0,,4500
+DOG,Str+Agi 2000,sprint,52,42,96,,3903
+DOG,mass x0.3,sprint,58,42,143,,900
+HORSE,size of a dog,sprint,60,42,123,,3119
+HORSE,mass x1.2,sprint,63,42,92,,60000
+WATER_BUFFALO,Str+Agi 2000,sprint,65,42,128,,130100
+HORSE,mass x2,sprint,69,42,110,,100000
+HORSE,Str+Agi 100,sprint,76,42,184,,40223
+HORSE,Str+Agi 2000 lean,normal,104,42,0,,60983
+HORSE,mass x0.5,normal,122,42,0,,25000
+HORSE,mass x2,normal,145,42,0,,51919
+HORSE,mass x1.5,normal,153,42,0,,75000
+WATER_BUFFALO,Str+Agi 2000,normal,159,42,0,109,130100
+DOG,mass x1.5,normal,173,42,0,,4500
+HORSE,Str+Agi 100,normal,184,42,0,,40223
+DOG,mass x1.5,normal,187,42,0,,4500
+ELK_BIRD,Str+Agi 2700,normal,381,42,0,,13077
+HORSE,fat 0,sprint,58,42,112,,47916
+HORSE,size of a dog,sprint,61,42,112,,3119
+HORSE,base,sprint,62,42,121,,51983
+HORSE,mass x3,sprint,65,42,125,,150000
+DOG,mass x0.85,sprint,67,42,120,,2550
+DOG,Str+Agi 100,sprint,96,42,183,,2413
+DRALTHA,Str+Agi 2000 lean,sprint,96,42,226,,300496
+CHEETAH,base,normal,110,42,0,,5198
+HORSE,Str+Agi 2000,normal,113,42,0,84,65050
+CHEETAH,base,normal,118,42,0,,5198
+HORSE,mass x3,normal,162,42,0,113,150000
+PIG,Str+Agi 2000,sprint,164,42,249,,7806
+ELK_BIRD,Str+Agi 100,sprint,170,42,1553,,8044
+SHEEP,Str+Agi 2000,normal,208,42,0,,6505
+PIG,base,normal,440,42,0,183,6238
+PIG,Str+Agi 100,normal,553,42,0,,4826
+CHEETAH,Str+Agi 2000,sprint,44,42,74,,6505
+HORSE,Str+Agi 2000,sprint,51,42,99,,65050
+DOG,fat 100,sprint,76,42,138,,3363
+CHEETAH,Str+Agi 2000,normal,87,42,0,,6505
+ELK_BIRD,Str+Agi 2700,sprint,100,42,1778,,14839
+DRALTHA,Str+Agi 2000,sprint,103,42,151,,325250
+HORSE,Str+Agi 2700,normal,113,42,0,,74196
+HORSE,mass x0.7,normal,142,42,0,,35000
+HORSE,mass x1.5,normal,150,42,0,,75000
+DOG,base,normal,175,42,0,,3119
+DOG,mass x1.2,normal,177,42,0,,3600
+DOG,mass x1.5,normal,183,42,0,,4500
+SHEEP,Str+Agi 2000,normal,208,42,0,,5415
+SHEEP,base,normal,372,42,0,174,3389
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,,12196
+PIG,Str+Agi 100,normal,552,42,0,,5577
+HORSE,mass x0.3,sprint,53,42,131,,15000
+DOG,Str+Agi 2000 lean,sprint,56,42,129,,3659
+CHEETAH,Str+Agi 100,sprint,61,42,138,,4022
+DOG,mass x0.5,sprint,62,42,86,,1500
+DOG,mass x0.7,sprint,69,42,151,,2100
+HORSE,mass x1.5,sprint,75,42,115,,75000
+REINDEER,Str+Agi 100,sprint,80,42,163,,10458
+REINDEER,Str+Agi 2000,normal,106,42,0,,16913
+HORSE,Str+Agi 2000 lean,normal,110,42,0,,60983
+HORSE,mass x0.7,normal,138,42,0,,35000
+HORSE,fat 0,normal,144,42,0,,47916
+DOG,size x2,normal,172,42,0,,6238
+DOG,Str+Agi 100,normal,221,42,0,,2413
+PIG,Str+Agi 100,sprint,277,42,488,,4826
+ELK_BIRD,Str+Agi 2000,normal,381,42,0,,13010
+PIG,base,normal,438,42,0,,4406
+HORSE,mass x0.5,sprint,52,42,113,,25000
+DOG,Str+Agi 2000,sprint,54,42,117,,3903
+HORSE,size x0.5,sprint,59,42,124,,25991
+HORSE,mass x0.7,sprint,60,42,143,,35000
+HORSE,base,sprint,62,42,107,,51983
+HORSE,mass x3,sprint,67,42,147,,150000
+DOG,fat 100,sprint,80,42,132,,3363
+ELK_BIRD,Str+Agi 2000,sprint,98,42,1812,,13010
+DRALTHA,Str+Agi 2700,sprint,100,42,178,,347922
+DRALTHA,Str+Agi 2000 lean,sprint,101,42,216,,304916
+HORSE,mass x0.3,normal,121,42,0,,15000
+HORSE,size x2,normal,146,42,0,,103966
+DOG,mass x2,normal,186,42,0,,6000
+SHEEP,Str+Agi 2000,normal,204,42,0,,5532
+DRALTHA,Str+Agi 100,normal,344,42,0,,184943
+ELK_BIRD,Str+Agi 2000,normal,378,42,0,,7016
+DOG,Str+Agi 2000 lean,sprint,53,42,96,,3659
+HORSE,mass x1.5,sprint,63,42,123,,75000
+DOG,mass x0.5,sprint,65,42,92,,1500
+DOG,mass x3,sprint,78,42,110,,9000
+DRALTHA,Str+Agi 2700,sprint,99,42,229,,370983
+REINDEER,Str+Agi 2000,normal,111,42,0,,16913
+DOG,Str+Agi 2000 lean,normal,125,42,0,,3659
+HORSE,mass x0.7,normal,135,42,0,,35000
+HORSE,mass x0.85,normal,136,42,0,,42500
+HORSE,base,normal,143,42,0,,51983
+SHEEP,base,sprint,154,42,328,,5198
+DOG,mass x0.3,normal,163,42,0,,2922
+DOG,fat 0,normal,170,42,0,,2875
+DOG,mass x1.2,normal,180,42,0,,3600
+REINDEER,Str+Agi 100,normal,275,42,0,89,10458
+WATER_BUFFALO,Str+Agi 100,normal,277,42,0,,71077
+DOG,Str+Agi 2700,sprint,56,42,133,,4451
+DOG,Str+Agi 2000,sprint,56,42,98,,3903
+DOG,fat 0,sprint,73,42,173,,2875
+DOG,base,sprint,75,42,148,,3119
+HORSE,Str+Agi 100,sprint,83,42,147,,40223
+DRALTHA,Str+Agi 2000 lean,sprint,96,42,207,,304916
+HORSE,Str+Agi 2700,normal,107,42,0,,74196
+REINDEER,Str+Agi 2000,normal,111,42,0,,16913
+DOG,mass x0.3,normal,153,42,0,,900
+HORSE,mass x1.2,normal,153,42,0,,60000
+WATER_BUFFALO,Str+Agi 2000,normal,159,42,0,,130100
+PIG,Str+Agi 2000,sprint,162,42,286,,6729
+DOG,fat 100,normal,173,42,0,,3363
+HORSE,Str+Agi 100,normal,184,42,0,,44320
+DOG,mass x2,normal,185,42,0,,6000
+PIG,base,normal,442,42,0,,5620
+HORSE,fat 0,sprint,62,42,117,,47916
+DOG,mass x1.2,sprint,76,42,133,,3600
+WATER_BUFFALO,base,sprint,90,42,194,,103966
+HORSE,Str+Agi 2000 lean,normal,106,42,0,,60983
+WATER_BUFFALO,Str+Agi 100,sprint,112,42,231,,80446
+HORSE,Str+Agi 2000 lean,normal,112,42,0,,60983
+ELK_BIRD,base,sprint,129,42,1658,,10396
+HORSE,mass x0.7,normal,136,42,0,,35000
+PIG,Str+Agi 2000,sprint,165,42,350,,7806
+DOG,fat 100,normal,173,42,0,,3363
+DOG,base,normal,177,42,0,,3119
+DOG,Str+Agi 100,normal,219,42,0,,2338
+DRALTHA,base,normal,273,42,0,,259916
+DRALTHA,base,normal,277,42,0,,235800
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,8044
+ELK_BIRD,base,normal,381,42,0,,10705
+REINDEER,Str+Agi 2000,sprint,54,42,101,,16913
+DOG,Str+Agi 2000,sprint,58,42,134,,3903
+DOG,fat 0,sprint,69,42,153,,2875
+DOG,mass x1.2,sprint,70,42,148,,3600
+DOG,mass x3,sprint,85,42,148,,9000
+DRALTHA,Str+Agi 2000 lean,sprint,95,42,177,,304916
+DRALTHA,Str+Agi 2000 lean,sprint,100,42,187,,304916
+HORSE,mass x0.3,normal,123,42,0,,15000
+HORSE,size x0.5,normal,148,42,0,,25991
+HORSE,size x2,normal,149,42,0,,28795
+HORSE,mass x1.5,normal,151,42,0,,31213
+HORSE,size x2,sprint,164,42,67,38,103966
+DOG,mass x3,normal,191,42,0,,3590
+DRALTHA,Str+Agi 2000 lean,normal,196,42,0,,304916
+PIG,base,sprint,219,42,422,,6238
+ELK_BIRD,Str+Agi 2700,normal,381,42,0,,14839
+CHEETAH,base,sprint,54,42,116,,5198
+HORSE,mass x1.5,sprint,62,42,142,,75000
+HORSE,base,sprint,63,42,108,,51983
+DOG,size x0.5,sprint,72,42,137,,1559
+DOG,mass x3,sprint,76,42,133,,9000
+CHEETAH,Str+Agi 2000,normal,85,42,0,,6505
+WATER_BUFFALO,base,sprint,96,42,165,,103966
+DOG,Str+Agi 2000,normal,129,42,0,,3903
+CHEETAH,Str+Agi 100,normal,144,42,0,,4022
+REINDEER,base,normal,148,42,0,,13515
+DOG,mass x0.5,normal,158,42,0,,3184
+DOG,mass x2,normal,187,42,0,,6000
+DOG,mass x3,normal,194,42,0,,9000
+DRALTHA,Str+Agi 2700,normal,206,42,0,,370983
+HORSE,mass x1.5,normal,245,42,0,80,75000
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,11811
+DOG,mass x0.5,sprint,64,42,126,,1500
+DOG,mass x0.7,sprint,67,42,136,,2100
+DOG,mass x3,sprint,84,42,151,,9000
+ELK_BIRD,Str+Agi 2000 lean,sprint,99,42,1785,,11920
+DOG,Str+Agi 2000,normal,129,42,0,,3903
+HORSE,mass x0.7,normal,135,42,0,,35000
+REINDEER,base,normal,144,42,0,,13515
+HORSE,size x0.5,normal,147,42,0,,25991
+HORSE,size x0.5,normal,149,42,0,57,25991
+HORSE,fat 0,normal,150,42,0,,47916
+HORSE,size x2,normal,152,42,0,,103966
+DOG,fat 100,normal,177,42,0,,3363
+WATER_BUFFALO,base,normal,212,42,0,,95620
+WATER_BUFFALO,Str+Agi 100,normal,270,42,0,,80446
+DRALTHA,Str+Agi 2700,normal,271,42,0,95,375756
+DRALTHA,base,normal,273,42,0,,259916
+DOG,Str+Agi 2000,sprint,54,42,104,,3903
+CHEETAH,base,sprint,54,42,106,,5198
+REINDEER,Str+Agi 2000,sprint,54,42,93,,16913
+DOG,Str+Agi 2000 lean,sprint,56,42,102,,3659
+REINDEER,base,sprint,57,42,107,,13515
+CHEETAH,Str+Agi 100,sprint,60,42,132,,4022
+DOG,fat 0,sprint,78,42,133,,2875
+REINDEER,Str+Agi 100,sprint,82,42,145,,10458
+DOG,Str+Agi 100,sprint,91,42,199,,2413
+HORSE,Str+Agi 2000,normal,102,42,0,,65050
+DRALTHA,Str+Agi 2700,sprint,103,42,206,,370983
+HORSE,mass x0.5,normal,122,42,0,,25000
+HORSE,fat 100,normal,150,42,0,,50652
+HORSE,mass x2,normal,160,42,0,,100000
+DOG,mass x3,normal,192,42,0,,9000
+ELK_BIRD,base,normal,378,42,0,,7744
+HORSE,mass x1.2,sprint,56,42,107,,60000
+HORSE,size of a dog,sprint,66,42,131,,3119
+HORSE,mass x3,sprint,68,42,114,,150000
+DOG,size of a horse,sprint,76,42,143,,51983
+DOG,Str+Agi 100,sprint,90,42,179,,2413
+HORSE,Str+Agi 2000 lean,normal,105,42,0,,60983
+HORSE,Str+Agi 2000 lean,normal,110,42,0,,60983
+HORSE,mass x0.85,normal,137,42,0,,45811
+ELK_BIRD,base,sprint,137,42,1655,,7478
+HORSE,base,normal,151,42,0,,51983
+DOG,fat 0,normal,177,42,0,,2875
+SHEEP,Str+Agi 100,sprint,200,42,423,,4022
+DRALTHA,Str+Agi 2000,normal,203,42,0,,272973
+DOG,mass x1.2,normal,264,42,0,90,3600
+DRALTHA,base,normal,281,42,0,,251178
+PIG,Str+Agi 100,sprint,281,42,554,,4826
+CHEETAH,Str+Agi 2000,sprint,46,42,97,,6505
+REINDEER,Str+Agi 2000,sprint,50,42,91,,16913
+HORSE,mass x0.3,sprint,52,42,111,,15000
+HORSE,base,sprint,66,42,117,,51983
+DOG,mass x3,sprint,85,42,141,,9000
+WATER_BUFFALO,Str+Agi 100,sprint,115,42,206,,80446
+DOG,Str+Agi 2000 lean,normal,125,42,0,,3659
+DOG,Str+Agi 2700,normal,131,42,0,,4451
+SHEEP,base,sprint,156,42,316,,5198
+DRALTHA,Str+Agi 100,sprint,165,42,372,,201116
+DOG,base,normal,174,42,0,156,3119
+DOG,fat 0,normal,174,42,0,,3021
+REINDEER,Str+Agi 100,normal,179,42,0,,10458
+DOG,Str+Agi 2700,normal,219,42,0,125,4108
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,8044
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,8049
+HORSE,mass x0.3,sprint,54,42,93,,15000
+DOG,Str+Agi 2700,sprint,55,42,112,,4451
+HORSE,mass x0.85,sprint,61,42,123,,42500
+HORSE,size of a dog,sprint,61,42,111,,3119
+DOG,fat 0,sprint,72,42,153,,2875
+ELK_BIRD,Str+Agi 2000 lean,sprint,93,42,1803,,12196
+HORSE,Str+Agi 2000,normal,115,42,0,,65050
+CHEETAH,base,normal,118,42,0,,5198
+DOG,Str+Agi 2000 lean,normal,129,42,0,,3659
+REINDEER,base,normal,153,42,0,,13515
+DOG,mass x0.7,normal,162,42,0,,2100
+HORSE,mass x2,normal,163,42,0,,100000
+DOG,mass x1.2,normal,176,42,0,,3600
+DRALTHA,Str+Agi 2000 lean,normal,198,42,0,,304916
+DRALTHA,base,normal,278,42,0,,259916
+WATER_BUFFALO,Str+Agi 100,normal,354,42,0,203,80446
+REINDEER,Str+Agi 2000,sprint,52,42,112,,16913
+HORSE,mass x0.7,sprint,55,42,106,,35000
+HORSE,fat 100,sprint,65,42,120,,56050
+WATER_BUFFALO,Str+Agi 100,sprint,113,42,248,,80446
+HORSE,Str+Agi 2000,normal,113,42,0,,65050
+CHEETAH,base,normal,115,42,0,,5198
+DOG,Str+Agi 2000,normal,126,42,0,,3903
+HORSE,mass x0.85,normal,135,42,0,,42500
+HORSE,mass x1.2,normal,147,42,0,,60000
+DOG,Str+Agi 2700,sprint,151,42,94,18,4451
+HORSE,mass x3,normal,160,42,0,,150000
+DOG,mass x1.2,normal,176,42,0,,3153
+DOG,mass x1.2,normal,181,42,0,,3600
+SHEEP,Str+Agi 100,sprint,194,42,367,,4022
+SHEEP,base,normal,279,42,0,,5198
+PIG,Str+Agi 2000,normal,411,42,0,225,7806
+CHEETAH,Str+Agi 2000,sprint,47,42,92,,6505
+HORSE,Str+Agi 2700,sprint,49,42,129,,74196
+HORSE,mass x0.7,sprint,56,42,99,,35000
+HORSE,mass x0.7,sprint,59,42,100,,35000
+HORSE,base,sprint,64,42,120,,50392
+HORSE,size x2,sprint,64,42,151,,103966
+DOG,fat 100,sprint,70,42,151,,3363
+REINDEER,Str+Agi 2000,normal,106,42,0,,16913
+SHEEP,Str+Agi 2000,sprint,111,42,217,,6505
+HORSE,Str+Agi 2000,normal,111,42,0,,65050
+HORSE,size x2,normal,142,42,0,,103966
+HORSE,size of a dog,normal,145,42,0,97,3119
+HORSE,size of a dog,normal,149,42,0,,3119
+HORSE,mass x1.5,normal,152,42,0,,75000
+DOG,mass x3,normal,192,42,0,,9000
+PIG,base,sprint,216,42,460,,6238
+DOG,mass x0.7,sprint,66,42,119,,2100
+DOG,size x2,sprint,73,42,124,,6238
+DOG,mass x0.85,sprint,73,42,136,,2550
+DRALTHA,Str+Agi 2000,sprint,102,42,163,,325250
+DRALTHA,base,sprint,134,42,288,,238363
+HORSE,size of a dog,normal,143,42,0,,3119
+HORSE,size of a dog,normal,144,42,0,,3119
+HORSE,base,normal,144,42,0,,51983
+REINDEER,base,normal,148,42,0,,13515
+DOG,mass x0.85,normal,166,42,0,,2550
+DOG,size x0.5,normal,170,42,0,,1559
+DOG,size of a horse,normal,173,42,0,,51983
+DOG,mass x2,normal,186,42,0,,6000
+DOG,mass x3,normal,195,42,0,,9000
+WATER_BUFFALO,Str+Agi 100,normal,272,42,0,,85812
+DRALTHA,base,normal,283,42,0,,259916
+DOG,base,sprint,68,42,77,,3119
+HORSE,mass x3,sprint,68,42,143,,150000
+WATER_BUFFALO,Str+Agi 2000,sprint,69,42,97,,130100
+DOG,size of a horse,sprint,74,42,139,,51983
+ELK_BIRD,Str+Agi 2000,sprint,100,42,1806,,13010
+HORSE,mass x0.3,normal,123,42,0,,15000
+HORSE,size x0.5,normal,147,42,0,,36294
+HORSE,mass x1.5,normal,154,42,0,,75000
+DOG,mass x0.85,normal,170,42,0,,2550
+DOG,fat 100,normal,172,42,0,,3363
+SHEEP,Str+Agi 100,sprint,198,42,376,,4022
+WATER_BUFFALO,base,normal,211,42,0,,103966
+PIG,Str+Agi 2000,normal,318,42,0,,6416
+ELK_BIRD,base,normal,378,42,0,,6794
+ELK_BIRD,Str+Agi 2700,normal,381,42,0,,14839
+ELK_BIRD,Str+Agi 2000 lean,normal,381,42,0,,12196
+CHEETAH,Str+Agi 2000,sprint,50,42,98,,6505
+HORSE,mass x0.5,sprint,52,42,95,,25000
+HORSE,Str+Agi 2000,sprint,52,42,114,,65050
+HORSE,base,sprint,59,42,142,,51983
+HORSE,fat 0,sprint,63,42,149,,47916
+DOG,size x2,sprint,73,42,160,,6238
+DOG,fat 0,sprint,73,42,139,,2875
+DOG,mass x1.2,sprint,76,42,140,,3600
+DOG,mass x1.5,sprint,80,42,152,,4500
+DOG,mass x1.5,sprint,83,42,201,,4500
+ELK_BIRD,Str+Agi 2000,sprint,99,42,1803,,13010
+DOG,Str+Agi 2000,normal,126,42,0,,3903
+HORSE,mass x2,normal,163,42,0,,100000
+DOG,size x0.5,normal,171,42,0,,2184
+DRALTHA,Str+Agi 2700,normal,205,42,0,,281817
+SHEEP,Str+Agi 2000,normal,211,42,0,,6505
+HORSE,Str+Agi 2000,sprint,48,42,93,,65050
+DOG,Str+Agi 2000 lean,sprint,56,42,112,,3659
+CHEETAH,Str+Agi 100,sprint,64,42,103,,4022
+DOG,size x2,sprint,71,42,152,,3184
+HORSE,Str+Agi 100,sprint,73,42,140,,40223
+HORSE,Str+Agi 100,sprint,76,42,147,,40223
+DRALTHA,base,sprint,134,42,281,,217859
+DOG,mass x0.3,normal,146,42,0,,2809
+HORSE,size x2,normal,146,42,0,,103966
+HORSE,size x0.5,normal,147,42,0,,25991
+CHEETAH,Str+Agi 100,normal,149,42,0,93,4022
+PIG,Str+Agi 2000,sprint,157,42,267,,7806
+DOG,mass x0.7,normal,161,42,0,,2100
+DOG,mass x2,normal,186,42,0,,6000
+PIG,base,sprint,222,42,445,,6238
+DRALTHA,Str+Agi 100,normal,348,42,0,,201116
+DOG,Str+Agi 2000,sprint,54,42,114,,3903
+CHEETAH,base,sprint,54,42,101,,5198
+HORSE,mass x0.5,sprint,56,42,89,,25000
+WATER_BUFFALO,Str+Agi 2000,sprint,67,42,149,,130100
+DOG,base,sprint,72,42,148,,3119
+DOG,size of a horse,sprint,74,42,139,,51983
+DOG,size x0.5,sprint,76,42,122,,1559
+DOG,mass x0.85,sprint,78,42,156,,2550
+CHEETAH,Str+Agi 2000,normal,85,42,0,,6505
+HORSE,Str+Agi 2000,normal,106,42,0,,65050
+CHEETAH,Str+Agi 100,normal,151,42,0,,4022
+HORSE,mass x1.2,normal,154,42,0,,60000
+SHEEP,base,sprint,156,42,286,,5198
+DOG,size of a horse,normal,177,42,0,,3246
+SHEEP,Str+Agi 100,normal,358,42,0,,4444
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,,10847
+REINDEER,Str+Agi 2000,sprint,50,42,89,,16913
+HORSE,mass x0.85,sprint,54,42,113,,42500
+DOG,Str+Agi 2000,sprint,54,42,95,,3903
+HORSE,mass x3,sprint,71,42,130,,150000
+DOG,mass x2,sprint,79,42,165,,6000
+DOG,mass x2,sprint,80,42,129,,6000
+SHEEP,Str+Agi 2000,sprint,110,42,181,,6505
+DRALTHA,base,sprint,136,42,253,,259916
+HORSE,fat 0,normal,139,42,0,,47916
+HORSE,mass x0.85,normal,142,42,0,,42500
+HORSE,mass x0.85,normal,142,42,0,,42500
+ELK_BIRD,Str+Agi 100,sprint,167,42,1543,,8044
+DOG,mass x0.85,normal,170,42,0,,2550
+DRALTHA,Str+Agi 2000 lean,normal,205,42,0,,304916
+SHEEP,Str+Agi 2000,normal,207,42,0,,6505
+SHEEP,Str+Agi 100,normal,364,42,0,,4180
+CHEETAH,Str+Agi 2000,sprint,50,42,88,,6505
+DOG,Str+Agi 2700,sprint,55,42,76,,4451
+REINDEER,base,sprint,57,42,104,,13515
+HORSE,mass x3,sprint,65,42,139,,150000
+HORSE,mass x2,sprint,67,42,123,,100000
+DOG,base,sprint,69,42,159,,3119
+DOG,size x2,sprint,70,42,145,,6238
+ELK_BIRD,Str+Agi 2700,sprint,103,42,1752,,14839
+DOG,Str+Agi 2700,normal,129,42,0,,4451
+WATER_BUFFALO,Str+Agi 2000,normal,154,42,0,,120806
+DOG,size x0.5,normal,175,42,0,,1559
+DRALTHA,base,normal,279,42,0,,259916
+SHEEP,base,normal,280,42,0,,5198
+PIG,Str+Agi 100,sprint,283,42,623,,4826
+ELK_BIRD,Str+Agi 2700,normal,378,42,0,,14064
+ELK_BIRD,base,normal,378,42,0,,10396
+REINDEER,Str+Agi 2000,sprint,50,42,112,,16913
+HORSE,Str+Agi 2700,sprint,53,42,139,,74196
+WATER_BUFFALO,Str+Agi 2000,sprint,62,42,140,,125543
+HORSE,fat 100,sprint,65,42,95,,56050
+HORSE,mass x3,sprint,66,42,144,,150000
+DOG,mass x1.5,sprint,75,42,131,,4500
+DOG,mass x1.2,sprint,81,42,172,,3600
+DOG,mass x2,sprint,82,42,179,,6000
+WATER_BUFFALO,base,sprint,92,42,165,,103966
+DOG,Str+Agi 100,sprint,94,42,182,,2413
+DRALTHA,Str+Agi 2000 lean,sprint,95,42,187,,304916
+REINDEER,Str+Agi 2000,normal,104,42,0,,16913
+SHEEP,Str+Agi 2000,sprint,111,42,218,,6505
+DOG,mass x1.2,normal,172,42,0,81,3600
+DOG,size x0.5,normal,175,42,0,,1559
+SHEEP,Str+Agi 2000,normal,201,42,0,,5590
+HORSE,mass x0.7,sprint,54,42,104,,35000
+DOG,mass x0.85,sprint,67,42,157,,2550
+REINDEER,Str+Agi 100,sprint,73,42,168,,10458
+HORSE,mass x3,sprint,73,42,144,,150000
+HORSE,Str+Agi 100,sprint,75,42,153,,40223
+DRALTHA,Str+Agi 2000,sprint,102,42,228,,325250
+ELK_BIRD,Str+Agi 2700,sprint,103,42,1792,,14839
+SHEEP,Str+Agi 2000,sprint,111,42,224,,4453
+DRALTHA,base,sprint,138,42,251,,259916
+HORSE,fat 0,normal,139,42,0,,47916
+DRALTHA,base,sprint,143,42,310,,251178
+HORSE,mass x0.85,normal,144,42,0,143,42500
+HORSE,fat 0,normal,146,42,0,,47916
+HORSE,mass x2,normal,158,42,0,,100000
+DRALTHA,Str+Agi 100,sprint,200,42,375,115,201116
+REINDEER,Str+Agi 100,normal,270,42,0,110,10458
+CHEETAH,Str+Agi 2000,sprint,51,42,92,,6505
+DOG,Str+Agi 2000,sprint,53,42,84,,3903
+CHEETAH,Str+Agi 100,sprint,59,42,105,,4022
+DOG,size of a horse,sprint,72,42,141,,1588
+ELK_BIRD,Str+Agi 2000 lean,sprint,98,42,1780,,12196
+HORSE,Str+Agi 2700,normal,111,42,0,,74196
+CHEETAH,base,normal,119,42,0,,5198
+HORSE,mass x0.3,normal,121,42,0,,15000
+HORSE,mass x2,normal,152,42,0,,43775
+HORSE,mass x3,normal,162,42,0,,150000
+DOG,base,normal,170,42,0,,3119
+DRALTHA,Str+Agi 100,sprint,174,42,389,,201116
+SHEEP,Str+Agi 100,sprint,195,42,337,,4022
+DRALTHA,Str+Agi 2700,normal,209,42,0,,370983
+CHEETAH,base,normal,212,42,0,77,5198
+PIG,base,sprint,228,42,502,,6238
+CHEETAH,base,sprint,52,42,130,,5198
+HORSE,base,sprint,59,42,123,,51983
+HORSE,size x0.5,sprint,61,42,113,,25991
+WATER_BUFFALO,base,sprint,85,42,175,,103966
+ELK_BIRD,Str+Agi 2000 lean,sprint,98,42,1818,,12196
+HORSE,Str+Agi 2000 lean,normal,110,42,0,,60983
+HORSE,Str+Agi 2000,normal,112,42,0,55,65050
+SHEEP,Str+Agi 2000,sprint,114,42,223,,6505
+HORSE,fat 0,normal,143,42,0,,47916
+DOG,mass x3,normal,185,42,0,,2872
+HORSE,Str+Agi 100,normal,190,42,0,113,40223
+DRALTHA,Str+Agi 2000,normal,199,42,0,157,325250
+REINDEER,Str+Agi 100,normal,266,42,0,109,10458
+ELK_BIRD,Str+Agi 2000 lean,normal,378,42,0,,12196
+ELK_BIRD,Str+Agi 100,normal,378,42,0,,8044
+PIG,base,normal,443,42,0,302,6418
+HORSE,mass x0.3,sprint,55,42,82,,15000
+HORSE,mass x0.85,sprint,57,42,130,,42500
+HORSE,size x2,sprint,61,42,153,,103966
+CHEETAH,Str+Agi 100,sprint,66,42,131,,4022
+HORSE,mass x2,sprint,68,42,138,,100000
+DOG,fat 100,sprint,72,42,158,,3363
+DOG,size of a horse,sprint,73,42,133,,51983
+DOG,mass x1.2,sprint,78,42,128,,3600
+DRALTHA,Str+Agi 2700,sprint,102,42,211,,370983
+HORSE,mass x0.7,normal,135,42,0,,35000
+CHEETAH,Str+Agi 100,normal,146,42,0,,4022
+HORSE,size x2,normal,148,42,0,,103966
+DOG,mass x0.3,normal,152,42,0,,900
+ELK_BIRD,Str+Agi 100,sprint,162,42,1499,,8044
+DOG,size x2,normal,170,42,0,,6238
+DOG,fat 0,normal,172,42,0,76,2875
+CHEETAH,base,sprint,51,42,115,,5198
+HORSE,mass x0.5,sprint,53,42,71,,25000
+HORSE,Str+Agi 2700,sprint,54,42,125,,74196
+CHEETAH,Str+Agi 100,sprint,60,42,111,,4022
+HORSE,fat 0,sprint,64,42,103,,47916
+DOG,mass x2,sprint,72,42,158,,2965
+HORSE,Str+Agi 100,sprint,76,42,163,,40223
+DOG,mass x1.2,sprint,77,42,132,,2235
+DOG,Str+Agi 100,sprint,98,42,204,,2413
+HORSE,mass x0.3,normal,127,42,0,,15000
+DOG,mass x0.3,normal,146,42,0,,900
+DOG,base,normal,178,42,0,,2778
+REINDEER,Str+Agi 100,normal,183,42,0,,7461
+DOG,mass x1.5,normal,186,42,0,,4500
+DRALTHA,Str+Agi 100,normal,353,42,0,294,201116
+SHEEP,Str+Agi 100,normal,357,42,0,185,4356
+HORSE,Str+Agi 2000 lean,sprint,48,42,78,,60983
+CHEETAH,base,sprint,53,42,100,,5198
+HORSE,fat 0,sprint,60,42,120,,56943
+CHEETAH,Str+Agi 100,sprint,67,42,129,,4022
+CHEETAH,base,normal,117,42,0,,5198
+HORSE,mass x0.7,normal,135,42,0,,35000
+HORSE,fat 0,normal,142,42,0,,47916
+HORSE,size x0.5,normal,145,42,0,,47847
+DOG,mass x0.5,normal,150,42,0,,1500
+HORSE,mass x1.2,normal,155,42,0,,60000
+HORSE,mass x3,normal,156,42,0,,150000
+DOG,mass x0.3,sprint,162,42,94,34,2591
+DOG,mass x0.7,normal,165,42,0,,2100
+DOG,size x0.5,normal,177,42,0,,3527
+SHEEP,Str+Agi 100,sprint,224,42,434,79,4022
+DRALTHA,Str+Agi 100,normal,346,42,0,171,201116
+HORSE,mass x0.3,sprint,52,42,100,,15000
+HORSE,mass x0.7,sprint,57,42,90,,35000
+REINDEER,base,sprint,58,42,123,,13515
+HORSE,fat 100,sprint,62,42,120,,56050
+HORSE,fat 100,sprint,69,42,139,,56050
+DOG,base,sprint,78,42,165,,2560
+DOG,mass x3,sprint,84,42,156,,9000
+DOG,Str+Agi 2000 lean,normal,124,42,0,,3659
+HORSE,base,normal,145,42,0,,51983
+DOG,mass x0.3,normal,149,42,0,,900
+DOG,base,normal,176,42,0,,3119
+SHEEP,Str+Agi 100,sprint,198,42,365,,4620
+SHEEP,Str+Agi 2000,normal,204,42,0,,6505
+DRALTHA,Str+Agi 2700,normal,285,44,0,117,370983
+DRALTHA,Str+Agi 100,normal,343,42,0,,201116
+SHEEP,Str+Agi 100,normal,356,42,0,,4022
+HORSE,fat 100,sprint,59,42,154,,56050
+REINDEER,base,sprint,61,42,132,,13515
+HORSE,mass x1.5,sprint,62,42,143,,75000
+HORSE,mass x0.7,sprint,65,42,153,,35000
+HORSE,mass x2,sprint,71,42,131,,100000
+DOG,mass x2,sprint,80,42,148,,6000
+ELK_BIRD,Str+Agi 2000,sprint,101,42,1763,,13010
+HORSE,Str+Agi 2000,normal,110,42,0,,65050
+HORSE,Str+Agi 2000,normal,111,42,0,,56069
+CHEETAH,base,normal,124,42,0,,5198
+DOG,Str+Agi 2000 lean,normal,126,42,0,,3659
+DOG,Str+Agi 2000 lean,normal,127,42,0,,3659
+CHEETAH,Str+Agi 100,normal,140,42,0,,4022
+DOG,mass x0.85,normal,171,42,0,,2550
+DOG,fat 0,normal,172,42,0,,2791
+DRALTHA,Str+Agi 100,normal,343,42,0,,195333
+HORSE,mass x0.85,sprint,62,42,147,,42500
+HORSE,mass x0.3,normal,117,42,0,,15000
+DOG,size x2,normal,174,42,0,,6238
+DOG,size x2,normal,177,42,0,,6238

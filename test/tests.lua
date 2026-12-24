@@ -928,6 +928,225 @@ do
   env.df.unit, env.df.items_other_id, env.state = old.unit, old.other, old.state
   env.big_changed()
 end
+-- the arena: nothing is read or saved, the loop stays off, all details open
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {world = d.world, persistent = d.persistent, state = env.state, scan = env.scan, timeout = d.timeout,
+    loaded = d.isMapLoaded, gen = env.loop_generation, blocked = env.save_blocked}
+  local arena, saves, reads, scans = true, 0, 0, 0
+  d.world = {isArena = function() return arena end}
+  d.persistent = {saveSiteDataString = function() saves = saves + 1 end, getSiteData = function() reads = reads + 1 return {format = 2} end}
+  d.isMapLoaded = function() return true end
+  d.timeout = function() end
+  env.scan = function() scans = scans + 1 end
+  env.save_blocked = false
+  env.state = {enabled = true, details = 'skill'}
+  t.persist() t.start_loop()
+  check('arena reads and saves nothing', t.read_saved_state() == nil and saves == 0 and reads == 0)
+  check('arena loop stays off', scans == 0)
+  check('arena details always', t.details_mode() == 'always')
+  arena = false
+  t.persist() t.start_loop()
+  check('fortress saves, reads and runs', saves == 1 and t.read_saved_state() ~= nil and scans == 1 and t.details_mode() == 'skill')
+  d.world, d.persistent, d.timeout, d.isMapLoaded = old.world, old.persistent, old.timeout, old.loaded
+  env.scan, env.state, env.loop_generation, env.save_blocked = old.scan, old.state, old.gen, old.blocked
+  env.big_changed()
+end
+-- the gene lab (arena): genes, values and fat of one animal
+do
+  local d, g = env.dfhack, env.df.global
+  local old = {state = env.state, soul = env.soul_of, att = env.att_range, dims = env.size_dims, giant = env.is_giant_species, lab = env.lab_data, race = env.df.creature_raw}
+  local r = {[0] = 200, 400, 700, 1000, 1300, 1600, 2000}
+  local sr = {[0] = 90, 95, 98, 100, 102, 105, 110}
+  env.att_range = function() return r end
+  env.soul_of = function() return nil end
+  env.size_dims = function() return {{i = 0, r = sr}, {i = 1, r = sr}, {i = 2, r = sr}} end
+  env.is_giant_species = function() return false end
+  env.lab_data = {}
+  env.state = {mode = 'mendel', gen = {}, erb = {}, merkmale = {}, fett_mod = {}}
+  local attrs = {}
+  for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+  local info = {size_base = 3000, size_cur = 3100, area_base = 208, area_cur = 213, length_base = 310, length_cur = 314}
+  local u = {id = 5, race = 0, caste = 0, body = {physical_attrs = attrs, size_info = info, blood_count = 1500, blood_max = 3000}, counters2 = {stored_fat = 500000},
+    appearance = {body_modifiers = {[0] = 100, 100, 100}}, flags3 = {}}
+  local S = {kind = 'p', a = 'STRENGTH'}
+  t.lab_entry(u)
+  t.lab_set_genes(u, S, '1111111111')
+  check('lab all strong', attrs.STRENGTH.value == 2000 and t.lab_genes(u, S) == '1111111111')
+  t.lab_set_genes(u, S, 'ss11111111')
+  check('lab prime pair above the species', attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, '1010101010')
+  t.lab_set_fat(u, 1000000)
+  check('lab fat slows', attrs.AGILITY.value == 700 and attrs.ENDURANCE.value == 800 and attrs.STRENGTH.value == 2700)
+  t.lab_set_genes(u, {kind = 'p', a = 'AGILITY'}, '1111111111')
+  check('lab genes keep the effect of the fat', attrs.AGILITY.value == 1400)
+  for _ = 1, 50 do t.lab_set_fat(u, 0) t.lab_set_fat(u, 730000) end
+  t.lab_set_fat(u, 500000)
+  check('lab fat never drifts', attrs.AGILITY.value == 2000 and attrs.ENDURANCE.value == 1000)
+  -- two prime pairs move the limit: 80 % fat is not slow yet
+  t.lab_set_genes(u, {kind = 't', a = 'meta'}, 'ssss101010')
+  t.lab_set_fat(u, 800000)
+  check('lab prime metabolism carries fat', attrs.AGILITY.value == 2000)
+  t.lab_set_genes(u, {kind = 't', a = 'size'}, 'ss11111111')
+  check('lab size', u.appearance.body_modifiers[0] == 114 and u.flags3.size_modifier_computed == false)
+  check('lab body follows the size', info.size_base == 4445 and info.length_base == 353 and u.body.blood_max == 4445 and u.body.blood_count == 2223)
+  -- templates: a copy of this animal on another one, and what the file may hold
+  local copy = t.template_of(u)
+  t.lab_reset(u)
+  t.apply_template(u, copy)
+  check('lab template brings everything back', attrs.STRENGTH.value == 2700 and attrs.AGILITY.value == 2000
+    and u.appearance.body_modifiers[0] == 114 and u.counters2.stored_fat == 800000)
+  check('lab default templates', #t.default_templates() == 7 and t.valid_template(t.default_templates()[5]))
+  check('lab damaged template refused', not t.valid_template({name = 'x', genes = {STRENGTH = '11'}}) and not t.valid_template({genes = {}}))
+  for _, tpl in ipairs(t.default_templates()) do t.apply_template(u, tpl) end
+  check('lab runt', attrs.STRENGTH.value == 200 and info.size_base < 3000)
+  t.lab_reset(u)
+  check('lab reset', attrs.STRENGTH.value == 1000 and attrs.AGILITY.value == 1000 and attrs.AGILITY.max_value == 2000
+    and info.size_base == 3000 and info.area_cur == 213 and u.body.blood_max == 3000 and u.counters2.stored_fat == 500000 and u.appearance.body_modifiers[0] == 100 and env.state.fett_mod['5'] == nil and env.lab_data['5'] == nil)
+  env.state, env.soul_of, env.att_range, env.size_dims, env.is_giant_species, env.lab_data = old.state, old.soul, old.att, old.dims, old.giant, old.lab
+  env.big_changed()
+end
+-- races (arena): the way, the lanes, times and places
+do
+  local walls = {}
+  local function free(p) return p.x >= 0 and p.y >= 0 and p.x < 48 and p.y < 48 and p.z == 0 and not walls[p.x .. ',' .. p.y] end
+  local function can(a, b) return free(a) and free(b) and math.max(math.abs(a.x - b.x), math.abs(a.y - b.y)) == 1 end
+  local function P(x, y) return {x = x, y = y, z = 0} end
+  local function joined(start, way) local last = start for _, p in ipairs(way) do if not can(last, p) then return false end last = p end return true end
+  local w = t.race_line(P(2, 5), P(12, 5), can)
+  check('race straight', #w == 10 and w[10].x == 12 and joined(P(2, 5), w))
+  w = t.race_line(P(10, 10), P(3, 7), can)
+  check('race slanted, backwards', #w == 7 and w[7].x == 3 and w[7].y == 7 and joined(P(10, 10), w))
+  for y = 0, 20 do walls['7,' .. y] = true end
+  check('race wall stops the straight', t.race_line(P(2, 5), P(12, 5), can) == nil)
+  w = t.race_way(P(2, 5), P(12, 5), can)
+  check('race around the wall', w and joined(P(2, 5), w) and w[#w].x == 12 and w[#w].y == 5 and #w == 32)
+  for y = 21, 47 do walls['7,' .. y] = true end
+  check('race closed wall', t.race_way(P(2, 5), P(12, 5), can) == nil)
+  walls = {}
+  check('race stops once', #t.race_stops(3, 0) == 2 and t.race_stops(3, 0)[2].point == 3)
+  local s = t.race_stops(3, 2)
+  check('race stops laps', #s == 6 and s[3].point == 1 and s[3].lap == 1 and s[6].point == 1 and s[6].lap == 2)
+  local len, starts = nil, {}
+  for lane = 1, 8 do
+    local plan = t.race_plan({P(12, 14), P(32, 14), P(32, 30)}, 1, lane, can, free)
+    len = len or #plan.route
+    check('race lane ' .. lane .. ' as long as the others', #plan.route == len and joined(plan.start, plan.route) and not starts[plan.start.x .. ',' .. plan.start.y])
+    starts[plan.start.x .. ',' .. plan.start.y] = true
+  end
+  walls['13,16'] = true
+  local plan = t.race_plan({P(12, 14), P(32, 14)}, 0, 2, can, free)
+  check('race start in a wall: lane 1', plan.start.x == 12 and plan.start.y == 14 and #plan.route == 20)
+  walls = {['20,16'] = true}
+  plan = t.race_plan({P(12, 14), P(32, 14)}, 0, 2, can, free)
+  check('race lane with a longer way: lane 1', plan.start.y == 14 and plan.cost == 200)
+  walls = {}
+  local none, point = t.race_plan({P(2, 2), P(60, 2)}, 0, 1, can, free)
+  check('race point out of reach', none == nil and point == 2)
+  -- following the way, also after being pushed off it
+  local r = t.race_plan({P(2, 5), P(12, 5), P(12, 15)}, 0, 1, can, free)
+  r.at, r.next_mark, r.splits, r.walked, r.lane = 0, 1, {}, 0, 1
+  t.race_follow(r, P(3, 5), can)
+  check('race one step', r.at == 1 and not t.race_time(r, 4))
+  t.race_follow(r, P(8, 7), can)
+  check('race led back', r.at == 0 and r.walked == 1 and joined(P(8, 7), r.route) and r.route[r.marks[1].at].x == 12 and r.route[r.marks[1].at].y == 5
+    and r.route[r.marks[2].at].y == 15 and #r.route == r.marks[2].at)
+  local ticks, over = 0, false
+  for _, p in ipairs({table.unpack(r.route)}) do ticks = ticks + 2 t.race_follow(r, p, can) over = t.race_time(r, ticks) end
+  check('race through', over and #r.splits == 2 and r.splits[2] == ticks and r.splits[1] < ticks)
+  -- the last tile of a laid path is never passed on the way (the game would stop there)
+  local laps = t.race_plan({P(10, 10), P(20, 10), P(20, 15)}, 3, 1, can, free)
+  laps.at, over = 0, true
+  local steps = 0
+  while laps.at < #laps.route do
+    local last = t.race_chunk(laps)
+    for i = laps.at, last - 1 do local p = laps.route[i] or laps.start over = over and not (p.x == laps.route[last].x and p.y == laps.route[last].y) end
+    laps.at, steps = last, steps + 1
+  end
+  check('race path never ends on a tile it passes', over and laps.at == #laps.route and steps < 10)
+  -- places
+  local list = {{lane = 1, route = {1, 2, 3}, at = 1}, {lane = 2, route = {}, at = 0, time = 90}, {lane = 3, route = {}, at = 0, out = 'dead'},
+    {lane = 4, route = {1, 2, 3}, at = 2}, {lane = 5, route = {}, at = 0, time = 80}, {lane = 6, route = {}, at = 0, time = 90}}
+  local o = t.race_order(list)
+  check('race order', o[1].lane == 5 and o[2].lane == 2 and o[3].lane == 6 and o[4].lane == 4 and o[5].lane == 1 and o[6].lane == 3)
+  check('race shared place', t.race_place(o, 1) == 1 and t.race_place(o, 3) == 2 and t.race_place(o, 4) == 4)
+  -- how far a sprint carries: model against the measured tiles (slow, falls down)
+  local function near(got, want) return math.abs(got - want) <= 0.18 * want end
+  for _, m in ipairs{{1000, 5, 149, 298, 583, 861}, {100, 5, 149, 298, 270, 405}, {1000, 5, 125, 250, 690, 1000}, {500, 5, 351, 561, 167, 279},
+    {1000, 50, 293, 521, 52, 111}, {500, 50, 627, 1294, 50, 106}, {1000, 50, 219, 438, 48, 105}} do
+    local slow, falls = t.race_reach(m[1], m[2], m[3], m[4])
+    check(('race reach End %d gait %d'):format(m[1], m[3]), near(slow, m[5]) and near(falls, m[6]))
+  end
+  check('race reach without end', t.race_reach(2000, 5, 149, 298) == math.huge and t.race_reach(100, 0, 447, 900) == math.huge)
+  -- a round course around an obstacle, with room for every lane
+  walls = {} for x = 18, 30 do for y = 18, 30 do walls[x .. ',' .. y] = true end end
+  local loop = t.race_loop(1, 1, 46, 46, 0, 8, free)
+  local equal, len8 = loop and #loop == 8, nil
+  for lane = 1, loop and 8 or 0 do local pl = t.race_plan(loop, 2, lane, can, free) len8 = len8 or #pl.route
+    local own = t.race_lane(loop[1], lane) equal = equal and #pl.route == len8 and joined(pl.start, pl.route) and pl.start.x == own.x and pl.start.y == own.y end
+  check('race round course', equal and len8 > 150)
+  walls = {} for x = 0, 47 do for y = 0, 18 do walls[x .. ',' .. y] = true end end
+  loop = t.race_loop(1, 1, 46, 46, 0, 2, free)
+  check('race round course beside an obstacle', loop and loop[5].y > 18 and loop[1].y - loop[5].y >= 20)
+  check('race no room for a round course', t.race_loop(1, 1, 8, 8, 0, 2, free) == nil)
+  walls = {}
+  -- a straight in the view
+  for y = 0, 47 do walls['20,' .. y] = true end
+  local line = t.race_straight({10, 11, 9}, 1, 46, 0, free)
+  check('race straight in view', line[1].x == 21 and line[2].x == 46 and line[1].y == 10)
+  check('race no straight', t.race_straight({10}, 1, 9, 0, free) == nil)
+end
+
+-- grazers keep what the game burns above its own level (measured 2026-12-23)
+do
+  local g = env.df.global
+  local old = {state = env.state, raw = env.df.creature_raw, vol = env.volume_factor, world = g.world, units = env.dfhack.units, brood = env.brooding_mothers, now = env.now, tracked = env.is_tracked}
+  local caste = {flags = {GRAZER = true}, misc = {grazer = 598}}
+  env.df.creature_raw = {find = function() return {caste = {[0] = caste}} end}
+  env.volume_factor = function() return 1 end
+  local function animal(id, fat, hunger)
+    local attrs = {} for _, a in ipairs(env.PHYSICAL) do attrs[a] = {value = 1000, max_value = 2000} end
+    return {id = id, race = 0, caste = 0, flags1 = {}, body = {physical_attrs = attrs}, counters2 = {stored_fat = fat, hunger_timer = hunger}}
+  end
+  env.state = {mode = 'mendel', merkmale = {['1'] = {meta = '1010101010'}, ['2'] = {meta = '1010101010'}}, fett_mod = {}}
+  local u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, 450000)
+  check('grazer gets the burnt fat back', u.counters2.stored_fat > 451000 and u.counters2.stored_fat < 453000)
+  u = animal(1, 440000, 9000)
+  t.metabolism_day(u, nil, nil)
+  check('grazer unknown yesterday', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  u = animal(1, 440000, 60000)
+  t.metabolism_day(u, nil, 450000)
+  check('hungry grazer gets nothing back', u.counters2.stored_fat == 440000)
+  u = animal(1, 560000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('surplus fat still goes', u.counters2.stored_fat < 560000 and u.counters2.stored_fat > 550000)
+  u = animal(1, 490000, 9000)
+  t.metabolism_day(u, nil, 600000)
+  check('given back only up to the natural level', u.counters2.stored_fat == 500000)
+  caste.flags.GRAZER = nil
+  u = animal(1, 440000, 0)
+  t.metabolism_day(u, nil, 450000)
+  check('others as before', u.counters2.stored_fat > 441000 and u.counters2.stored_fat < 443000)
+  caste.flags.GRAZER = true
+  -- over days: remembered, and forgotten when a day is missing
+  local day = 10
+  env.now = function() return day * 1200 + 100 end
+  env.is_tracked = function() return true end
+  env.brooding_mothers = function() return {}, {} end
+  env.dfhack.units = {isFortControlled = function() return true end, isCitizen = function() return false end, isActive = function() return true end, isDead = function() return false end}
+  u = animal(1, 500000, 9000)
+  g.world = {units = {active = {u}}}
+  for _ = 1, 20 do t.metabolism_all() u.counters2.stored_fat = u.counters2.stored_fat - 12000 day = day + 1 end
+  t.metabolism_all()
+  check('high Recuperation holds its level', u.counters2.stored_fat == 500000 and env.state.fett_gestern.tag == day and env.state.fett_gestern['1'] == 500000)
+  u.counters2.stored_fat, day = 300000, day + 5
+  t.metabolism_all()
+  check('nothing given back after a gap', u.counters2.stored_fat < 303000)
+  env.state, env.df.creature_raw, env.volume_factor, g.world, env.dfhack.units = old.state, old.raw, old.vol, old.world, old.units
+  env.brooding_mothers, env.now, env.is_tracked = old.brood, old.now, old.tracked
+  env.big_changed()
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')

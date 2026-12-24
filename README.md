@@ -164,6 +164,28 @@ If that dwarf dies or leaves, the knowledge goes with them. You can also set
 the window to *Always* (no skill needed) or *Off*, and hide the mental
 attributes if you only care about the physical ones.
 
+### Gene lab and races in the object testing arena
+What would a breeding line be worth? Place animals in the game's object testing
+arena, select one and open the breeding details. Nothing there is saved, and
+fortresses are not affected.
+- **Gene lab** (**l**): click the genes of an animal and it changes at once,
+  attributes, size, metabolism and fat. Ready-made templates fit every species,
+  and you can save your own.
+- **Races** (**r**): up to eight animals on a course you click on the map, or a
+  straight track or round course with one key. They really run, so Strength,
+  Agility, Endurance and the species decide. With lap times, best times and a
+  warning when the course is too long for a sprint.
+
+| | |
+|---|---|
+| ![Gene lab](screenshots/v150/01_gene_lab.jpg) | ![Result of a race](screenshots/v150/03_race_result.jpg) |
+| *Gene lab: every gene can be clicked* | *Result of a race over three laps* |
+
+![Race in the arena](screenshots/v150/02_race.jpg)
+
+What attributes, size and fat really do in fights and races was measured there:
+see [research](research/README.md).
+
 ### One settings window
 Press **Ctrl+Shift+B** anywhere in fortress mode. Six tabs (General, Genes,
 Size, Traits, Names, Display); each option has a short explanation and is saved
@@ -265,6 +287,7 @@ bloodlines eggs on|off                    forbid newly laid fertile eggs (defaul
 bloodlines window                         breeding details of the selected animal
 bloodlines info                           parents and values in the console
 bloodlines list                           running pregnancies and their fathers
+bloodlines race                           race window (object testing arena only)
 bloodlines language [code]                language of the mod's texts
 bloodlines uninstall                      take the mod's effects back before removing it
 enable bloodlines / disable bloodlines    switch it on or off for this fortress
@@ -349,6 +372,8 @@ Bug reports, ideas and pull requests are welcome in the
 - [ARCHITECTURE.md](ARCHITECTURE.md) explains how the mod works, the saved
   data format and the rules for changing it.
 - [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+- [research](research/README.md) shows what attributes, size and fat do in fights
+  and races, measured in the arena, with all data and scripts.
 - Code and comments are in English; player-visible text goes into
   `strings_en.lua`.
 

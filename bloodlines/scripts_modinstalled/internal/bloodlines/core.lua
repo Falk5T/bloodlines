@@ -630,6 +630,7 @@ function persist()
     if save_blocked then return end
     persist_wanted = false
     data_version = data_version + 1
+    if in_arena() then return end   -- no site to save to: the arena keeps its data in memory
     if dfhack.persistent.saveSiteDataString then
         dfhack.persistent.saveSiteDataString(GLOBAL_KEY, encode_state())
     else
@@ -651,6 +652,7 @@ local BACKUP_KEY = GLOBAL_KEY .. '_unreadable'
 -- Returns the data (nil for a fortress without data) and, if something went
 -- wrong, 'backed_up' or 'unreadable'.
 function read_saved_state()
+    if in_arena() then return nil end
     local ok, data = pcall(dfhack.persistent.getSiteData, GLOBAL_KEY)
     if ok then return data end
     local raw = dfhack.persistent.getSiteDataString and dfhack.persistent.getSiteDataString(GLOBAL_KEY)
@@ -752,6 +754,7 @@ function inbreeding_mode()  return setting('inzucht', DEFAULTS.inbreeding) end
 function histfigs_on()      return CREATE_HISTFIGS and setting('relations', DEFAULTS.relations) end
 
 function details_mode()
+    if in_arena() then return 'always' end   -- no keepers there, and it is a laboratory
     local d = state.details
     if d == 'off' or d == 'skill' or d == 'always' then return d end
     return DEFAULTS.details
@@ -771,6 +774,12 @@ end
 
 function now()
     return dfhack.world.ReadCurrentYear() * TICKS_PER_YEAR + dfhack.world.ReadCurrentTick()
+end
+
+-- The object testing arena is fortress mode to the game (gamemode DWARF), but
+-- without a site: nothing can be saved there.
+function in_arena()
+    return dfhack.world ~= nil and dfhack.world.isArena ~= nil and dfhack.world.isArena()
 end
 
 -- State tables are keyed by strings (JSON objects have string keys)

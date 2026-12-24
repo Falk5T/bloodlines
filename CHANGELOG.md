@@ -3,6 +3,52 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.5.0 – 2026-12-24
+
+Grazers bred for Recuperation no longer lose the fat their genes give them,
+and the object testing arena becomes a place to try out what breeding is worth:
+a gene lab and races. Existing saves work as before.
+
+### Added
+- **Gene lab in the object testing arena:** the breeding details window has a
+  button "Gene lab" there (key l). Set every gene of an animal to weak, strong,
+  prime or defect by clicking it, for the attributes, the size and the
+  metabolism, and set its fat. The animal changes at once, so you can see what
+  a breeding line would be worth in a fight. Only in the arena; the animals are
+  not saved.
+- **Templates for the gene lab:** a list of ready-made sets of genes (giant,
+  tank, sprinter and more) that fit every species. Apply one to an animal or to
+  all of its species, save an animal as a new template, change, rename and
+  remove them. The list is kept for the next arena in
+  `dfhack-config/bloodlines/lab_templates.json`.
+- **Races in the object testing arena:** button "Race" in the breeding details
+  window (key r), or `bloodlines race`. Choose up to eight animals, lay a
+  course by clicking points on the map (or take a straight track or a round
+  course with one key), once or for up to 99 laps, and start. The animals really run, so
+  Strength, Agility, Endurance and the species decide. The window shows the
+  order while they run, with the camera on the leader or on the animal you
+  choose in the list, then the times, the gaps, the speed, the best time of
+  every animal on this course and its time for every point or lap. If the
+  course is too long for a sprint, the window marks the runners that will get
+  slow (yellow) or fall down from exhaustion (red). Key m closes the other
+  windows and shrinks this one to the essentials. During a race the
+  animals do not attack each other, and herd animals do not stop to stroll;
+  afterwards they stand where they were.
+
+### Fixed
+- **Error in the object testing arena:** the mod tried to save there, which is
+  not possible, printed an error and switched itself off. The breeding details
+  window now works in the arena and shows everything; nothing is saved, and
+  the mod changes no animal there by itself.
+- **Grazers bred for Recuperation were thin and counted as underfed.** The game
+  burns the fat of grazers, faster the higher their Recuperation is, and the
+  mod could not keep up. Such animals lost up to a quarter of the
+  Recuperation and Disease resistance they were bred for, and slow metabolism
+  genes hardly made a grazer fat. A grazer that has enough to eat now keeps
+  its fat up to its natural level; what it has above that goes faster with
+  high Recuperation. Existing animals put the missing fat back on over the
+  next months, and the penalties fade.
+
 ## 1.4.2 – 2026-12-22
 
 Fixes names with special characters and removes most of the stutter. Existing

@@ -159,6 +159,9 @@ local function loop(generation)
 end
 
 function start_loop()
+    -- in the arena nothing may change animals by itself (daily fat, wool,
+    -- births); the windows work without the loop
+    if in_arena() then return end
     if save_blocked then
         dfhack.printerr('bloodlines: the saved data of this fortress is unreadable; not running, so that nothing is lost.')
         return
@@ -215,6 +218,8 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         -- (other mods, other graphics); the mod's own tiles are reserved and stay
         species_texpos_cache = {}
         forget_name_lists()
+        lab_forget()   -- the next arena counts its animals from 0 again
+        race_forget()
         state.enabled = false
         loaded_site = nil
         set_details_key(false)
@@ -237,6 +242,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
     end
     if sc ~= SC_MAP_LOADED or df.global.gamemode ~= df.game_mode.DWARF then return end
     load_state()
+    if in_arena() then return end
     start_loop()
     pcall(start_announce_watch)
     -- once per fortress: tell the player where the settings are

@@ -50,6 +50,7 @@ Commands (all optional, the settings window covers everything):
   bloodlines language [code]
                         language of the mod's texts (default: en); without a code,
                         lists the available translations
+  bloodlines race       object testing arena only: opens the race window
   bloodlines uninstall  before removing the mod: takes the fat modifiers off the
                         attributes, gives hairless animals their hair back and
                         switches metabolism, wool and the mod off for this fortress
@@ -107,14 +108,14 @@ utils = require('utils')
 widgets = require('gui.widgets')
 
 GLOBAL_KEY = 'bloodlines'   -- key of the saved data in each fortress
-VERSION = '1.4.2'
+VERSION = '1.5.0'
 
 -- The parts share this script's environment: what one defines as a global,
 -- all others see (a Lua file can only have 200 local variables at its top
 -- level, and the mod outgrew that). DFHack runs this file again for every
 -- command, so the compiled parts are kept and only read again when a file
 -- changed.
-PARTS = {'core', 'genetics', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings'}
+PARTS = {'core', 'genetics', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings', 'lab', 'race'}
 part_code = part_code or {}   -- [name] = {path, mtime, run = the compiled part}
 -- (findScript looks through every script folder, so it is asked only once)
 local parts_dir = (dfhack.findScript('internal/bloodlines/core') or ''):match('^(.*[/\\])')
@@ -335,6 +336,9 @@ elseif cmd == 'eggs' then
     else
         qerror(TC('eggs_usage')) -- EN: "Usage: bloodlines eggs [on|off]"
     end
+elseif cmd == 'race' then
+    if not in_arena() then qerror(TC('race_only_arena')) end -- EN: "Races are only possible in the object testing..."
+    open_race()
 elseif cmd == 'uninstall' then
     print(TC('uninstall_done', uninstall_effects())) -- EN: "bloodlines: fat modifiers taken back from %d..."
     persist()
