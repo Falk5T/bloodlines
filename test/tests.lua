@@ -1070,6 +1070,14 @@ do
   local o = t.race_order(list)
   check('race order', o[1].lane == 5 and o[2].lane == 2 and o[3].lane == 6 and o[4].lane == 4 and o[5].lane == 1 and o[6].lane == 3)
   check('race shared place', t.race_place(o, 1) == 1 and t.race_place(o, 3) == 2 and t.race_place(o, 4) == 4)
+  -- how far a sprint carries: model against the measured tiles (slow, falls down)
+  local function near(got, want) return math.abs(got - want) <= 0.18 * want end
+  for _, m in ipairs{{1000, 5, 149, 298, 583, 861}, {100, 5, 149, 298, 270, 405}, {1000, 5, 125, 250, 690, 1000}, {500, 5, 351, 561, 167, 279},
+    {1000, 50, 293, 521, 52, 111}, {500, 50, 627, 1294, 50, 106}, {1000, 50, 219, 438, 48, 105}} do
+    local slow, falls = t.race_reach(m[1], m[2], m[3], m[4])
+    check(('race reach End %d gait %d'):format(m[1], m[3]), near(slow, m[5]) and near(falls, m[6]))
+  end
+  check('race reach without end', t.race_reach(2000, 5, 149, 298) == math.huge and t.race_reach(100, 0, 447, 900) == math.huge)
   -- a round course around an obstacle, with room for every lane
   walls = {} for x = 18, 30 do for y = 18, 30 do walls[x .. ',' .. y] = true end end
   local loop = t.race_loop(1, 1, 46, 46, 0, 8, free)

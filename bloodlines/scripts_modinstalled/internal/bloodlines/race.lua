@@ -126,6 +126,7 @@ local function walkable(p)
     local shape = shape_at(p)
     if not shape or not df.tiletype_shape.attrs[shape].walkable then return false end
     local flags, occupancy = dfhack.maps.getTileFlags(p.x, p.y, p.z)
+    if flags.flow_size > 0 and flags.liquid_type then return false end   -- magma, however shallow
     return flags.flow_size < 4 and occupancy.building <= df.tile_building_occ.Passable
 end
 
@@ -228,6 +229,40 @@ function race_time(r, t)
         r.next_mark = r.next_mark + 1
     end
     return r.next_mark > #r.marks
+end
+
+-- How far a sprint carries. Below 2000 exhaustion nothing happens, then the game
+-- takes the next slower gait, at 4000 the animal falls down (measured
+-- 2026-12-23/24 in the flat arena, 11 species, Endurance 100 to 2000; the
+-- result is right to about 15 %; Willpower does not matter). An animal rests
+-- while it runs, faster with Endurance. Mammals (energy 5 in the raws) spend
+-- the same every tick, birds, reptiles and others (50) the same every tile.
+local EXHAUSTED = 2000
+local TICK_COST, TILE_COST = 4.1 / 5, 45.5 / 50   -- per unit of energy
+local GAIT_TICKS = 87                             -- a gait of 87 needs a tick for a tile
+local BENDS = 0.8                                 -- warn earlier: corners cost speed (a dog: 483 tiles instead of 584)
+
+-- Tiles until it gets slow and until it falls down; math.huge: never
+function race_reach(endurance, energy, speed, next_speed)
+    local rest = math.max(0, 0.0024 * endurance - 0.3)
+    local function tiles(gait)
+        local ticks = gait / GAIT_TICKS
+        local cost = energy < 20 and TICK_COST * energy or TILE_COST * energy / ticks
+        return cost > rest and EXHAUSTED / (cost - rest) / ticks or math.huge
+    end
+    local slow = tiles(speed)
+    return slow, slow + tiles(next_speed)
+end
+
+-- 'falls' or 'slow' if the way is too long for a sprint of the animal
+local function too_far(u, way)
+    if not race_course.sprint then return nil end
+    local body = df.creature_raw.find(u.race).caste[u.caste].body_info
+    local gaits, i = body.gait_info[0], body.fastest_gait_index[0]
+    if i < 0 or i >= #gaits then return nil end
+    local slow, falls = race_reach(u.body.physical_attrs.ENDURANCE.value, gaits[i].energy_use, gaits[i].full_speed,
+        gaits[math.min(i + 1, #gaits - 1)].full_speed)
+    return way > falls and 'falls' or way > BENDS * slow and 'slow' or nil
 end
 
 -- Tiles left, for the order of those still running
@@ -649,7 +684,7 @@ function RaceWindow:init()
                 widgets.HotkeyLabel{frame = {b = 5, l = 67, w = 4, h = 1}, key = 'SECONDSCROLL_DOWN', key_sep = '', label = '',   -- "Plus"
                     on_activate = function() self:set_laps(race_course.laps + 1) end, visible = function() return race_course.round end},
                 cycle(4, 0, 'CUSTOM_G', T('race_opt_gait') .. ' ', {{label = T('race_sprint'), value = true}, -- EN: "Gait:" | "sprint"
-                    {label = T('race_normal'), value = false}}, race_course.sprint, function(v) race_course.sprint = v end), -- EN: "normal"
+                    {label = T('race_normal'), value = false}}, race_course.sprint, function(v) race_course.sprint = v self:refresh_animals() end), -- EN: "normal"
                 cycle(3, 0, 'CUSTOM_T', T('race_opt_rate') .. ' ', rates, race_course.rate, function(v) race_course.rate = v end), -- EN: "Show it at:"
                 widgets.Label{view_id = 'message', frame = {b = 2, l = 0, r = 0, h = 1}, auto_height = false, text = ''},
                 button(0, 0, 'CUSTOM_R', T('race_start'), function() self:start() end), -- EN: "Start the race"
@@ -703,7 +738,6 @@ end
 function RaceWindow:show_setup()
     if self.visible == false then self:set_small(false) end   -- to choose runners
     self.subviews.pages:setSelected(1)
-    self:refresh_animals()
     self:refresh_course()
 end
 
@@ -713,14 +747,18 @@ end
 
 function RaceWindow:refresh_animals()
     local choices, here = {}, {}
+    local way = (self.length or 0) * math.max(1, race_rounds())
+    self.far = 0   -- runners the course is too long for
     for _, u in ipairs(race_animals()) do
         here[u.id] = true
-        local at, attrs = picked_at(u.id), u.body.physical_attrs
+        local at, attrs, far = picked_at(u.id), u.body.physical_attrs, too_far(u, way)
+        if at and far then self.far = self.far + 1 end
         table.insert(choices, {id = u.id, text = {
             {text = at and ('[%d] '):format(at) or '[ ] ', pen = at and COLOR_LIGHTGREEN or COLOR_DARKGREY},
             pad(runner_name(u), NAME_W)
-                .. rpad(attrs.STRENGTH.value, 6) .. rpad(attrs.AGILITY.value, 6) .. rpad(attrs.ENDURANCE.value, 6)
-                .. rpad(('%d %%'):format(math.floor(volume_factor(u) * 100 + 0.5)), 8)
+                .. rpad(attrs.STRENGTH.value, 6) .. rpad(attrs.AGILITY.value, 6),
+            {text = rpad(attrs.ENDURANCE.value, 6), pen = far and (far == 'falls' and COLOR_LIGHTRED or COLOR_YELLOW) or nil},
+            rpad(('%d %%'):format(math.floor(volume_factor(u) * 100 + 0.5)), 8)
                 .. rpad(('%d %%'):format(math.floor(u.counters2.stored_fat / FAT_MAX * 100 + 0.5)), 7)}})
     end
     for i = #race_picked, 1, -1 do if not here[race_picked[i]] then table.remove(race_picked, i) end end
@@ -728,6 +766,7 @@ function RaceWindow:refresh_animals()
     local at = list:getSelected()
     list:setChoices(choices, at)
     if #choices == 0 then self:say(race_message('race_no_animals')) end
+    self:show_course()
 end
 
 function RaceWindow:toggle(id)
@@ -740,17 +779,21 @@ function RaceWindow:toggle(id)
 end
 
 function RaceWindow:refresh_course()
-    local n, length, lost = #race_course.points, 0, nil
-    self.tiles = {}
-    if n >= 2 then self.tiles, length, lost = course_tiles() end
+    self.tiles, self.length, self.lost = {}, 0, nil
+    if #race_course.points >= 2 then self.tiles, self.length, self.lost = course_tiles() end
+    self:refresh_animals()
+end
+
+function RaceWindow:show_course()
+    local n, length, lost = #race_course.points, self.length or 0, self.lost
     local line = lost and {text = T('race_no_way', lost), pen = COLOR_LIGHTRED} -- EN: "No way to point %d. Is there a wall in between?"
         or {text = n < 2 and T('race_course_open', n) -- EN: "Course: %d point(s). It needs at least two."
             or race_course.round and T('race_course_round', n, length, length * race_course.laps) -- EN: "Round course: %d points, %d tiles per lap, %d..."
             or T('race_course', n, length), pen = COLOR_WHITE} -- EN: "Course: %d points, %d tiles"
     self.subviews.course:setText({line, NEWLINE,
         self.placing and {text = T('race_hint_place'), pen = COLOR_LIGHTCYAN} -- EN: "Click the map: next point. Right click: take..."
+            or self.far > 0 and {text = T('race_far'), pen = COLOR_YELLOW} -- EN: "A long way for some: red will probably fall d..."
             or {text = T('race_hint'), pen = COLOR_GREY}}) -- EN: "Choose runners with a click or Enter. The num..."
-    self.length, self.lost = length, lost
     self:refresh_strip()
 end
 
@@ -1060,6 +1103,7 @@ function RaceStrip:refresh(win)
             or race_course.round and T('race_small_round', win.length, race_course.laps) or T('race_small_once', win.length), -- EN: "%d tiles per lap, %d laps" | "%d tiles"
             win.lost and COLOR_LIGHTRED or COLOR_WHITE)
         line(T('race_small_runners', #race_picked), COLOR_WHITE) -- EN: "Runners: %d"
+        if (win.far or 0) > 0 then line(T('race_small_far', win.far), COLOR_YELLOW) end -- EN: "The way is too long for %d."
         if win.placing then line(T('race_hint_place'), COLOR_LIGHTCYAN) end -- EN: "Click the map: next point. Right click: take..."
         if win.message then line(win.message.text, win.message.bad and COLOR_LIGHTRED or COLOR_LIGHTGREEN) end
         add('CUSTOM_P', win.placing and T('race_place_done') or T('race_place'), function() win:set_placing(not win.placing) end) -- EN: "Course is ready" | "Points on the map"

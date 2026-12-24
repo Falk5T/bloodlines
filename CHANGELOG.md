@@ -24,7 +24,9 @@ affected.
   Strength, Agility, Endurance and the species decide. The window shows the
   order while they run, with the camera on the leader or on the animal you
   choose in the list, then the times, the gaps, the speed, the best time of
-  every animal on this course and its time for every point or lap. Key m closes the other
+  every animal on this course and its time for every point or lap. If the
+  course is too long for a sprint, the window marks the runners that will get
+  slow (yellow) or fall down from exhaustion (red). Key m closes the other
   windows and shrinks this one to the essentials. During a race the
   animals do not attack each other, and herd animals do not stop to stroll;
   afterwards they stand where they were.
