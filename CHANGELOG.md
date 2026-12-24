@@ -3,7 +3,11 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
-## Unreleased
+## 1.5.0 – 2026-12-24
+
+Grazers bred for Recuperation no longer lose the fat their genes give them,
+and the object testing arena becomes a place to try out what breeding is worth:
+a gene lab and races. Existing saves work as before.
 
 ### Added
 - **Gene lab in the object testing arena:** the breeding details window has a

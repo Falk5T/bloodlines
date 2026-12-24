@@ -21,6 +21,8 @@ bloodlines/
       herdbook.lua                           herd book, pastures, pair planner (18b-18c)
       pedigree.lua                           pedigree window (18d)
       settings.lua                           settings window (19)
+      lab.lua                                gene lab and templates, arena only (21)
+      race.lua                               races, arena only (22)
       strings_<language>.lua                 all player-visible text
   bloodlines_names/                          name lists for nicknames
 test/                                        unit tests that run outside the game
