@@ -35,7 +35,7 @@ Press [b]Ctrl+Shift+B[/b] anywhere in fortress mode. You can switch the mod, the
 [list]
 [*]Keep the best animals and cull the rest. The nickname shows the generation and litter at a glance.
 [*]Train an animal caretaker early: Proficient shows the numbers, Expert the genes.
-[*]War dogs: Strength, Toughness, Agility, Endurance and Willpower first, then Kinesthetic and Spatial sense. Most other mental attributes do nothing for animals.
+[*]War dogs: Strength and size first, then Kinesthetic sense, Endurance, Spatial sense, Willpower, Agility and Toughness. Don't breed them thin: heavier dogs win more fights, though fat ones run slower. Most other mental attributes do nothing for animals.
 [*]From one average pair to a top dog takes about 6 generations, roughly 9–12 in-game years.
 [/list]
 
