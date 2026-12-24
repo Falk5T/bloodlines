@@ -1055,6 +1055,7 @@ STRINGS = {
     race_camera_off = 'bleibt stehen',
     race_course = 'Strecke: %d Punkte, %d Felder',
     race_course_open = 'Strecke: %d Punkt(e). Sie braucht mindestens zwei.',
+    race_far = 'Weiter Weg für manche: Rot bricht wohl zusammen, Gelb wird langsam.',   -- max 74; the colours are those of the column "End"
     race_hint = 'Läufer mit Klick oder Enter wählen. Die Zahl ist die Bahn.',
     race_hint_place = 'Klick auf die Karte: nächster Punkt. Rechtsklick: letzten zurück.',
     race_need_points = 'Die Strecke braucht mindestens zwei Punkte.',
@@ -1088,6 +1089,7 @@ STRINGS = {
     race_small_points = 'Punkte: %d (mindestens zwei)',
     race_small_round = '%d Felder je Runde, %d Runden',
     race_small_once = '%d Felder',
+    race_small_far = 'Der Weg ist für %d zu weit.',
     race_small_runners = 'Läufer: %d',
     race_place_done = 'Strecke ist fertig',
 }

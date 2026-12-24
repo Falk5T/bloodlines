@@ -1004,6 +1004,7 @@ STRINGS = {
     race_camera_off = 'stays',
     race_course = 'Course: %d points, %d tiles',
     race_course_open = 'Course: %d point(s). It needs at least two.',
+    race_far = 'A long way for some: red will probably fall down, yellow will get slow.',   -- max 74; the colours are those of the column "End"
     race_hint = 'Choose runners with a click or Enter. The number is the lane.',   -- hints: max 74
     race_hint_place = 'Click the map: next point. Right click: take the last one back.',
     race_need_points = 'The course needs at least two points.',
@@ -1037,6 +1038,7 @@ STRINGS = {
     race_small_points = 'Points: %d (at least two)',
     race_small_round = '%d tiles per lap, %d laps',
     race_small_once = '%d tiles',
+    race_small_far = 'The way is too long for %d.',
     race_small_runners = 'Runners: %d',
     race_place_done = 'Course is ready',
 }
