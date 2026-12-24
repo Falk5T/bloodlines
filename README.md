@@ -248,8 +248,10 @@ Saves from Bloodlines 1.0 on are upgraded automatically.
   at Expert the genes.
 - Inbreeding can fix a rare prime gene in your line, but it also brings hidden
   defects to the surface.
-- For war dogs, select for Strength, Toughness, Agility, Endurance and
-  **Willpower**, then Kinesthetic and Spatial sense. The details window lists
+- For war dogs, select for Strength and size first, then Kinesthetic sense,
+  Endurance, Spatial sense, Willpower, Agility and Toughness. Don't breed them
+  thin: heavier dogs win more fights, though fat ones run slower
+  ([measured](research/README.md) in the arena). The details window lists
   the mental attributes in order of usefulness for animals. The lower ones
   have no known effect on animals.
 - In a fight, three mental attributes count. Willpower reduces the effects of
