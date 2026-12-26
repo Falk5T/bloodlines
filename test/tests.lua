@@ -1147,6 +1147,26 @@ do
   env.brooding_mothers, env.now, env.is_tracked = old.brood, old.now, old.tracked
   env.big_changed()
 end
+-- Random numbers: only from DFHack's generator, with the ranges of math.random
+do
+  local new, made, asked = env.dfhack.random.new, 0, {}
+  local low, high = true, 0.999999
+  env.dfhack.random.new = function() made = made + 1 return {drandom = function() return low and 0 or high end,
+    random = function(_, n) asked[#asked + 1] = n return low and 0 or n - 1 end} end
+  env.dice = nil   -- a local of core.lua, global in the tests
+  local a, b, c = t.roll(), t.roll(6), t.roll(3, 5)
+  low = false
+  local d, e, f = t.roll(), t.roll(6), t.roll(3, 5)
+  check('roll lowest', a == 0 and b == 1 and c == 3)
+  check('roll highest', d == high and e == 6 and f == 5)
+  check('roll ranges', table.concat(asked, ' ') == '6 3 6 3')
+  check('one generator', made == 1)
+  env.dfhack.random.new, env.dice = new, nil
+  for _, part in ipairs(t.PARTS) do
+    local file = assert(io.open('bloodlines/scripts_modinstalled/internal/bloodlines/' .. part .. '.lua')) local text = file:read('a') file:close()
+    check('no math.random in ' .. part, not text:gsub('%-%-[^\n]*', ''):find('math%.random'))
+  end
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')
