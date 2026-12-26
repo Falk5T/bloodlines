@@ -3,6 +3,18 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Changed
+- **Ticking a species for the breeding programme names its animals at once.**
+  With nicknames on (the default is "breeding programme"), founders, animals
+  brought in and earlier young without a nickname get theirs as soon as you
+  tick the species in the herd book. Before, only new young were named, and the
+  others had to wait for "Name earlier young now" in the settings. Nicknames
+  you gave stay. With generation codes instead of names, founders still get
+  none, because they belong to no litter. Remember that DFHack's autobutcher
+  never butchers animals with a nickname.
+
 ## 1.5.1 – 2026-12-26
 
 Real chance for every birth. Existing saves work as before; nothing in them

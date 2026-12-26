@@ -700,12 +700,13 @@ function name_founders(race)
     return named
 end
 
-function backfill_nicknames()
+-- race: only this species
+function backfill_nicknames(race)
     big_changed('children')   -- litters and generations are written below
     local candidates = {}
     for child_id, c in pairs(state.children) do
         local u = df.unit.find(tonumber(child_id))
-        if u and not c.wurf and dfhack.units.isFortControlled(u) then
+        if u and (not race or u.race == race) and not c.wurf and dfhack.units.isFortControlled(u) then
             table.insert(candidates, {u = u, c = c, mother = c.mother or -1,
                 t = u.birth_year * TICKS_PER_YEAR + u.birth_time})
         end
@@ -734,14 +735,14 @@ function backfill_nicknames()
     end
     for child_id, c in pairs(state.children) do
         local u = df.unit.find(tonumber(child_id))
-        if u and c.wurf and c.nr and dfhack.units.isFortControlled(u) and not dfhack.units.isDead(u)
+        if u and (not race or u.race == race) and c.wurf and c.nr and dfhack.units.isFortControlled(u) and not dfhack.units.isDead(u)
             and (u.name.nickname or '') == '' and nicknames_for(u.race) then
             c.gen = c.gen or generation_of(tonumber(child_id))
             dfhack.units.setNickname(u, auto_nickname(u, c))
             named = named + 1
         end
     end
-    named = named + name_founders()
+    named = named + name_founders(race)
     return named, litters
 end
 

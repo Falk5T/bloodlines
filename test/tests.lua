@@ -645,6 +645,31 @@ do
   check('names capitalized', env.capitalize_df('urist') == 'Urist')
   env.race_token, env.name_lists, env.state, env.dfhack.units, env.df.global = saved.rt, saved.nl, saved.state, saved.units, saved.g
 end
+-- Nicknames when a species joins the breeding programme: founders and earlier
+-- young of this species only, names of the player stay
+do
+  local saved = {rt = env.race_token, nl = env.name_lists, state = env.state, units = env.dfhack.units, g = env.df.global, unit = env.df.unit}
+  local function animal(id, race, nick) return {id = id, race = race, name = {nickname = nick or ''}, birth_year = 1, birth_time = 0} end
+  local all = {animal(1, 1), animal(2, 1, 'Mine'), animal(3, 1), animal(4, 2), animal(5, 2)}
+  env.race_token = function(r) return r == 1 and 'DOG' or 'CAT' end
+  env.name_lists = function() return {lists = {ALL = {male = {}, female = {}, any = {'Ada', 'Bo', 'Cleo', 'Dax', 'Emma'}}}, sources = {}} end
+  env.dfhack.units = {isFemale = function() return true end, isMale = function() return false end, isFortControlled = function() return true end,
+    isAnimal = function() return true end, isCitizen = function() return false end, isDead = function() return false end,
+    setNickname = function(u, n) u.name.nickname = n end}
+  env.df.unit = {find = function(id) return all[id] end}
+  env.df.global = {world = {units = {all = all, active = all}}}
+  env.state = {children = {['3'] = {mother = 1, father = 2, race = 1}, ['5'] = {mother = 4, race = 2}}, wuerfe = {}, nick_mode = 'programme'}
+  local function named(id) return all[id].name.nickname ~= '' end
+  check('nothing without the programme', env.backfill_nicknames(1) == 0 and not named(1))
+  env.set_programme(1, true)
+  check('programme names founder and young', env.backfill_nicknames(1) == 2 and named(1) and named(3))
+  check('own nickname stays', all[2].name.nickname == 'Mine')
+  check('other species untouched', not named(4) and not named(5) and env.state.children['5'].wurf == nil)
+  check('names differ', all[1].name.nickname ~= all[3].name.nickname)
+  local before = all[1].name.nickname
+  check('second time nothing', env.backfill_nicknames(1) == 0 and all[1].name.nickname == before)
+  env.race_token, env.name_lists, env.state, env.dfhack.units, env.df.global, env.df.unit = saved.rt, saved.nl, saved.state, saved.units, saved.g, saved.unit
+end
 -- Species cap: own cap per species, else the setting
 do
   local saved_state, saved_rt = env.state, env.race_token
