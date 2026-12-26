@@ -676,12 +676,21 @@ end
 -- Founders and animals brought in have no litter, so no generation code; with
 -- name lists they get a name too. state.founder_nicks[id] = {nick, race}
 -- remembers it, so that removing and giving again brings the same name.
--- race: only this species
-function name_founders(race)
+-- race: only this species. arrivals: the daily look at the species of the
+-- breeding programme, see name_arrivals
+function name_founders(race, arrivals)
     state.founder_nicks = state.founder_nicks or {}
     local named = 0
+    local ticked = {}   -- [race] = in the programme (one look-up per species)
+    local function wanted(u)
+        if not arrivals then return true end
+        if ticked[u.race] == nil then ticked[u.race] = in_programme(u.race) and true or false end
+        -- the newborn wait: a birth is recorded a moment after it happened
+        return ticked[u.race] and not state.founder_nicks[key(u.id)]
+            and now() - (u.birth_year * TICKS_PER_YEAR + u.birth_time) > 2 * TICKS_PER_DAY_SCAN
+    end
     for _, u in ipairs(df.global.world.units.active) do
-        if (not race or u.race == race) and dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
+        if (not race or u.race == race) and wanted(u) and dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) and not dfhack.units.isCitizen(u)
             and not dfhack.units.isDead(u) and not state.children[key(u.id)]
             and (u.name.nickname or '') == '' and nicknames_for(u.race) and name_style(u.race) == 'list' then
             local rec = state.founder_nicks[key(u.id)]
@@ -698,6 +707,14 @@ function name_founders(race)
         end
     end
     return named
+end
+
+-- Once a day: animals bought, tamed or brought by migrants since get a name,
+-- if their species is in the breeding programme. Every animal only once: one
+-- whose nickname the player removed (for the autobutcher) stays without.
+function name_arrivals()
+    if nick_mode() == 'off' or not next(state.programme or {}) then return 0 end
+    return name_founders(nil, true)
 end
 
 -- race: only this species

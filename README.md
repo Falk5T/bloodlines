@@ -142,6 +142,10 @@ herd book). More animals cost FPS; how much depends on your processor.
   lists. Only species ticked for the breeding programme in the herd
   book get nicknames; the setting also offers all animals or none.
 - Nicknames you set yourself are never overwritten.
+- Founders and bought animals get a name from the lists too (no generation
+  code: they belong to no litter): at once when you tick their species in the
+  herd book, and within a day when they arrive later. An animal whose nickname
+  you remove does not get it back by itself.
 - One click (**a**) names young animals born before the feature was switched
   on, and gives removed nicknames back.
 - **Note:** DFHack's autobutcher never butchers named or nicknamed animals.
