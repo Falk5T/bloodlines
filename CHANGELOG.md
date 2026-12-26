@@ -3,6 +3,21 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.5.1 – 2026-12-26
+
+Real chance for every birth. Existing saves work as before; nothing in them
+has to be repaired.
+
+### Fixed
+- **The same random numbers after every start of the game.** Inheritance,
+  mutations, litter and clutch sizes, the chance to mate and the names from the
+  lists all depend on random numbers. The mod took them from a source that
+  nobody gave a starting value, so after every start of Dwarf Fortress it drew
+  the same series again: the first births of a session could turn out the same
+  way each time, also after loading a save again. The chances themselves were
+  right over a longer time. Now every start draws different numbers. Measured
+  on Windows; other systems were probably affected too.
+
 ## 1.5.0 – 2026-12-24
 
 Grazers bred for Recuperation no longer lose the fat their genes give them,

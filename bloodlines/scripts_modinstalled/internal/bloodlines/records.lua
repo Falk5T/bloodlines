@@ -653,13 +653,13 @@ function pick_list_name(u, skip, used)
     local species_only = name_fallback() == 'species' and #own_names > 0
     local pool = free_names(own, sex, used, {seen = {}})
     if #pool == 0 and not species_only then pool = free_names(lists.ALL, sex, used, {seen = {}}) end
-    if #pool > 0 then return pool[math.random(#pool)] end
+    if #pool > 0 then return pool[roll(#pool)] end
     -- every name is taken: a used one with a number, "Bella II"
     local all = own_names
     if not species_only then free_names(lists.ALL, sex, {}, all) end
     if #all == 0 then return nil end
     for _ = 1, 20 do
-        local base = all[math.random(#all)]
+        local base = all[roll(#all)]
         for _, numeral in ipairs(ROMAN) do
             local name = base .. ' ' .. numeral
             if #name <= NAME_MAX_LEN + 6 and not used[name] then return name end
