@@ -14,7 +14,8 @@
 DAILY_STEPS = {
     {{'metabolism_all', 'metabolism'}},
     {{'hold_wild_while_brooding', 'holding training'}, {'grass_daily', 'grass measurement'}, {'hunger_alarm_daily', 'hunger alarm'}},
-    {{'wool_all', 'wool'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'}},
+    {{'wool_all', 'wool'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'},
+        {'name_arrivals', 'naming new animals'}},
 }
 function run_daily_step()
     for _, part in ipairs(DAILY_STEPS[state.day_step] or {}) do
@@ -217,6 +218,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         -- creature pictures get new texpos values when the next world loads
         -- (other mods, other graphics); the mod's own tiles are reserved and stay
         species_texpos_cache = {}
+        row_tiles_cache = nil
         forget_name_lists()
         lab_forget()   -- the next arena counts its animals from 0 again
         race_forget()

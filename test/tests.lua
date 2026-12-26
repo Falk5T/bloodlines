@@ -645,6 +645,47 @@ do
   check('names capitalized', env.capitalize_df('urist') == 'Urist')
   env.race_token, env.name_lists, env.state, env.dfhack.units, env.df.global = saved.rt, saved.nl, saved.state, saved.units, saved.g
 end
+-- Nicknames when a species joins the breeding programme: founders and earlier
+-- young of this species only, names of the player stay
+do
+  local saved = {rt = env.race_token, nl = env.name_lists, state = env.state, units = env.dfhack.units, g = env.df.global, unit = env.df.unit}
+  local function animal(id, race, nick) return {id = id, race = race, name = {nickname = nick or ''}, birth_year = 1, birth_time = 0} end
+  local all = {animal(1, 1), animal(2, 1, 'Mine'), animal(3, 1), animal(4, 2), animal(5, 2)}
+  env.race_token = function(r) return r == 1 and 'DOG' or 'CAT' end
+  env.name_lists = function() return {lists = {ALL = {male = {}, female = {}, any = {'Ada', 'Bo', 'Cleo', 'Dax', 'Emma'}}}, sources = {}} end
+  env.dfhack.units = {isFemale = function() return true end, isMale = function() return false end, isFortControlled = function() return true end,
+    isAnimal = function() return true end, isCitizen = function() return false end, isDead = function() return false end,
+    setNickname = function(u, n) u.name.nickname = n end}
+  env.df.unit = {find = function(id) return all[id] end}
+  env.df.global = {world = {units = {all = all, active = all}}}
+  env.state = {children = {['3'] = {mother = 1, father = 2, race = 1}, ['5'] = {mother = 4, race = 2}}, wuerfe = {}, nick_mode = 'programme'}
+  local function named(id) return all[id].name.nickname ~= '' end
+  check('nothing without the programme', env.backfill_nicknames(1) == 0 and not named(1))
+  env.set_programme(1, true)
+  check('programme names founder and young', env.backfill_nicknames(1) == 2 and named(1) and named(3))
+  check('own nickname stays', all[2].name.nickname == 'Mine')
+  check('other species untouched', not named(4) and not named(5) and env.state.children['5'].wurf == nil)
+  check('names differ', all[1].name.nickname ~= all[3].name.nickname)
+  local before = all[1].name.nickname
+  check('second time nothing', env.backfill_nicknames(1) == 0 and all[1].name.nickname == before)
+  -- arrivals: named once a day, each animal once, only ticked species
+  local saved_now = env.now
+  env.now = function() return 5 * env.TICKS_PER_YEAR end
+  all[6], all[7], all[8] = animal(6, 1), animal(7, 1), animal(8, 2)
+  all[7].birth_year = 5   -- just born, not recorded yet
+  check('arrival named', env.name_arrivals() == 1 and named(6))
+  check('newborn waits for its record', not named(7))
+  check('arrival of another species stays without', not named(8) and not named(4))
+  all[6].name.nickname = ''
+  check('a removed nickname stays removed', env.name_arrivals() == 0 and not named(6))
+  env.state.nick_mode = 'all'
+  check('mode all: arrivals only of ticked species', env.name_arrivals() == 0 and not named(8))
+  env.state.nick_mode = 'off'
+  all[9] = animal(9, 1)
+  check('nicknames off: no arrival named', env.name_arrivals() == 0 and not named(9))
+  env.now = saved_now
+  env.race_token, env.name_lists, env.state, env.dfhack.units, env.df.global, env.df.unit = saved.rt, saved.nl, saved.state, saved.units, saved.g, saved.unit
+end
 -- Species cap: own cap per species, else the setting
 do
   local saved_state, saved_rt = env.state, env.race_token
@@ -1166,6 +1207,18 @@ do
     local file = assert(io.open('bloodlines/scripts_modinstalled/internal/bloodlines/' .. part .. '.lua')) local text = file:read('a') file:close()
     check('no math.random in ' .. part, not text:gsub('%-%-[^\n]*', ''):find('math%.random'))
   end
+end
+-- Leaving a world forgets the picture numbers: they change with the next one
+do
+  local saved = {env.state, env.restore_old_birth_slots, env.forget_name_lists, env.lab_forget, env.race_forget, env.set_details_key, env.set_settings_key}
+  local function nothing() end
+  env.state, env.restore_old_birth_slots, env.forget_name_lists, env.lab_forget, env.race_forget, env.set_details_key, env.set_settings_key =
+    {}, nothing, nothing, nothing, nothing, nothing, nothing
+  env.row_tiles_cache, env.species_texpos_cache = {box = {}}, {[1] = 5}
+  env.dfhack.onStateChange[env.GLOBAL_KEY](env.SC_MAP_UNLOADED)
+  check('row frames forgotten', env.row_tiles_cache == nil)
+  check('species pictures forgotten', next(env.species_texpos_cache) == nil)
+  env.state, env.restore_old_birth_slots, env.forget_name_lists, env.lab_forget, env.race_forget, env.set_details_key, env.set_settings_key = table.unpack(saved, 1, 7)
 end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
