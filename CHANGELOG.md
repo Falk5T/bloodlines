@@ -3,6 +3,39 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## 1.5.1 – 2026-12-26
+
+Real chance for every birth, and names for all animals of your breeding
+programme. Existing saves work as before; nothing in them has to be repaired.
+Within a game day, founders and bought animals without a nickname get one if
+their species is ticked in the herd book.
+
+### Changed
+- **All animals of the breeding programme get a nickname, not only the young.**
+  Tick a species in the herd book, and its founders, bought animals and earlier
+  young without a nickname are named at once. Animals of a ticked species that
+  you buy or tame later are named within a day. Before, they had to wait for
+  "Name earlier young now" in the settings. Nicknames you gave stay, and an
+  animal whose nickname you remove does not get it back by itself. This needs
+  nicknames switched on (they are by default) and the name style "name list";
+  with generation codes, founders and bought animals still get none, because
+  they belong to no litter. Remember that DFHack's autobutcher never butchers
+  animals with a nickname.
+
+### Fixed
+- **The same random numbers after every start of the game.** Inheritance,
+  mutations, litter and clutch sizes, the chance to mate and the names from the
+  lists all depend on random numbers. The mod took them from a source that
+  nobody gave a starting value, so after every start of Dwarf Fortress it drew
+  the same series again: the first births of a session could turn out the same
+  way each time, also after loading a save again. The chances themselves were
+  right over a longer time. Now every start draws different numbers. Measured
+  on Windows; other systems were probably affected too.
+- **Broken frames in the herd book after loading a second save.** Without a
+  restart of the game in between, the frames and bars behind the rows of the
+  herd book's lists could show wrong pieces of graphics, with lines across the
+  text. The mod had kept the numbers of the pictures from the first save.
+
 ## 1.5.0 – 2026-12-24
 
 Grazers bred for Recuperation no longer lose the fat their genes give them,

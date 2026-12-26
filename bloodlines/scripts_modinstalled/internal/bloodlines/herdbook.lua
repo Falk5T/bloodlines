@@ -956,6 +956,11 @@ function HerdBookWindow:toggle_programme(idx)
     if not choice or not choice.race then return end
     local now_on = not in_programme(choice.race)
     set_programme(choice.race, now_on)
+    -- with nicknames on, its animals get theirs at once, founders too
+    if now_on and nicknames_for(choice.race) then
+        local ok, err = pcall(backfill_nicknames, choice.race)
+        if not ok then dfhack.printerr('bloodlines: nicknames: ' .. tostring(err)) end
+    end
     persist()
     if now_on and not auto_sort_on(choice.race) and not state.no_auto_ask then self:ask_auto_sort(choice.race) end
     -- the list keeps its scroll position and the ticked row stays selected

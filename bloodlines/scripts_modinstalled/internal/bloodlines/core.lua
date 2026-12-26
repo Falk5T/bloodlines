@@ -875,7 +875,19 @@ function set_attribute(obj, value, median)
     obj.max_value = math.min(5000, value + math.max(value, median))
 end
 
+-- Random numbers, used like math.random: roll() is a number from 0 up to but
+-- not including 1, roll(n) a whole number from 1 to n, roll(a, b) from a to b.
+-- Never math.random: nobody gives it a starting value, so after every start of
+-- the game it repeats the same sequence, and with it the same inheritance.
+local dice = nil
+function roll(a, b)
+    dice = dice or dfhack.random.new()   -- starts from the clock
+    if not a then return dice:drandom() end
+    if not b then a, b = 1, a end
+    return a + dice:random(b - a + 1)
+end
+
 -- Triangular noise: values close to the base are the most likely
 function with_spread(base)
-    return base * (1 + (math.random() + math.random() - 1) * SPREAD)
+    return base * (1 + (roll() + roll() - 1) * SPREAD)
 end

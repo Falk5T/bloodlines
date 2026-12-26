@@ -33,6 +33,9 @@ env.df = {
 }
 env.dfhack = {onStateChange = {}, utf2df = function(s) return s end, findScript = function(name) return MOD .. '/' .. name .. '.lua' end,
   filesystem = {mtime = function() return 1 end, isfile = function() return true end, listdir = function() return {'strings_en.lua'} end}, persistent = {}}
+-- DFHack's random generator; every run of the tests rolls the same numbers
+local generator = {drandom = function() return math.random() end, random = function(_, n) return math.random(n) - 1 end}
+env.dfhack.random = {new = function() return generator end}
 env.dfhack_flags = {module = true}
 -- The tests also reach the top-level locals of each part: here they become
 -- globals (tools/check_globals.py finds a local that another part needs).

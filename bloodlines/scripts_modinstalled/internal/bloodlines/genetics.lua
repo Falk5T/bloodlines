@@ -37,9 +37,9 @@ end
 local function blend_value(mother_value, father_value, r)
     local base = ((mother_value or r[3]) + (father_value or r[3])) / 2
     local value
-    if math.random() < MUTATION_CHANCE then
-        local size = MUTATION_MIN + math.random() * (MUTATION_MAX - MUTATION_MIN)
-        local direction = math.random() < 0.5 and -1 or 1
+    if roll() < MUTATION_CHANCE then
+        local size = MUTATION_MIN + roll() * (MUTATION_MAX - MUTATION_MIN)
+        local direction = roll() < 0.5 and -1 or 1
         value = base * (1 + direction * size)
     else
         value = with_spread(base)
@@ -92,7 +92,7 @@ end
 
 local function shuffle(t)
     for i = #t, 2, -1 do
-        local j = math.random(i)
+        local j = roll(i)
         t[i], t[j] = t[j], t[i]
     end
     return t
@@ -106,7 +106,7 @@ local function genes_for_value(value, r)
     local t = {}
     for i = 1, n do t[i] = i <= strong and STRONG or WEAK end
     for i = 1, n do
-        if t[i] == WEAK and defects_on() and math.random() < FOUNDER_DEFECT_CHANCE then t[i] = DEFECT end
+        if t[i] == WEAK and defects_on() and roll() < FOUNDER_DEFECT_CHANCE then t[i] = DEFECT end
     end
     return table.concat(shuffle(t))
 end
@@ -114,8 +114,8 @@ end
 local function random_genes()
     local t = {}
     for i = 1, 2 * GENE_PAIRS do
-        t[i] = math.random() < 0.5 and STRONG
-            or ((defects_on() and math.random() < FOUNDER_DEFECT_CHANCE) and DEFECT or WEAK)
+        t[i] = roll() < 0.5 and STRONG
+            or ((defects_on() and roll() < FOUNDER_DEFECT_CHANCE) and DEFECT or WEAK)
     end
     return table.concat(t)
 end
@@ -156,13 +156,13 @@ local function cross(mother_genes, father_genes, defects, prime, rates)
     local t = {}
     for i = 1, GENE_PAIRS do
         for _, parent in ipairs({mother_genes, father_genes}) do
-            local pos = 2 * i - 1 + math.random(0, 1)
+            local pos = 2 * i - 1 + roll(0, 1)
             local g = parent:sub(pos, pos)
-            if math.random() < GENE_FLIP_CHANCE * (rates and rates.flip or 1) then
+            if roll() < GENE_FLIP_CHANCE * (rates and rates.flip or 1) then
                 g = is_strong(g) and WEAK or STRONG   -- a defect or prime gene can be lost this way
             end
-            if defects and g ~= DEFECT and math.random() < DEFECT_MUTATION_CHANCE * (rates and rates.defect or 1) then g = DEFECT end
-            if prime and g ~= PRIME and math.random() < PRIME_MUTATION_CHANCE * (rates and rates.prime or 1) then g = PRIME end
+            if defects and g ~= DEFECT and roll() < DEFECT_MUTATION_CHANCE * (rates and rates.defect or 1) then g = DEFECT end
+            if prime and g ~= PRIME and roll() < PRIME_MUTATION_CHANCE * (rates and rates.prime or 1) then g = PRIME end
             table.insert(t, g)
         end
     end
@@ -287,7 +287,7 @@ function founder_trait_genes(balance, defects)
     local t = {}
     for i = 1, n do t[i] = i <= strong and STRONG or WEAK end
     for i = 1, n do
-        if t[i] == WEAK and defects and math.random() < FOUNDER_DEFECT_CHANCE then t[i] = DEFECT end
+        if t[i] == WEAK and defects and roll() < FOUNDER_DEFECT_CHANCE then t[i] = DEFECT end
     end
     shuffle(t)
     for i = 1, n - 1, 2 do
@@ -380,7 +380,7 @@ function inherit_size(child, mother, mother_id, father, father_id, rates)
     state.merkmale[k].size = genes
     big_changed('merkmale', k)
     for _, d in ipairs(dims) do
-        local jitter = (math.random() + math.random() - 1) * SIZE_JITTER
+        local jitter = (roll() + roll() - 1) * SIZE_JITTER
         child.appearance.body_modifiers[d.i] = size_value(genes, d.r, child.race, jitter)
     end
 end
@@ -720,7 +720,7 @@ function inherit_metabolism(child, mother, mother_id, father, father_id, rates)
     big_changed('merkmale', k)
     local caste = df.creature_raw.find(child.race).caste[child.caste]
     if mother and not caste.flags.LAYS_EGGS then
-        local f = mother.counters2.stored_fat * (1 + (math.random() * 2 - 1) * 0.05)
+        local f = mother.counters2.stored_fat * (1 + (roll() * 2 - 1) * 0.05)
         child.counters2.stored_fat = math.floor(math.max(0, math.min(FAT_MAX, f)))
     end
 end
@@ -1227,7 +1227,7 @@ end
 
 -- A litter or clutch size for a mother (0 = infertile). rnd: random source
 function roll_offspring(f, lo, hi, rare, eggs, rnd)
-    rnd = rnd or math.random
+    rnd = rnd or roll
     if f.infertile then return 0 end
     if rare and f.prime == 0 then
         local s = f.s
@@ -1539,7 +1539,7 @@ function mod_matings()
                             partner = partner or at[(f.pos.x + dx) .. ',' .. (f.pos.y + dy) .. ',' .. f.pos.z]
                         end
                     end
-                    if partner and math.random() < MATE_CHANCE then
+                    if partner and roll() < MATE_CHANCE then
                         mod_conceive(f, partner)
                         started = true
                     end
