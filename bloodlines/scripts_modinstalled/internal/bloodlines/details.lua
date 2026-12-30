@@ -755,7 +755,7 @@ do
             met and (math.floor(met.target * 100 / FAT_MAX + 0.5) .. '%'), fat_scale, T(fat_stage))
 
         -- wool: length now / length at which it can be shorn
-        for _, layer in ipairs(caste.shearable_tissue_layer) do
+        for _, layer in ipairs{wool_layer(u.race, u.caste)} do
             local length
             for _, idx in ipairs(layer.bp_modifiers_idx) do
                 local v = u.appearance.bp_modifiers[idx]

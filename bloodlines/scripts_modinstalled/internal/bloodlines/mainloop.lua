@@ -225,6 +225,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         forget_name_lists()
         forget_character()
         forget_childhood()
+        wool_layers = {}
         lab_forget()   -- the next arena counts its animals from 0 again
         race_forget()
         state.enabled = false

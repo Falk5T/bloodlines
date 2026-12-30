@@ -279,7 +279,12 @@ check('wool 5 prime pairs', near(w5.rate, 1.25 * 1.2 ^ 5) and w5.extra == 20 and
 check('wool defect pair', near(env.wool_of('dd10101010').rate, 0.48))
 check('wool hairless', env.wool_of('dddd101010').hairless and not env.wool_of('dd10101010').hairless)
 raws[3] = {creature_id = 'SHEEP', tissue = {}, caste = {[0] = {body_appearance_modifiers = {},
+  bp_appearance = {modifier_idx = {0, 0}, modifiers = {[0] = {modifier = {growth_rate = 1}}}},
   shearable_tissue_layer = {{length = 300, bp_modifiers_idx = {1, 2}}}, body_info = {body_parts = {}}}}}
+raws[33] = {creature_id = 'DOG', tissue = {}, caste = {[0] = {body_appearance_modifiers = {},
+  bp_appearance = {modifier_idx = {0}, modifiers = {[0] = {modifier = {growth_rate = 0}}}},
+  shearable_tissue_layer = {{length = 300, bp_modifiers_idx = {1}}}, body_info = {body_parts = {}}}}}
+check('wool layer only if it grows', env.wool_layer(3, 0) ~= nil and env.wool_layer(33, 0) == nil)
 local sheep = {id = 80, race = 3, caste = 0, appearance = {bp_modifiers = {100, 100}}, body = {components = {layer_status = {}}}}
 env.state.merkmale['80'] = {wool = '1111111111'}
 for _ = 1, 4 do env.wool_day(sheep) end
