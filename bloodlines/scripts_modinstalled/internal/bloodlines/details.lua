@@ -395,7 +395,10 @@ breeding_warning = nil
 --   reqscript('bloodlines').trait_sources.my_mod = function(unit) return rows end
 -- rows = {{label = 'Feed', now = '80%', word = 'well fed', pen = COLOR_GREEN}, ...}
 -- or nil. label and word are shown as they are, now (up to 5 characters) from
--- Proficient on, pen may be left out. An error in a source only leaves out its rows.
+-- Proficient on. Inherited traits can add gen (up to 6 characters) and genes
+-- ('10' for each pair, 1 = strong, at most 5 pairs) for the columns of an
+-- Expert. All but label and word may be left out. An error in a source only
+-- leaves out its rows.
 trait_sources = trait_sources or {}
 local traits_text
 do
@@ -832,7 +835,13 @@ do
         for _, name in ipairs(sources) do
             local ok_rows, rows = pcall(trait_sources[name], u)
             for _, r in ipairs(ok_rows and type(rows) == 'table' and rows or {}) do
-                row({text = tostring(r.label)}, r.now and tostring(r.now), nil, nil, tostring(r.word or ''), r.pen)
+                local genes
+                if show_gen and type(r.genes) == 'string' and #r.genes <= 2 * GENE_PAIRS then
+                    local tokens, w = trait_gene_tokens(r.genes, false)
+                    genes = {tokens = tokens, w = w}
+                end
+                row({text = tostring(r.label)}, r.now and tostring(r.now), r.gen and tostring(r.gen), genes,
+                    tostring(r.word or ''), r.pen)
             end
         end
 

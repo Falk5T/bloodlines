@@ -215,6 +215,8 @@ texts are in `internal/bloodlines/strings_<language>.lua`.
   `reqscript('bloodlines').trait_sources.my_mod = function(unit) return
   {{label = 'Feed', now = '80%', word = 'well fed', pen = COLOR_GREEN}} end`.
   The texts are shown as they are; `now` appears from a Proficient keeper on.
+  Inherited traits can add `gen = '80%'` and `genes = '1001'` (two letters for
+  each pair, 1 = strong) for the columns only an Expert sees.
 - **Settings window** (section 19): one row per setting with wrapped help text.
 - Windows open below the unit sheet's tabs when a sheet is open, because DF
   draws the portrait over DFHack windows.
