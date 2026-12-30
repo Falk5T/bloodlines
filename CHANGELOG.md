@@ -3,6 +3,13 @@
 All notable changes to Bloodlines. Every entry says whether existing saves are
 affected.
 
+## Unreleased
+
+### Added
+- **Other mods can add rows to the Traits page of the breeding details.** For
+  mod makers; how it works is in ARCHITECTURE.md. Without such a mod nothing
+  changes.
+
 ## 1.5.1 – 2026-12-26
 
 Real chance for every birth, and names for all animals of your breeding

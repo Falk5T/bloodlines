@@ -391,6 +391,12 @@ end
 -- with a skilled keeper, in numbers. Also the breeding warning next to the
 -- sex symbol.
 breeding_warning = nil
+-- Rows that other mods add to the body table of the Traits page:
+--   reqscript('bloodlines').trait_sources.my_mod = function(unit) return rows end
+-- rows = {{label = 'Feed', now = '80%', word = 'well fed', pen = COLOR_GREEN}, ...}
+-- or nil. label and word are shown as they are, now (up to 5 characters) from
+-- Proficient on, pen may be left out. An error in a source only leaves out its rows.
+trait_sources = trait_sources or {}
 local traits_text
 do
     local GESTATION_TICKS = 201600   -- 168 days, all non-sentient animals
@@ -570,7 +576,8 @@ do
         local t = {}
         local function add(text, pen) table.insert(t, {text = text, pen = pen}) end
         local function nl() table.insert(t, NEWLINE) end
-        local function label(key_) add(pad(' ' .. T(key_), 19)) end
+        -- a text key, or {text =} for a row of another mod
+        local function label(key_) add(pad(' ' .. (type(key_) == 'table' and key_.text or T(key_)), 19)) end
         -- clickable key hints ("c: colour catalogue"): the key in green, the
         -- line remembered for the window's click handler
         -- like DFHack's buttons, the text after the key lights up under the
@@ -815,6 +822,17 @@ do
                 local note = not dfhack.units.isAdult(u) and T('fert_immature') -- EN: "(not mature)"
                     or by_daughters and seen_n > 0 and not show_gen and T('fert_daughters') or nil -- EN: "(daughters' litters)"
                 row('traits_fertility', now_text, e and (f.infertile and '0' or decimal(e, 1)), genes, T(level), pen, note)
+            end
+        end
+
+        -- rows of other mods, in a fixed order
+        local sources = {}
+        for name in pairs(trait_sources) do table.insert(sources, name) end
+        table.sort(sources)
+        for _, name in ipairs(sources) do
+            local ok_rows, rows = pcall(trait_sources[name], u)
+            for _, r in ipairs(ok_rows and type(rows) == 'table' and rows or {}) do
+                row({text = tostring(r.label)}, r.now and tostring(r.now), nil, nil, tostring(r.word or ''), r.pen)
             end
         end
 

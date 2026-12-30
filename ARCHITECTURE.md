@@ -210,6 +210,11 @@ texts are in `internal/bloodlines/strings_<language>.lua`.
 - **Details window** (section 18): `details_text()` builds the whole content as
   label tokens. What it shows depends on `knowledge_level()`, which looks at the
   best animal trainer or caretaker of the fortress.
+- **Rows of other mods:** a mod can add rows to the body table of the Traits
+  page (also in the pair planner). It puts a function into `trait_sources`:
+  `reqscript('bloodlines').trait_sources.my_mod = function(unit) return
+  {{label = 'Feed', now = '80%', word = 'well fed', pen = COLOR_GREEN}} end`.
+  The texts are shown as they are; `now` appears from a Proficient keeper on.
 - **Settings window** (section 19): one row per setting with wrapped help text.
 - Windows open below the unit sheet's tabs when a sheet is open, because DF
   draws the portrait over DFHack windows.
