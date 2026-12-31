@@ -15,7 +15,7 @@ DAILY_STEPS = {
     {{'metabolism_all', 'metabolism'}},
     {{'hold_wild_while_brooding', 'holding training'}, {'grass_daily', 'grass measurement'}, {'hunger_alarm_daily', 'hunger alarm'},
         {'childhood_daily', 'childhood'}},
-    {{'wool_all', 'wool'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'},
+    {{'wool_all', 'wool'}, {'coat_daily', 'coats'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'},
         {'name_arrivals', 'naming new animals'}},
 }
 function run_daily_step()
@@ -79,6 +79,8 @@ local function scan()
                 if ok_o and seen_changed then changed = true end
                 local ok_c, given = pcall(character_seen, u)
                 if ok_c and given then changed = true end
+                local ok_h, written = pcall(coat_seen, u)
+                if ok_h and written then changed = true end
                 if u.pregnancy_timer > 0 and u.pregnancy_genes then
                     local k = key(u.id)
                     pregnant[k] = true
@@ -135,6 +137,9 @@ local function scan()
     elseif claims_changed then changed = true end
     local ok_w, shorn = pcall(watch_shorn_wool)
     if not ok_w then dfhack.printerr('bloodlines: wool watch failed: ' .. tostring(shorn)) end
+    local ok_f, fleeces = pcall(watch_fleeces)
+    if not ok_f then dfhack.printerr('bloodlines: fleeces failed: ' .. tostring(fleeces))
+    elseif fleeces then changed = true end
     local ok, eggs_changed = pcall(scan_eggs)
     if not ok then dfhack.printerr('bloodlines: egg scan failed: ' .. tostring(eggs_changed))
     elseif eggs_changed then changed = true end
@@ -225,6 +230,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         forget_name_lists()
         forget_character()
         forget_childhood()
+        forget_coats()
         wool_layers = {}
         lab_forget()   -- the next arena counts its animals from 0 again
         race_forget()

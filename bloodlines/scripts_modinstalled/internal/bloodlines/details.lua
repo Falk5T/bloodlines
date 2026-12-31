@@ -828,6 +828,16 @@ do
             end
         end
 
+        -- hair, feathers, scales
+        for _, r in ipairs(coat_rows(u)) do
+            local genes
+            if show_gen and r.genes then
+                local tokens, w = trait_gene_tokens(r.genes, false)
+                genes = {tokens = tokens, w = w}
+            end
+            row(r.label, r.now, r.gen, genes, r.word, r.pen)
+        end
+
         -- rows of other mods, in a fixed order
         local sources = {}
         for name in pairs(trait_sources) do table.insert(sources, name) end
