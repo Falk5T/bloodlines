@@ -40,6 +40,9 @@ DEFAULTS = {
     metabolism = true,      -- heritable metabolism: fat target, food need, fat modifies Agility/Endurance
     wool = true,            -- heritable wool growth and yield; two defect pairs make an animal hairless
     fertility = true,       -- heritable litter and clutch size; two defect pairs make an animal infertile
+    character = true,       -- the character is inherited (five traits with gene pairs, Mendel only)
+    character_wild = true,  -- animals that are not the fort's get the nature of their species: hunters brave, prey timid
+    all_facets = false,     -- every facet of the personality on the Character page
     pop_cap = 50,           -- adults per species: 50 is DF's own cap; above it the mod makes the conceptions
 }
 
@@ -298,6 +301,11 @@ function default_state()
         -- kahl: [unit_id] = true while the mod keeps the animal hairless
         kahl = {},
         fruchtbar = nil,   -- fertility genes: true | false
+        wesen = nil,       -- inherited character: true | false
+        wesen_wild = nil,  -- nature of the species for wild animals: true | false
+        show_facets = nil, -- all facets on the Character page: true | false
+        -- wesen_rest: [unit_id] = facets without genes of an animal that has mated (see keep_character)
+        wesen_rest = {},
         -- fehl: [unit_id] = {n = failed matings, p = last partner, t = tick}
         --   conceptions the mod ended because a parent is infertile
         fehl = {},

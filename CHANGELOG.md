@@ -5,7 +5,28 @@ affected.
 
 ## Unreleased
 
+Existing saves work. Animals keep everything they had, except their character:
+it is made up anew once, see below.
+
 ### Added
+- **Character is inherited.** Dwarf Fortress gives every animal a personality
+  like a dwarf's, but rolls it anew for each one, whatever the parents are like.
+  Now five traits are passed on through gene pairs: courage, nerves,
+  sociability, drive and grit. A bit more than half comes from the parents, the
+  rest is chance. They are on the new Character page of the breeding details
+  (words for everyone, numbers from a Proficient, genes from an Expert keeper).
+  Courage and nerves matter most: in tests in the arena with fear switched on
+  they decided whether an animal fled or fought. The other 40 facets of the
+  personality are passed on as well; nothing is known that they do for animals,
+  so they are only shown with the setting "All character facets" (Display,
+  off by default).
+- **Animals have the nature of their species.** Hunters and meat eaters are
+  mostly brave with strong nerves, prey is mostly timid and nervous, cattle,
+  geese or elephants are in between. A brave horse is rare, about one in four
+  is braver than average. This also goes for wild animals and those of traders
+  and enemies; the setting "Nature of wild animals" (Traits) switches that off.
+- In existing fortresses all animals get their character once by these rules,
+  young ones from their parents.
 - **Other mods can add rows to the Traits page of the breeding details.** For
   mod makers; how it works is in ARCHITECTURE.md. Without such a mod nothing
   changes.

@@ -76,6 +76,8 @@ local function scan()
             if is_tracked(u) and not dfhack.units.isDead(u) then
                 local ok_o, seen_changed = pcall(watch_origin, u)
                 if ok_o and seen_changed then changed = true end
+                local ok_c, given = pcall(character_seen, u)
+                if ok_c and given then changed = true end
                 if u.pregnancy_timer > 0 and u.pregnancy_genes then
                     local k = key(u.id)
                     pregnant[k] = true
@@ -220,6 +222,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         species_texpos_cache = {}
         row_tiles_cache = nil
         forget_name_lists()
+        forget_character()
         lab_forget()   -- the next arena counts its animals from 0 again
         race_forget()
         state.enabled = false

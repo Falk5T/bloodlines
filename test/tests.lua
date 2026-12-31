@@ -1220,6 +1220,83 @@ do
   check('species pictures forgotten', next(env.species_texpos_cache) == nil)
   env.state, env.restore_old_birth_slots, env.forget_name_lists, env.lab_forget, env.race_forget, env.set_details_key, env.set_settings_key = table.unpack(saved, 1, 7)
 end
+-- Character: nature of the species, inheritance, facets without genes
+do
+  local saved = {env.state, env.df.unit, env.df.creature_raw, env.dfhack.units}
+  local e = env.df.personality_facet_type
+  local function kind(id, flags, grazer) return {creature_id = id, caste = {[0] = {flags = flags or {}, misc = {grazer = grazer or 0}}}} end
+  local raws = {[1] = kind('WOLF', {LARGE_PREDATOR = true, CARNIVORE = true}), [2] = kind('DEER', {BENIGN = true}, 100), [3] = kind('COW', {BENIGN = true}, 100),
+    [4] = kind('GIANT_HIPPO', {BENIGN = true}), [5] = kind('SOMETHING_NEW'), [6] = kind('PANDA, GIGANTIC', {}, 5)}
+  env.df.creature_raw = {find = function(r) return raws[r] end}
+  t.forget_character()
+  check('nature', t.nature_of(1) == 'hunter' and t.nature_of(2) == 'prey' and t.nature_of(3) == 'between' and t.nature_of(4) == 'hunter' and t.nature_of(5) == 'between' and t.nature_of(6) == 'between')
+  check('normal form', t.normal_form('GIANT TORTOISE') == 'TORTOISE' and t.normal_form('TOAD_GIANT_CAVE') == 'TOAD_GIANT_CAVE' and t.normal_form('BIRD_KIWI_GIANT') == 'BIRD_KIWI' and t.normal_form('FISH_GROUPER_GIANT') == 'FISH_GROUPER_GIANT')
+  local units, fort = {}, {}
+  env.df.unit = {find = function(id) return units[id] end}
+  env.dfhack.units = {isFortControlled = function(u) return fort[u.id] or false end, getAge = function(u) return u.age or 3 end}
+  local function unit(id, race, value)
+    local p = {} for _, f in ipairs(t.FACETS) do p[e[f]] = value or 50 end
+    units[id] = {id = id, race = race, caste = 0, birth_year = 100 + id % 7, birth_time = id * 977 % 403200, relationship_ids = {Mother = -1, Father = -1},
+      status = {current_soul = {personality = {traits = p}}}}
+    return units[id]
+  end
+  env.state = t.default_state()
+  check('facets', #t.FACETS == 50 and #t.REST_FACETS == 40)
+  -- wild animals: a wolf braver than a deer, always the same, nothing saved
+  local function mean_of(race, trait, from)
+    local sum, above, sq, n = 0, 0, 0, 4000
+    for i = 1, n do local u = unit(from + i, race) t.character_seen(u) local v = t.character_now(u, t.CHARACTER[trait]) sum, sq = sum + v, sq + v * v if v > 50 then above = above + 1 end units[u.id] = nil end
+    return sum / n, above / n, math.sqrt(sq / n - (sum / n) ^ 2)
+  end
+  local w, wa, wsd = mean_of(1, 1, 0) local d, da = mean_of(2, 1, 10000) local c, ca = mean_of(3, 1, 20000) local ds = mean_of(2, 3, 30000)
+  check('hunters brave', math.abs(w - 59) < 1 and wa > 0.7 and wsd > 11 and wsd < 14)
+  check('prey timid', math.abs(d - 41) < 1 and da < 0.27 and da > 0.17)
+  check('cattle between', math.abs(c - 50) < 1)
+  check('other traits by chance', math.abs(ds - 50) < 1)
+  check('wild not saved', next(env.state.merkmale) == nil)
+  local a = unit(77, 2) t.give_nature(a, false) local first = t.character_now(a, t.CHARACTER[1]) t.give_nature(a, false)
+  check('the same again', first == t.character_now(a, t.CHARACTER[1]))
+  -- tamed: genes are saved and nothing changes
+  fort[77] = true t.forget_character()
+  check('fort animal saved', t.character_seen(a) == true and #env.state.merkmale['77'].nerves == 10 and first == t.character_now(a, t.CHARACTER[1]))
+  check('only once', t.character_seen(a) == false)
+  -- setting for wild animals off: they keep the values of the game
+  env.state.wesen_wild = false local b = unit(78, 2, 73)
+  check('wild off', t.character_seen(b) == false and b.status.current_soul.personality.traits[e.BRAVERY] == 73)
+  fort[78] = true check('wild off, but tamed', t.character_seen(b) == true)
+  env.state.wesen_wild = nil env.state.wesen = false local x = unit(79, 1, 61) fort[79] = true
+  check('character off', t.character_seen(x) == false and x.status.current_soul.personality.traits[e.BRAVERY] == 61)
+  env.state.wesen = nil
+  -- bred before the update: gets its genes from the parents, also over two generations
+  local ga, gb = unit(90, 2), unit(91, 2) local gc, gd = unit(92, 2), unit(93, 2) fort[90], fort[91], fort[92], fort[93] = true, true, true, true
+  env.state.merkmale['90'] = {courage = '1111111111'} env.state.merkmale['91'] = {courage = '1111111111'}
+  env.state.children['92'] = {mother = 90, father = 91} env.state.children['93'] = {mother = 92, father = 91}
+  check('bred before', t.character_seen(gd) == true and #env.state.merkmale['92'].nerves == 10 and select(2, env.state.merkmale['93'].courage:gsub('1', '')) >= 8)
+  -- just born: waits for the birth record
+  local y = unit(80, 2, 64) y.age, y.relationship_ids.Mother, fort[80] = 0.01, 77, true
+  check('newborn waits', t.character_seen(y) == false and y.status.current_soul.personality.traits[e.BRAVERY] == 64)
+  -- inheritance: young of brave parents, a father who is gone, no defect genes
+  local m, f = unit(81, 2) , unit(82, 2, 90) fort[81], fort[82] = true, true
+  env.state.merkmale['81'] = {courage = '1111111111', nerves = '1111111111', social = '0000000000', drive = '1111100000', grit = '1010101010'}
+  env.state.merkmale['82'] = {courage = '1111111111', nerves = '1111111111', social = '0000000000', drive = '1111100000', grit = '1010101010'}
+  for _, facet in ipairs(t.REST_FACETS) do m.status.current_soul.personality.traits[e[facet]] = 90 end
+  t.keep_character(f) units[82] = nil
+  check('father kept', #env.state.wesen_rest['82'] == 40 and t.rest_of_parent(82).TRUST == 90 and not env.state.wesen_rest['82']:find('["\\]'))
+  local sum, soc, trust, n, sq = 0, 0, 0, 2000, 0
+  for i = 1, n do local y = unit(1000 + i, 2) t.inherit_character(y, m, 81, nil, 82)
+    local v = t.character_now(y, t.CHARACTER[1]) sum, sq = sum + v, sq + v * v soc = soc + t.character_now(y, t.CHARACTER[3]) trust = trust + y.status.current_soul.personality.traits[e.TRUST]
+    if env.state.merkmale[tostring(1000 + i)].courage:find('[^01]') then check('no defect genes', false) end end
+  check('brave line', math.abs(sum / n - 80) < 1.5) check('loner line', math.abs(soc / n - 20) < 1.5)
+  check('facets without genes', math.abs(trust / n - 72) < 1.5)
+  -- share of the genes in the variety: a bit more than half
+  local gv, tv = 10 * 0.25 * t.CHARACTER_STEP ^ 2, t.CHARACTER_SPREAD ^ 2
+  check('about 55 %', math.abs(gv / (gv + tv) - 0.55) < 0.02)
+  check('levels', t.character_level(24) == 1 and t.character_level(39) == 2 and t.character_level(40) == 3 and t.character_level(60) == 3 and t.character_level(75) == 4 and t.character_level(76) == 5)
+  for _, trait in ipairs(t.CHARACTER) do for l = 1, 5 do check('word ' .. trait.id .. l, not t.T('char_' .. trait.id .. '_' .. l):find('<')) end end
+  for _, facet in ipairs(t.REST_FACETS) do check('name ' .. facet, not t.T('facet_' .. facet):find('<') and #t.T('facet_' .. facet) <= 22) end
+  t.forget_character()
+  env.state, env.df.unit, env.df.creature_raw, env.dfhack.units = table.unpack(saved, 1, 4)
+end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))
 check('de order', t.T('birth_remarkable', 'stark', 'Kalb') == 'Geboren: Kalb, bemerkenswert stark!')
