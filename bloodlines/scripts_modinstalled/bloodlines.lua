@@ -75,6 +75,7 @@ Parts, in the order they run (all in internal/bloodlines/):
                  7b-7g. Size, fresh blood and depth, metabolism, wool,
                     fertility, population cap
   character.lua  7h. Character           (personality: nature of the species, inheritance)
+  childhood.lua  7i. Childhood           (what the young learn, foster mothers)
   records.lua    8. Father detection
                  9. Hidden colour carriers
                 10. Historical figures      (family links in the Relations tab)
@@ -116,7 +117,7 @@ VERSION = '1.5.1'
 -- level, and the mod outgrew that). DFHack runs this file again for every
 -- command, so the compiled parts are kept and only read again when a file
 -- changed.
-PARTS = {'core', 'genetics', 'character', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings', 'lab', 'race'}
+PARTS = {'core', 'genetics', 'character', 'childhood', 'records', 'mainloop', 'overlays', 'details', 'herdbook', 'pedigree', 'settings', 'lab', 'race'}
 part_code = part_code or {}   -- [name] = {path, mtime, run = the compiled part}
 -- (findScript looks through every script folder, so it is asked only once)
 local parts_dir = (dfhack.findScript('internal/bloodlines/core') or ''):match('^(.*[/\\])')

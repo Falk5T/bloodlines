@@ -25,6 +25,16 @@ it is made up anew once, see below.
   geese or elephants are in between. A brave horse is rare, about one in four
   is braver than average. This also goes for wild animals and those of traders
   and enemies; the setting "Nature of wild animals" (Traits) switches that off.
+- **Childhood and foster mothers.** A young animal learns courage, nerves and
+  sociability from the mother it grows up with: a whole childhood on her pasture
+  moves it half of the way to her, for better or worse, once it is grown up.
+  This is not in the genes, so every generation has to grow up well again. If its
+  mother is gone, it looks for her for a week, then takes a foster mother: a
+  female of its kind on the same pasture that gave birth in the last half year.
+  So the foal of a nervous champion can grow up with a calm mare. Mammals, birds,
+  crocodiles and dinosaurs raise their young; turtles, snakes, fish and insects
+  grow up alone. The Character page shows who raises a young animal and what it
+  has learned.
 - In existing fortresses all animals get their character once by these rules,
   young ones from their parents.
 - **Other mods can add rows to the Traits page of the breeding details.** For

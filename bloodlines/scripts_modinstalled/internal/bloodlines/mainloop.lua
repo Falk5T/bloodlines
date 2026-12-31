@@ -13,7 +13,8 @@
 -- with it, and none runs twice. {function, what failed (for the console)}
 DAILY_STEPS = {
     {{'metabolism_all', 'metabolism'}},
-    {{'hold_wild_while_brooding', 'holding training'}, {'grass_daily', 'grass measurement'}, {'hunger_alarm_daily', 'hunger alarm'}},
+    {{'hold_wild_while_brooding', 'holding training'}, {'grass_daily', 'grass measurement'}, {'hunger_alarm_daily', 'hunger alarm'},
+        {'childhood_daily', 'childhood'}},
     {{'wool_all', 'wool'}, {'cap_warnings', 'cap warning'}, {'auto_sort_daily', 'sorting young'},
         {'name_arrivals', 'naming new animals'}},
 }
@@ -223,6 +224,7 @@ dfhack.onStateChange[GLOBAL_KEY] = function(sc)
         row_tiles_cache = nil
         forget_name_lists()
         forget_character()
+        forget_childhood()
         lab_forget()   -- the next arena counts its animals from 0 again
         race_forget()
         state.enabled = false

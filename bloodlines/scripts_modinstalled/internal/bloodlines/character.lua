@@ -354,6 +354,17 @@ function character_text(u)
     end
     append(t, wrapped(T('char_effect'), width, COLOR_GREY)) nl() -- EN: "Courage and strong nerves decide whether an a..."
 
+    local rows = childhood_rows(u, knowledge)
+    if rows and #rows > 0 then
+        nl()
+        add(T('child_head'), COLOR_YELLOW) nl() -- EN: "Childhood"
+        for _, r in ipairs(rows) do
+            add(pad(' ' .. T(r.label), 19), COLOR_GREY)
+            append(t, wrapped(r.text, width, r.pen, 19, width - 19))
+            nl()
+        end
+    end
+
     -- all other facets, two columns; "Herit." is what the parents passed on
     if setting('show_facets', DEFAULTS.all_facets) and not details_compact then
         nl()

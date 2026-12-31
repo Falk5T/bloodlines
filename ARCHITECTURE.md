@@ -15,6 +15,7 @@ bloodlines/
       core.lua                               constants, texts, saved state, settings, attributes (1-5)
       genetics.lua                           inheritance of everything, population cap (6-7g)
       character.lua                          personality: nature of the species, inheritance (7h)
+      childhood.lua                          what the young learn, foster mothers (7i)
       records.lua                            fathers, pedigree, names, births, eggs (8-13)
       mainloop.lua                           main loop, map load, console output (14-15)
       overlays.lua                           UI helpers, overlays on the unit sheet (16-17)
@@ -159,6 +160,8 @@ German because the mod started out in German:
 | `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen`, `show_mental`, `relations` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames, mental attributes in the details window, historical figures for the Relations tab. `nil` = default |
 | `merkmale[unit_id]` | gene strings of the traits: `size`, `meta`, `wool`, `fert` and the character (`courage`, `nerves`, `social`, `drive`, `grit`) |
 | `wesen_rest[unit_id]` | facets without genes of an animal that has mated, one character each (`keep_character`) |
+| `kindheit[unit_id]` | childhood of a young animal: bonded mother, days, sums of what it saw; once grown up only the result (see `childhood.lua`) |
+| `geworfen[unit_id]` | day of her last birth, half a year long |
 | `wesen`, `wesen_wild`, `show_facets` | settings: inherited character, nature of wild animals, all facets on the Character page |
 | `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
 

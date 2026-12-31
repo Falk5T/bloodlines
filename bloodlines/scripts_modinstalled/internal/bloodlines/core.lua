@@ -306,6 +306,10 @@ function default_state()
         show_facets = nil, -- all facets on the Character page: true | false
         -- wesen_rest: [unit_id] = facets without genes of an animal that has mated (see keep_character)
         wesen_rest = {},
+        -- kindheit: [unit_id] = childhood of a young animal, and what came of it (section 7i)
+        kindheit = {},
+        -- geworfen: [unit_id] = day of her last birth (possible foster mothers)
+        geworfen = {},
         -- fehl: [unit_id] = {n = failed matings, p = last partner, t = tick}
         --   conceptions the mod ended because a parent is infertile
         fehl = {},
@@ -482,7 +486,7 @@ end
 --   replaced record is noticed by itself; a record changed in place needs
 --   big_changed(name, id), or big_changed(name) for the whole table.
 -- (Globals: the main chunk is at Lua's limit of local variables.)
-BIG_TABLES = {gen = true, erb = true, children = true, merkmale = true}
+BIG_TABLES = {gen = true, erb = true, children = true, merkmale = true, kindheit = true}
 big_json = {}   -- [name] = {ref = the table, refs = {[id] = record encoded}, texts = {[id] = '"id":JSON'}, n = records, text = all of it}
 function big_changed(name, id)
     if not name then

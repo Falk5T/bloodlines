@@ -1019,6 +1019,8 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
         inherit_blend(u, mother_values, father_values)
     end
 
+    note_birth(mother_id)   -- she can be a foster mother now
+
     -- generation, litter and nickname
     record.gen = 1 + math.max(generation_of(mother_id), generation_of(father_id))
     if litter then
