@@ -1418,7 +1418,7 @@ do
   -- wool of a dog: grows from the first look on, by itself up to 300
   t.write_coat(mo) check('wool begins', env.state.vlies['3'] == true and mo.appearance.bp_modifiers[3] == 285)
   mo.appearance.bp_modifiers[3] = 12 t.write_coat(mo) check('shorn stays shorn', mo.appearance.bp_modifiers[3] == 12)
-  local rows = t.coat_rows(mo) check('rows', #rows == 4 and rows[4].now == '12' and rows[2].now == '12%' and rows[1].word == 'coiled' and #rows[3].genes == 10)
+  local rows = t.coat_rows(mo) check('rows', #rows == 4 and rows[4].now == '4%' and rows[2].now == '12%' and rows[1].word == 'coiled' and #rows[3].genes == 10)
   check('rows of scales', #t.coat_rows(s3) == 4)
   check('threads', t.fleece_threads(500) == 1 and t.fleece_threads(500, true) == 1 and t.fleece_threads(3000) == 5 and t.fleece_threads(5000) == 7 and t.fleece_threads(50000) == 10 and t.fleece_threads(1) == 1)
   -- bred before the update: from the parents, once

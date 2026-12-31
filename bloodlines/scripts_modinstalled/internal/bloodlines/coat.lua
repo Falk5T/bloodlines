@@ -452,7 +452,7 @@ function coat_rows(u)
         row('traits_' .. n .. '_density', 'DENSE', v, g.coat, DENSE, COAT_LETTERS, k.wool and dense_by_wool(u, v.DENSE) or nil)
         if woolly then
             local x = wool_length(u)
-            table.insert(rows, {label = 'traits_fleece', now = tostring(x), word = T(x >= COAT_FULL and 'wool_ready' or 'fleece_growing'),
+            table.insert(rows, {label = 'traits_fleece', now = math.min(100, x * 100 // COAT_FULL) .. '%', word = T(x >= COAT_FULL and 'wool_ready' or 'fleece_growing'),
                 pen = x >= COAT_FULL and COLOR_LIGHTGREEN or COLOR_WHITE})
         end
     end

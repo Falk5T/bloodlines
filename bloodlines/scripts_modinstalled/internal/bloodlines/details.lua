@@ -1194,7 +1194,7 @@ end
 -- Help for the details window (?): what the columns, genes and traits mean,
 -- with the numbers the pages leave out. Scrolls with the mouse wheel or the
 -- cursor keys if it does not fit.
-HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'fertility', 'character', 'colours'}
+HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'coat', 'fertility', 'character', 'colours'}
 
 DetailsHelpWindow = defclass(DetailsHelpWindow, widgets.Window)
 DetailsHelpWindow.ATTRS{resizable = true}
