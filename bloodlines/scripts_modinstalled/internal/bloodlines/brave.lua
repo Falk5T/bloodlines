@@ -180,7 +180,7 @@ function bonus_lines(u, knowledge)
     local sex, by = sex_bonus_of(u.race)
     if by > 0 and (u.sex == 0 or u.sex == 1) then
         local who = sex == 1 and 'male' or 'female'
-        if u.sex ~= sex then line(T('char_bonus_other_' .. who), by, COLOR_GREY)
+        if u.sex ~= sex then table.insert(out, {text = T('char_bonus_other_' .. who), pen = COLOR_GREY})
         elseif dfhack.units.isAdult(u) then line(T('char_bonus_' .. who), by, COLOR_LIGHTGREEN)
         else line(T('char_bonus_young_' .. who), by, COLOR_GREY) end
     end
