@@ -29,7 +29,6 @@ bloodlines/
       race.lua                               races, arena only (22)
       strings_<language>.lua                 all player-visible text
   bloodlines_names/                          name lists for nicknames
-  objects/creature_bl_*.txt                  raws: values of hair, feathers and scales, wool of other animals
 test/                                        unit tests that run outside the game
 tools/                                       checks for texts, comments, names and version numbers
 ```
@@ -130,18 +129,25 @@ Blend mode is simpler: the young animal's value is the parents' average plus
 noise and a rare large mutation. All tunable numbers are in section 1.
 
 ### Hair, feathers and scales
-The raws give creatures of the game `TISSUE_LAYER_APPEARANCE_MODIFIER`s, so every
-unit has values in `appearance.bp_modifiers`, which the game describes by itself.
-`coat.lua` writes them from its own gene strings. Animals from outside get theirs
-from the genes the game gave them (`coat_from_text`), always the same for the same
-animal; saved are only young born here and parents. Without the raws
-`coat_kind(race)` is false and nothing happens. Other mods that replace the tissue
-layers of a creature may take the values away; then that species has none.
+Animals have no such values in the game's raws, people do. The mod is script only,
+so `make_coat(race)` adds the entries in memory that
+`TISSUE_LAYER_APPEARANCE_MODIFIER` and `SHEARABLE_TISSUE_LAYER` would make
+(`bp_appearance`, `shearable_tissue_layer` of each caste), when the first animal of a
+species is looked at, and brings `appearance.bp_modifiers` of all its units to the
+new length. The raws of a world are read anew at every load, so this is done once per
+load; without the mod the game cuts the saved lists back by itself. The new entries
+use gene 0 of the game, which is never read for them, so the animals' own genes keep
+their length and father detection is not touched.
+
+`write_coat` writes the values from the mod's gene strings. Animals from outside get
+theirs from the genes the game gave them (`coat_from_text`), always the same for the
+same animal; saved are only young born here and parents.
 
 Hair of animals without wool is a piece of hair for the game, too thin to spin.
-`watch_fleeces` makes shorn pieces of a woolly animal large enough, leaves hair on
-as many body parts as there are threads to be, and gives the spun threads the
-material `BLOODLINES_WOOL`.
+`watch_fleeces` makes shorn pieces of a woolly animal large enough and leaves hair on
+as many body parts as there are threads to be. The hair material of that species gets
+the flag for yarn and the name "wool" in memory (`state.wollarten`); the items stay
+ordinary hair, so nothing breaks without the mod.
 
 ## Inbreeding
 
@@ -181,8 +187,9 @@ German because the mod started out in German:
 | `geworfen[unit_id]` | day of her last birth, half a year long |
 | `mut[unit_id]` | points of bravery, stress vulnerability and anxiety added for the sex (`g`) and for a mother with young (`m`), to take them back (`brave.lua`) |
 | `mut_extra` | setting: both bonuses |
-| `vlies[unit_id]` | `true`: wool of an animal that is no wool animal has begun to grow |
+| `vlies[unit_id]` | length of the wool of an animal that is no wool animal; the game forgets it when it loads |
 | `vlies_stueck[item_id]` | shorn piece of such wool: `race`, `n` threads left, `m` bare parts |
+| `wollarten[creature id]` | species that have given wool in this fortress |
 | `fell` | setting: hair, feathers and scales are inherited |
 | `wesen`, `wesen_wild`, `show_facets` | settings: inherited character, nature of wild animals, all facets on the Character page |
 | `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
