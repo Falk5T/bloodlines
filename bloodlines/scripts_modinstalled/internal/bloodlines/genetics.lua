@@ -1140,6 +1140,7 @@ function uninstall_effects()
     for _ in pairs(state.kahl or {}) do hair = hair + 1 end
     metabolism_restore()
     wool_restore()
+    bonus_restore()
     state.stoffwechsel = false
     state.wolle = false
     state.enabled = false

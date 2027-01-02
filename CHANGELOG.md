@@ -51,6 +51,16 @@ it is made up anew once, see below.
   fleece of sheep, llamas and alpacas denser or thinner.
 - New setting "Hair, feathers, scales" on the tab Body (before: Size), on by
   default.
+- **The rooster stands his ground.** In 23 species one sex is braver: roosters,
+  silverbacks and male snowy owls, female hyenas much, stallions, ganders, male
+  wolves, llamas, guineafowl and others a bit, and female eagles. Both sexes
+  carry the same genes, only one shows more of them, so a hen passes her courage
+  on to her sons. It comes when the animal is grown up.
+- **Mothers defend their young.** A mother with young by her side is braver until
+  they are grown up or gone, foster mothers too: cows, sows, grizzly bears,
+  elephants, hens or geese much, most others a bit. Rabbits, hares and black
+  bears are not, as in real life. The young do not learn this from her. The
+  setting "Brave sexes, mothers" (Traits) switches both off.
 - In existing fortresses all animals get their character once by these rules,
   young ones from their parents.
 - **Other mods can add rows to the Traits page of the breeding details.** For

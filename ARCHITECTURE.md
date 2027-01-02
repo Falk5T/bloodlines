@@ -17,6 +17,7 @@ bloodlines/
       character.lua                          personality: nature of the species, inheritance (7h)
       childhood.lua                          what the young learn, foster mothers (7i)
       coat.lua                               hair, feathers, scales, wool of other animals (7j)
+      brave.lua                              braver males or females, mothers defend their young (7k)
       records.lua                            fathers, pedigree, names, births, eggs (8-13)
       mainloop.lua                           main loop, map load, console output (14-15)
       overlays.lua                           UI helpers, overlays on the unit sheet (16-17)
@@ -178,6 +179,8 @@ German because the mod started out in German:
 | `wesen_rest[unit_id]` | facets without genes of an animal that has mated, one character each (`keep_character`) |
 | `kindheit[unit_id]` | childhood of a young animal: bonded mother, days, sums of what it saw; once grown up only the result (see `childhood.lua`) |
 | `geworfen[unit_id]` | day of her last birth, half a year long |
+| `mut[unit_id]` | points of bravery, stress vulnerability and anxiety added for the sex (`g`) and for a mother with young (`m`), to take them back (`brave.lua`) |
+| `mut_extra` | setting: both bonuses |
 | `vlies[unit_id]` | `true`: wool of an animal that is no wool animal has begun to grow |
 | `vlies_stueck[item_id]` | shorn piece of such wool: `race`, `n` threads left, `m` bare parts |
 | `fell` | setting: hair, feathers and scales are inherited |

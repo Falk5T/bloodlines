@@ -42,6 +42,7 @@ DEFAULTS = {
     fertility = true,       -- heritable litter and clutch size; two defect pairs make an animal infertile
     coat = true,            -- hair, feathers and scales are inherited (needs the mod's raws, Mendel only)
     character = true,       -- the character is inherited (five traits with gene pairs, Mendel only)
+    bonus = true,           -- braver males or females in some species, mothers with young are braver
     character_wild = true,  -- animals that are not the fort's get the nature of their species: hunters brave, prey timid
     all_facets = false,     -- every facet of the personality on the Character page
     pop_cap = 50,           -- adults per species: 50 is DF's own cap; above it the mod makes the conceptions
@@ -304,6 +305,9 @@ function default_state()
         fruchtbar = nil,   -- fertility genes: true | false
         wesen = nil,       -- inherited character: true | false
         wesen_wild = nil,  -- nature of the species for wild animals: true | false
+        mut_extra = nil,   -- braver sexes and mothers: true | false
+        -- mut: [unit_id] = {g, m} points of courage and nerves added for the sex and for a mother (section 7k)
+        mut = {},
         show_facets = nil, -- all facets on the Character page: true | false
         -- wesen_rest: [unit_id] = facets without genes of an animal that has mated (see keep_character)
         wesen_rest = {},

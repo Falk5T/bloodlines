@@ -12,7 +12,7 @@ local function set_setting(field, value)
     if field == 'details' then set_details_key(value ~= 'off') end
     if field == 'enabled' and value then start_loop() end
     if (field == 'enabled' or field == 'announce_follow') and value then pcall(start_announce_watch) end
-    if field == 'wesen' or field == 'wesen_wild' or field == 'mode' then character_known = {} end
+    if field == 'wesen' or field == 'wesen_wild' or field == 'mut_extra' or field == 'mode' then character_known = {} end
     if field == 'fell' or field == 'mode' then coat_known = {} end   -- look at all animals again
     persist()
 end
@@ -36,14 +36,14 @@ function SettingsWindow:init()
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
         stoffwechsel = DEFAULTS.metabolism, wolle = DEFAULTS.wool, fruchtbar = DEFAULTS.fertility,
-        fell = DEFAULTS.coat, wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, show_facets = DEFAULTS.all_facets,
+        fell = DEFAULTS.coat, wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, mut_extra = DEFAULTS.bonus, show_facets = DEFAULTS.all_facets,
         obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style, name_fallback = DEFAULTS.name_fallback}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
     for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
             'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_name_fallback', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility',
-            'set_coat', 'set_character', 'set_character_wild', 'set_facets'}) do
+            'set_coat', 'set_character', 'set_character_wild', 'set_bonus', 'set_facets'}) do
         label_w = math.max(label_w, #T(k) + 1)
     end
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
@@ -197,6 +197,9 @@ function SettingsWindow:init()
     traits.entry(cycle('CUSTOM_W', 'set_character_wild', on_off_options,
             setting('wesen_wild', DEFAULTS.character_wild) and true or false, 'wesen_wild'),
         T('set_character_wild_help')) -- EN: "Hunters are mostly brave, prey mostly timid,..."
+    traits.entry(cycle('CUSTOM_B', 'set_bonus', on_off_options,
+            setting('mut_extra', DEFAULTS.bonus) and true or false, 'mut_extra'),
+        T('set_bonus_help')) -- EN: "In some species one sex is braver, such as th..."
 
     -- Names: nicknames, name style, the loaded name lists
     local names = new_page()

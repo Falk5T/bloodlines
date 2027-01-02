@@ -191,6 +191,7 @@ function give_nature(u, save)
         local dice = own_dice(u, trait.id .. '+')
         write_trait(p, trait, character_value(genes) + CHARACTER_SPREAD * gauss(dice), dice)
     end
+    bonus_fresh(u, save)
     return true
 end
 
@@ -293,6 +294,7 @@ function inherit_character(child, mother, mother_id, father, father_id, rates)
         write_trait(p, trait, character_value(genes) + CHARACTER_SPREAD * gauss(dice), dice)
     end
     big_changed('merkmale', k)
+    bonus_fresh(child, true)
     character_known[child.id] = dfhack.units.isFortControlled(child) and 'f' or 'w'
     -- an unknown parent counts as average
     local a, b = rest_of_parent(mother_id), rest_of_parent(father_id)
@@ -351,6 +353,7 @@ function character_text(u)
     local width = details_compact and COMPACT_WIDTH or DETAILS_WIDTH
     if character_on() then
         append(t, wrapped(T('char_nature_' .. nature_of(u.race)), width, COLOR_LIGHTCYAN)) nl()
+        for _, l in ipairs(bonus_lines(u, knowledge)) do append(t, wrapped(l.text, width, l.pen)) nl() end
     end
     append(t, wrapped(T('char_effect'), width, COLOR_GREY)) nl() -- EN: "Courage and strong nerves decide whether an a..."
 
