@@ -916,6 +916,7 @@ do
   stub('watch_shorn_wool', function() end)
   stub('watch_fleeces', function() end)
   stub('coat_daily', function() end)
+  stub('coat_seen', function() return false end)
   stub('fertility_on', function() return false end)
   local origin = 0
   stub('watch_origin', function() origin = origin + 1 return false end)
@@ -1428,6 +1429,7 @@ do
   t.forget_coats() env.state = t.default_state()
   local function unit(id, race) units[id] = {id = id, race = race, caste = 0, relationship_ids = {Mother = -1, Father = -1},
     appearance = {genes = {appearance = {[0] = id % 250, #'x' * (id * 7 % 250), n = 2}, colors = {[0] = id * 13 % 9}}, bp_modifiers = {100, 100, 100, 100}}} return units[id] end
+  env.df.global.world.units = env.df.global.world.units or {} local all0 = env.df.global.world.units.all env.df.global.world.units.all = {}
   check('species without values', t.coat_kind(4) == false and t.coat_genes(unit(1, 4)) == nil and t.coat_seen(units[1]) == false and #t.coat_rows(units[1]) == 0)
   local a = unit(2, 1) local g = t.coat_genes(a)
   check('genes of outsiders', #g.coat == 22 and g.scales == nil and t.coat_genes(a).coat == g.coat and next(env.state.merkmale) == nil)
@@ -1450,8 +1452,8 @@ do
   check('pairs from both', odd / (fit + odd) < 0.01)
   local s1, s2, s3 = unit(6, 3), unit(7, 3), unit(8, 3) t.inherit_coat(s3, s1, 6, s2, 7) check('scales inherited', #env.state.merkmale['8'].scales == 32 and env.state.merkmale['8'].coat == nil)
   -- wool of a dog: grows from the first look on, by itself up to 300
-  t.write_coat(mo) check('wool begins', env.state.vlies['3'] == true and mo.appearance.bp_modifiers[3] == 285)
-  mo.appearance.bp_modifiers[3] = 12 t.write_coat(mo) check('shorn stays shorn', mo.appearance.bp_modifiers[3] == 12)
+  t.write_coat(mo) check('wool begins', env.state.vlies['3'] == 285 and mo.appearance.bp_modifiers[3] == 285)
+  env.state.vlies['3'] = 12 mo.appearance.bp_modifiers[3] = 100 t.write_coat(mo) check('length after loading', mo.appearance.bp_modifiers[3] == 12)
   local rows = t.coat_rows(mo) check('rows', #rows == 4 and rows[4].now == '4%' and rows[2].now == '12%' and rows[1].word == 'coiled' and #rows[3].genes == 10)
   check('rows of scales', #t.coat_rows(s3) == 4)
   check('threads', t.fleece_threads(500) == 1 and t.fleece_threads(500, true) == 1 and t.fleece_threads(3000) == 5 and t.fleece_threads(5000) == 7 and t.fleece_threads(50000) == 10 and t.fleece_threads(1) == 1)
@@ -1461,6 +1463,41 @@ do
   local y = unit(10, 1) y.age, y.relationship_ids.Mother = 0.01, 3 check('newborn waits', t.coat_seen(y) == false and y.appearance.bp_modifiers[1] == 100)
   env.state.fell = false local z = unit(11, 1) check('coat off', t.coat_seen(z) == false and z.appearance.bp_modifiers[1] == 100 and #t.coat_rows(z) == 0)
   for _, w in ipairs{'CURLY', 'LENGTH', 'DENSE', 'CLOSE_SET', 'THICKNESS', 'BROADNESS'} do for x = 0, 300, 5 do check('word ' .. w .. x, not t.coat_word(w, x):find('<')) end end
+  -- values made in memory: a dog, a sheep, a python and a bird without any
+  do
+    local function vec(first) local v, n = {}, 0 v = setmetatable({insert = function(_, at, x) rawset(v, n, x) n = n + 1 end, erase = function(_, i) for k = i, n - 1 do rawset(v, k, rawget(v, k + 1)) end n = n - 1 end}, {__len = function() return n end}) for _, x in ipairs(first or {}) do v:insert('#', x) end return v end
+    local real = ipairs
+    local function caste(layers, mods) local parts = vec() for _, l in ipairs(layers) do local ls = vec() for _, n in ipairs(l) do ls:insert('#', {layer_name = n}) end parts:insert('#', {layers = ls}) end
+      return {flags = {}, misc = {grazer = 0}, body_info = {body_parts = parts}, shearable_tissue_layer = vec(), bp_appearance = {modifiers = vec(mods), modifier_idx = vec(mods and {0} or nil), part_idx = vec(mods and {0} or nil), layer_idx = vec(mods and {0} or nil)}} end
+    local function raw(id, layers, mods, flags) local c = vec() c:insert('#', caste(layers, mods)) c:insert('#', caste(layers, mods)) return {creature_id = id, caste = c, flags = flags or {}} end
+    raws[30], raws[31], raws[32] = raw('DOG', {{'SKIN', 'HAIR'}, {'HAIR'}, {'EYE'}}), raw('SHEEP', {{'HAIR'}}, {{modifier = {noun = 'wool', type = 0}}}), raw('CRETACEOUS_VELOCIRAPTOR', {{'FEATHER'}, {'SCALE'}})
+    raws[33], raws[34] = raw('RAT', {{'HAIR'}}, nil, {VERMIN_EATER = true}), raw('DWARF', {{'HAIR'}}) raws[34].caste[0].flags.CAN_LEARN = true
+    env.ipairs = function(v) local mt = getmetatable(v) if mt and mt.__len and rawget(v, 'insert') then local i = -1 return function() i = i + 1 if i < #v then return i, v[i] end end end return real(v) end
+    for k in pairs(TYPE) do if type(k) == 'number' then TYPE[TYPE[k]] = k end end
+    env.df.bp_appearance_modifier = {new = function() return {modifier = {ranges = {}, desc_range = {}}, body_parts = vec(), tissue_layer = vec()} end}
+    env.df.shearable_tissue_layerst = {new = function() return {part_idx = vec(), layer_idx = vec(), bp_modifiers_idx = vec()} end}
+    local mats = {} env.dfhack.matinfo = {find = function(s) if s:find(':HAIR') then return {type = 20} end end, decode = function(a, r) mats[r] = mats[r] or {material = {flags = {}, state_name = {}, state_adj = {}}} return mats[r] end}
+    env.state = t.default_state() t.forget_coats()
+    local u = {id = 70, race = 30, caste = 1, relationship_ids = {Mother = -1, Father = -1}, appearance = {genes = {appearance = vec{4, 5, 6}, colors = vec{1}}, bp_modifiers = vec()}} units[70] = u env.df.global.world.units.all = {u}
+    local k = t.coat_kind(30) local b = raws[30].caste[1].bp_appearance
+    check('values made', k.soft == 'coat' and k.hair == 20 and #b.modifiers == 3 and #b.modifier_idx == 6 and b.part_idx[0] == 1 and b.part_idx[1] == 0 and b.layer_idx[1] == 1 and b.modifier_idx[5] == 2 and b.modifiers[1].modifier.noun == 'coat' and b.modifiers[2].id == 2)
+    check('can be shorn', #raws[30].caste[0].shearable_tissue_layer == 1 and raws[30].caste[0].shearable_tissue_layer[0].length == 300 and raws[30].caste[0].shearable_tissue_layer[0].bp_modifiers_idx[0] == 4)
+    check('animals brought to length', #u.appearance.bp_modifiers == 6)
+    t.forget_coats() t.coat_kind(30) check('made only once', #b.modifiers == 3)
+    local s = t.coat_kind(31) check('real wool keeps its length', s.wool and #raws[31].caste[0].bp_appearance.modifiers == 3 and #raws[31].caste[0].shearable_tissue_layer == 0 and raws[31].caste[0].bp_appearance.modifiers[1].modifier.noun == 'wool')
+    local r = t.coat_kind(32) check('feathers and scales', r.soft == 'feathers' and r.hard and #raws[32].caste[0].bp_appearance.modifiers == 7 and #raws[32].caste[0].shearable_tissue_layer == 0)
+    check('no vermin, no people', t.coat_kind(33) == false and t.coat_kind(34) == false and #raws[33].caste[0].bp_appearance.modifiers == 0)
+    -- a shorter list (an animal that came with an old one) is mended before writing
+    t.coat_kind(30) t.coat_kind(30).at = {} t.coat_known[70] = nil
+    u.appearance.bp_modifiers:erase(5) t.coat_made[30] = true t.coat_seen(u) check('mended', #u.appearance.bp_modifiers == 6 and u.appearance.bp_modifiers[0] ~= 100)
+    -- hair is called wool only where the species has given some
+    check('hair', mats[30] == nil) env.state.wollarten.DOG = true t.forget_coats() t.coat_kind(30) check('called wool', mats[30].material.flags.YARN and mats[30].material.state_name.Solid == 'wool')
+    -- off: nothing made; values without a word
+    t.coat_kind(30) t.coat_made[30] = true env.state.fell = false t.coat_off() check('off: no words', u.appearance.bp_modifiers[0] == 90 and u.appearance.bp_modifiers[2] == 100 and u.appearance.bp_modifiers[5] == 100)
+    raws[35] = raw('CAT', {{'HAIR'}}) check('off: nothing made', t.coat_kind(35) == false and #raws[35].caste[0].bp_appearance.modifiers == 0)
+    env.ipairs = nil
+  end
+  env.df.global.world.units.all = all0
   t.forget_coats()
   env.state, env.df.unit, env.df.creature_raw, env.dfhack.units, env.dfhack.matinfo, env.df.appearance_modifier_type = table.unpack(saved, 1, 6)
 end

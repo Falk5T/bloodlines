@@ -40,7 +40,7 @@ DEFAULTS = {
     metabolism = true,      -- heritable metabolism: fat target, food need, fat modifies Agility/Endurance
     wool = true,            -- heritable wool growth and yield; two defect pairs make an animal hairless
     fertility = true,       -- heritable litter and clutch size; two defect pairs make an animal infertile
-    coat = true,            -- hair, feathers and scales are inherited (needs the mod's raws, Mendel only)
+    coat = true,            -- hair, feathers and scales are inherited (Mendel only)
     character = true,       -- the character is inherited (five traits with gene pairs, Mendel only)
     bonus = true,           -- braver males or females in some species, mothers with young are braver
     character_wild = true,  -- animals that are not the fort's get the nature of their species: hunters brave, prey timid
@@ -312,8 +312,10 @@ function default_state()
         -- wesen_rest: [unit_id] = facets without genes of an animal that has mated (see keep_character)
         wesen_rest = {},
         fell = nil,        -- inherited hair, feathers and scales: true | false
-        -- vlies: [unit_id] = true, wool of an animal that is no wool animal has begun to grow (section 7j)
+        -- vlies: [unit_id] = length of the wool of an animal that is no wool animal (section 7j)
         vlies = {},
+        -- wollarten: [creature id] = true, species whose hair is called wool here
+        wollarten = {},
         -- vlies_stueck: [item_id] = {race, n = threads left, m = bare parts} shorn pieces of such wool
         vlies_stueck = {},
         -- kindheit: [unit_id] = childhood of a young animal, and what came of it (section 7i)

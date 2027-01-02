@@ -72,8 +72,7 @@ genes. Every part can be switched off in the settings (Body and Traits tabs).
 - **Fertility:** litter and clutch size, decided by the mother's genes (a dog
   with five prime pairs has 16 pups). **Two defect pairs make an animal
   infertile**, male or female.
-- **Hair, feathers and scales** (only in worlds made with Bloodlines in their
-  mod list, see [Installation](#installation)): curl, length and density, or
+- **Hair, feathers and scales:** curl, length and density, or
   spacing, thickness and breadth. The game's description of the animal follows.
   Curly, dense and long hair grows like wool and can be shorn, also from a dog.
 - **Fresh blood:** young of bought or wild-caught parents get prime and giant
@@ -231,10 +230,7 @@ DF 53.18 and DFHack 53.18-r1.
 
 **Steam Workshop:** subscribe to the mod. DFHack picks up the script from the
 subscribed mod in every world, existing saves included. You don't need to add
-it to a world at world generation, with one exception: **hair, feathers and
-scales** need new creature data, which the game only takes from mods that were
-in the mod list when the world was created. If you want them, tick Bloodlines
-there and keep the mod installed as long as you play that world.
+it to a world at world generation.
 
 **Manual install (itch.io, Classic):** download the zip from [DFFD](https://dffd.bay12games.com/file.php?id=17945) and copy the `bloodlines` folder into the `mods` folder of your
 DF user data. On Windows that is `%AppData%\Bay 12 Games\Dwarf Fortress\mods`.

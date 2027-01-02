@@ -13,7 +13,9 @@ local function set_setting(field, value)
     if field == 'enabled' and value then start_loop() end
     if (field == 'enabled' or field == 'announce_follow') and value then pcall(start_announce_watch) end
     if field == 'wesen' or field == 'wesen_wild' or field == 'mut_extra' or field == 'mode' then character_known = {} end
-    if field == 'fell' or field == 'mode' then coat_known = {} end   -- look at all animals again
+    if field == 'fell' or field == 'mode' then
+        if coat_on() then coat_kinds, coat_known = {}, {} else pcall(coat_off) end   -- look at all animals again
+    end
     persist()
 end
 

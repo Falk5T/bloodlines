@@ -1141,6 +1141,8 @@ function uninstall_effects()
     metabolism_restore()
     wool_restore()
     bonus_restore()
+    state.fell = false
+    pcall(coat_off)
     state.stoffwechsel = false
     state.wolle = false
     state.enabled = false

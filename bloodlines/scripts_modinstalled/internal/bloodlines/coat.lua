@@ -7,13 +7,13 @@
 -------------------------------------------------------------------------------
 -- 7j. Coat
 --
--- The raws of the mod (objects/creature_bl_*.txt) give animals the values that
--- people have in the game: curl, length and density of hair or feathers; set,
--- thickness and breadth of scales. The game keeps them for every animal
--- (unit.appearance.bp_modifiers) and describes them by itself ("Her long dense
--- coat is curly"). It would mix them with much chance; here they come from
--- gene pairs. Without the raws (Bloodlines not ticked in the world's mod list)
--- there are no such values, and this part does nothing.
+-- People have such values in the raws of the game: curl, length and density of
+-- hair, and the game describes them ("Her long dense coat is curly"). Animals
+-- have none. So the mod gives them to a species in memory, the same entries the
+-- raws would make, as soon as it sees the first animal of it (make_coat). The
+-- raws themselves are not changed: this works in every world, and without the
+-- mod the game just drops the values when it loads the save. It would also mix
+-- them with much chance; here they come from gene pairs.
 --
 -- Genes: letters 0 and 1, two for each pair, no prime or defect genes.
 --   merkmale[id].coat (hair or feathers, 22 letters): 1-2 curl (1 = curly,
@@ -26,15 +26,16 @@
 -- are those of the young born here and of parents.
 --
 -- A coat that is curly, dense and long grows like wool and can be shorn: "dog
--- wool". The raws make all animals with hair shearable at a length of 300,
--- which other coats never reach.
+-- wool". All animals with hair can be shorn at a length of 300, which other coats
+-- never reach. Once a species has given wool in this fortress, its hair is called
+-- wool and can be woven like yarn (state.wollarten).
 -- state.vlies = {[unit id] = true} whose wool has begun to grow
 -- state.vlies_stueck = {[item id] = {race, n = threads left, m = bare parts}}
 
 COAT_LETTERS, SCALE_LETTERS = 22, 32
 local CURL, LENGTH, DENSE, SET, THICK, BROAD, BARE = 1, 7, 13, 1, 11, 21, 31
 COAT_MUTATION = 0.002     -- chance per gene to flip when passed on
-COAT_FULL = 300           -- length at which wool can be shorn (as in the raws)
+COAT_FULL = 300           -- length at which wool can be shorn
 MOST_THREADS = 10         -- threads of one fleece at most
 
 function coat_on()
@@ -85,14 +86,128 @@ local function share_of(list, id)
     return list[id] or list['BIRD_' .. id]
 end
 
--- What a species has by the raws: soft = 'coat', 'wool' or 'feathers' (the noun
--- of its values), hard = scales, wool = its length is that of real wool,
--- fleece = it can grow wool of the mod's own material. false = nothing
+-- Making the values -------------------------------------------------------------
+
+-- {type, ranges the game draws from (never used, the genes decide), limits of its
+-- words, importance in the description}
+local EVEN, WORDS = {50, 70, 90, 100, 110, 130, 150}, {55, 70, 90, 110, 130, 145}
+local OF_HAIR = {{'CURLY', {0, 20, 35, 50, 80, 130, 200}, {10, 50, 85, 95, 150, 190}, 700}, {'DENSE', EVEN, WORDS, 500},
+    {'LENGTH', {20, 40, 50, 60, 100, 180, 280}, {25, 50, 75, 130, 180, 250}, 600}}
+local OF_SCALES = {{'CLOSE_SET', EVEN, WORDS, 700}, {'THICKNESS', EVEN, WORDS, 600}, {'BROADNESS', EVEN, WORDS, 500},
+    {'DENSE', {100, 100, 100, 100, 100, 100, 100}, WORDS, 900}}
+local COVERS = {{layer = 'HAIR', noun = 'coat', list = OF_HAIR}, {layer = 'FEATHER', noun = 'feathers', plural = 1, list = OF_HAIR},
+    {layer = 'SCALE', noun = 'scales', plural = 1, list = OF_SCALES}}
+
+local function values_of(caste, noun)
+    for _, m in ipairs(caste.bp_appearance.modifiers) do
+        if m.modifier.noun == noun and df.appearance_modifier_type[m.modifier.type] ~= 'LENGTH' then return true end
+    end
+    return false
+end
+
+-- All layers of hair (feathers, scales) of a caste as {body part, layer}, in the game's order
+local function layers_of(caste, name)
+    local l, parts = {}, caste.body_info.body_parts
+    for i = #parts - 1, 0, -1 do
+        for j, layer in ipairs(parts[i].layers) do if layer.layer_name == name then table.insert(l, {i, j}) end end
+    end
+    return l
+end
+
+local function make_values(caste, cover, l, noun)
+    local looks = caste.bp_appearance
+    for _, d in ipairs(cover.list) do
+        if noun ~= 'wool' or d[1] ~= 'LENGTH' then   -- real wool has its length already
+            local m = df.bp_appearance_modifier:new()
+            local x = m.modifier
+            x.type = df.appearance_modifier_type[d[1]]
+            for i = 0, 6 do x.ranges[i] = d[2][i + 1] end
+            for i = 0, 5 do x.desc_range[i] = d[3][i + 1] end
+            x.growth_rate, x.growth_interval, x.growth_start, x.growth_end = 0, 3, 0, -1
+            x.growth_min, x.growth_max = 0, 10000
+            x.importance, x.noun, x.noun_property = d[4], noun, cover.plural or 0
+            -- no gene of its own: the animals' genes stay as the game knows them
+            x.genetic_model, x.genetic_index = 0, 0
+            local n, first = #looks.modifiers, #looks.modifier_idx
+            m.id = n
+            for _, p in ipairs(l) do
+                m.body_parts:insert('#', p[1])
+                m.tissue_layer:insert('#', p[2])
+                looks.modifier_idx:insert('#', n)
+                looks.part_idx:insert('#', p[1])
+                looks.layer_idx:insert('#', p[2])
+            end
+            looks.modifiers:insert('#', m)
+            if noun == 'coat' and d[1] == 'LENGTH' and #caste.shearable_tissue_layer == 0 then
+                local s = df.shearable_tissue_layerst:new()
+                s.type, s.length = x.type, COAT_FULL
+                for i, p in ipairs(l) do
+                    s.part_idx:insert('#', p[1])
+                    s.layer_idx:insert('#', p[2])
+                    s.bp_modifiers_idx:insert('#', first + i - 1)
+                end
+                caste.shearable_tissue_layer:insert('#', s)
+            end
+        end
+    end
+end
+
+-- As many values as the species has now; 100 until the genes are written
+local function right_length(u)
+    local a = u.appearance.bp_modifiers
+    local want = #df.creature_raw.find(u.race).caste[u.caste].bp_appearance.modifier_idx
+    while #a < want do a:insert('#', 100) end
+    while #a > want do a:erase(#a - 1) end
+end
+
+local VERMIN = {'VERMIN_EATER', 'VERMIN_GROUNDER', 'VERMIN_ROTTER', 'VERMIN_SOIL', 'VERMIN_SOIL_COLONY', 'VERMIN_FISH'}
+coat_made = coat_made or {}   -- [race] = true: this world's species the mod gave values to; emptied on map unload
+function make_coat(race)
+    local raw = df.creature_raw.find(race)
+    local flags = raw.caste[0].flags
+    if flags.CAN_LEARN or flags.CAN_SPEAK or #raw.caste < 2 then return end
+    for _, v in ipairs(VERMIN) do if raw.flags[v] then return end end
+    local made = false
+    for _, caste in ipairs(raw.caste) do
+        local wool = false
+        for _, m in ipairs(caste.bp_appearance.modifiers) do wool = wool or m.modifier.noun == 'wool' end
+        for _, cover in ipairs(COVERS) do
+            local noun = cover.noun == 'coat' and wool and 'wool' or cover.noun
+            if not values_of(caste, noun) then
+                local l = layers_of(caste, cover.layer)
+                if #l > 0 then make_values(caste, cover, l, noun) made = true end
+            end
+        end
+    end
+    if not made then return end
+    coat_made[race] = true
+    for _, u in ipairs(df.global.world.units.all) do if u.race == race then right_length(u) end end
+end
+
+-- The hair of a species that has given wool in this fortress: wool by name, and
+-- a loom takes it. Only in memory as well; the items are of ordinary hair
+local SOLID = {'Solid', 'Powder', 'Paste', 'Pressed'}
+local function call_wool(k)
+    local hair = not k.own_wool and k.hair and dfhack.matinfo.decode(k.hair, k.race)
+    if not hair or hair.material.flags.YARN then return end
+    hair.material.flags.YARN = true
+    for _, st in ipairs(SOLID) do
+        hair.material.state_name[st], hair.material.state_adj[st] = T('coat_wool_name'), T('coat_wool_name') -- EN: "wool" | "wool"
+    end
+end
+
+-- What a species has: soft = 'coat', 'wool' or 'feathers' (the noun of its
+-- values), hard = scales, wool = its length is that of real wool, fleece = the
+-- material of the wool it can grow, hair = that of its hair. false = nothing
 coat_kinds = coat_kinds or {}   -- [race]; emptied on map unload
 function coat_kind(race)
     if coat_kinds[race] ~= nil then return coat_kinds[race] end
+    if coat_on() then
+        local ok, err = pcall(make_coat, race)
+        if not ok then dfhack.printerr('bloodlines: coat values failed: ' .. tostring(err)) end
+    end
     local raw = df.creature_raw.find(race)
-    local caste, k = raw.caste[0], {id = raw.creature_id, at = {}}
+    local caste, k = raw.caste[0], {id = raw.creature_id, race = race, at = {}}
     local TYPE = df.appearance_modifier_type
     for _, m in ipairs(caste.bp_appearance.modifiers) do
         local noun, t = m.modifier.noun, TYPE[m.modifier.type]
@@ -101,11 +216,12 @@ function coat_kind(race)
     end
     k.wool = k.soft == 'wool'
     if k.soft == 'coat' and #caste.shearable_tissue_layer > 0 then
-        local wool = dfhack.matinfo.find('CREATURE:' .. k.id .. ':BLOODLINES_WOOL')
+        local own = dfhack.matinfo.find('CREATURE:' .. k.id .. ':BLOODLINES_WOOL')   -- from another mod's raws
         local hair = dfhack.matinfo.find('CREATURE:' .. k.id .. ':HAIR')
-        if wool and hair then k.fleece, k.hair = wool.type, hair.type end
+        if hair then k.fleece, k.hair, k.own_wool = own and own.type or hair.type, hair.type, own and true or false end
     end
     coat_kinds[race] = not (caste.flags.CAN_LEARN or caste.flags.CAN_SPEAK) and (k.soft or k.hard) and k or false
+    if coat_kinds[race] and (state.wollarten or {})[k.id] then call_wool(k) end
     return coat_kinds[race]
 end
 
@@ -240,15 +356,18 @@ end
 function write_coat(u)
     local k = coat_kind(u.race)
     local a, l, g = u.appearance.bp_modifiers, places(k, u), coat_genes(u)
+    if coat_made[u.race] and l[1] and l[#l][1] >= #a then right_length(u) end
     if not g or #l == 0 or l[#l][1] >= #a then return false end
     local changed = false
     local v = {soft = g.coat and coat_values(g.coat), hard = g.scales and scale_values(g.scales)}
     if k.wool then v.soft.DENSE = dense_by_wool(u, v.soft.DENSE) end
     if k.fleece and is_woolly(g.coat) then
-        -- its length is that of the wool from now on, which grows and is shorn
+        -- its length is that of the wool from now on, which grows and is shorn. The
+        -- game forgets it when it loads the save, so the state keeps it
         state.vlies = state.vlies or {}
-        if state.vlies[key(u.id)] then v.soft.LENGTH = nil
-        else state.vlies[key(u.id)] = true changed = true end
+        local now_long = state.vlies[key(u.id)]
+        if type(now_long) == 'number' then v.soft.LENGTH = now_long
+        else state.vlies[key(u.id)] = v.soft.LENGTH changed = true end
     end
     for _, p in ipairs(l) do
         local n = v[p[2]] and v[p[2]][p[3]]
@@ -328,6 +447,7 @@ function coat_daily()
                 local n = day % 4 == 0 and coat_values(g.coat).DENSE >= 145 and 2 or 1
                 local a = u.appearance.bp_modifiers
                 for _, i in ipairs(wool_places(u)) do a[i] = math.min(COAT_FULL, a[i] + n) end
+                state.vlies[key(u.id)] = wool_length(u)
             end
         end
     end
@@ -390,7 +510,7 @@ function watch_fleeces()
         local it = df.item.find(id)
         if it and it._type == df.item_threadst and (spun[it.mat_index] or 0) > 0 then
             local k = coat_kind(it.mat_index)
-            if k and it.mat_type == k.hair then
+            if k and it.mat_type == k.hair and k.own_wool then
                 it.mat_type = k.fleece
                 it:calculateWeight()
                 spun[it.mat_index] = spun[it.mat_index] - 1
@@ -404,7 +524,12 @@ function watch_fleeces()
                 for name, e in pairs{size = 1, area = 2 / 3, length = 1 / 3} do
                     for _, x in ipairs{'_cur', '_base'} do z[name .. x] = math.floor(z[name .. x] * f ^ e) end
                 end
+                state.vlies = state.vlies or {}
+                state.vlies[key(u.id)], changed = wool_length(u), true   -- shorn
                 if n > 0 then
+                    state.wollarten = state.wollarten or {}
+                    state.wollarten[k.id] = true
+                    call_wool(k)
                     it.corpse_flags.hair_wool, it.material_amount.HairWool = true, n
                     it:calculateWeight()
                     state.vlies_stueck[key(id)] = {race = u.race, n = n, m = bare_parts(it)}
@@ -417,8 +542,24 @@ function watch_fleeces()
     return changed
 end
 
+-- Switched off: values the game has no word for, so its descriptions are as
+-- without the mod. Wool that grows on other animals stops. What the species got
+-- stays in memory until the game is loaded again
+local PLAIN = {CURLY = 90}
+function coat_off()
+    for _, u in ipairs(df.global.world.units.all) do
+        local k = coat_made[u.race] and coat_kinds[u.race]
+        if k then
+            right_length(u)
+            for _, p in ipairs(places(k, u)) do u.appearance.bp_modifiers[p[1]] = PLAIN[p[3]] or 100 end
+        end
+    end
+    state.vlies = {}
+    coat_kinds, coat_known = {}, {}
+end
+
 function forget_coats()
-    coat_kinds, coat_known, coat_item_next = {}, {}, nil
+    coat_kinds, coat_known, coat_made, coat_item_next = {}, {}, {}, nil
 end
 
 -- Rows on the Traits page ------------------------------------------------------------
