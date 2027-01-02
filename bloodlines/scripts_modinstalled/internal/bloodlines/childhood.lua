@@ -44,6 +44,15 @@ for _, trait in ipairs(CHARACTER) do TRAIT[trait.id] = trait end
 -- Animals that raise their young: mammals and birds (hair or feathers, or born
 -- alive by something that breathes air and has bones), whales, crocodiles,
 -- dinosaurs. Turtles, snakes, fish and insects grow up alone.
+-- The raws do not say of some amphibians and reptiles that they lay eggs, and some
+-- snakes bear their young alive: they grow up alone as well.
+local ALONE = {}
+for id in ([[TOAD TOAD_GIANT_CAVE GREEN_TREE_FROG AXOLOTL OLM FISH_LUNGFISH LIZARD GECKO_LEOPARD LEOPARD_GECKO
+    RATTLESNAKE COPPERHEAD_SNAKE ANACONDA CENOZOIC_TITANOBOA CAP_HOPPER MOGHOPPER CARBONIFEROUS_OESTOCEPHALUS
+    CRETACEOUS_ARCHELON CRETACEOUS_MOSASAURUS DEVONIAN_TIKTAALIK JURASSIC_ICHTHYOSAURUS PERMIAN_DIPLOCAULUS
+    TRIASSIC_GERROTHORAX TRIASSIC_DREPANOSAURUS TRIASSIC_SHAROVIPTERYX TRIASSIC_PSEPHODERMA]]):gmatch('%S+') do
+    ALONE[id] = true
+end
 raises_cache = raises_cache or {}   -- [race] = true | false; emptied on map unload
 function raises_young(race)
     if raises_cache[race] ~= nil then return raises_cache[race] end
@@ -55,7 +64,7 @@ function raises_young(race)
         or id == 'ORCA' or id == 'NARWHAL' or id == 'SPERM_WHALE'
         or id:find('^CROCODILE') or id:find('^ALLIGATOR$')
         or (id:find('^CRETACEOUS_') or id:find('^JURASSIC_') or id:find('^TRIASSIC_')) and not flags.NOBONES
-    raises_cache[race] = r and true or false
+    raises_cache[race] = r and not ALONE[id] and true or false
     return raises_cache[race]
 end
 
@@ -170,22 +179,35 @@ function childhood_day(u, mothers)
     if k.m ~= own and u.following ~= m then u.following = m end
     if not soul_of(m) or not soul_of(u) then return end
     k.t = k.t + 1
-    for i, l in ipairs(LEARNED) do k.s[i] = k.s[i] + learned_value(m, l) end
+    -- what she is, without the bonus of her sex and the one for having young
+    for i, l in ipairs(LEARNED) do
+        local v = learned_value(m, l) - (l.trait and bonus_in(m, l.trait) or 0)
+        k.s[i] = k.s[i] + math.max(0, math.min(100, math.floor(v + 0.5)))
+    end
     k.by[key(k.m)] = (k.by[key(k.m)] or 0) + 1
 end
 
 -- Daily, for all young of the fort
 function childhood_daily()
+    if not bonus_on() and next(state.mut or {}) then bonus_restore() end
     if not character_on() then return end
+    local bonus = bonus_on()
+    local wild = bonus and setting('wesen_wild', DEFAULTS.character_wild)
+    local with_young = {}   -- [unit id] = true: mothers with young by their side
     state.kindheit, state.geworfen = state.kindheit or {}, state.geworfen or {}
     local today = now() // TICKS_PER_DAY_SCAN
     local young, females, birth = {}, {}, {}
     for _, u in ipairs(df.global.world.units.active) do
-        if is_tracked(u) and not dfhack.units.isDead(u) and dfhack.units.isFortControlled(u) and raises_young(u.race) then
+        if not is_tracked(u) or dfhack.units.isDead(u) or not raises_young(u.race) then   -- nothing to learn
+        elseif not dfhack.units.isFortControlled(u) then
+            local own = wild and u.relationship_ids.Mother or -1
+            if own ~= -1 and not with_young[own] and not dfhack.units.isAdult(u) and together(u, df.unit.find(own), true) then with_young[own] = true end
+        else
             if dfhack.units.isAdult(u) then
                 local k = state.kindheit[key(u.id)]
                 if k and not k.e and soul_of(u) then state.kindheit[key(u.id)] = end_childhood(u, k)
                 elseif dfhack.units.isFemale(u) then table.insert(females, u) end
+                if bonus then sex_bonus_seen(u) end
             else
                 table.insert(young, u)
                 -- births before the mod kept the day
@@ -208,8 +230,13 @@ function childhood_daily()
                 table.insert(mothers[u.race], {u = u, day = day, n = fosters[u.id] or 0})
             end
         end
-        for _, u in ipairs(young) do childhood_day(u, mothers[u.race]) end
+        for _, u in ipairs(young) do
+            childhood_day(u, mothers[u.race])
+            local k = state.kindheit[key(u.id)]
+            if k and k.w == 0 and k.m ~= -1 then with_young[k.m] = true end
+        end
     end
+    if bonus then mother_bonus_daily(with_young) end
     for id, day in pairs(state.geworfen) do if today - day > FOSTER_DAYS then state.geworfen[id] = nil end end
     -- young that died or left before they grew up
     for id, k in pairs(state.kindheit) do
@@ -235,7 +262,7 @@ local function manner(id)
     if not u or not soul_of(u) then return nil end
     local words = {}
     for _, t in ipairs{'courage', 'nerves'} do
-        local level = character_level(character_now(u, TRAIT[t]))
+        local level = character_level(character_now(u, TRAIT[t]) - bonus_in(u, t))   -- what she passes on
         if level ~= 3 then table.insert(words, T('char_' .. t .. '_' .. level)) end
     end
     return #words > 0 and table.concat(words, ', ') or T('child_average') -- EN: "average"

@@ -12,7 +12,7 @@ local function set_setting(field, value)
     if field == 'details' then set_details_key(value ~= 'off') end
     if field == 'enabled' and value then start_loop() end
     if (field == 'enabled' or field == 'announce_follow') and value then pcall(start_announce_watch) end
-    if field == 'wesen' or field == 'wesen_wild' or field == 'mode' then character_known = {} end
+    if field == 'wesen' or field == 'wesen_wild' or field == 'mut_extra' or field == 'mode' then character_known = {} end
     if field == 'fell' or field == 'mode' then coat_known = {} end   -- look at all animals again
     persist()
 end
@@ -36,14 +36,14 @@ function SettingsWindow:init()
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
         stoffwechsel = DEFAULTS.metabolism, wolle = DEFAULTS.wool, fruchtbar = DEFAULTS.fertility,
-        fell = DEFAULTS.coat, wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, show_facets = DEFAULTS.all_facets,
+        fell = DEFAULTS.coat, wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, mut_extra = DEFAULTS.bonus, show_facets = DEFAULTS.all_facets,
         obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style, name_fallback = DEFAULTS.name_fallback}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
     for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
             'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_name_fallback', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility',
-            'set_coat', 'set_character', 'set_character_wild', 'set_facets'}) do
+            'set_coat', 'set_character', 'set_character_wild', 'set_bonus', 'set_facets'}) do
         label_w = math.max(label_w, #T(k) + 1)
     end
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
@@ -179,7 +179,7 @@ function SettingsWindow:init()
             setting('fell', DEFAULTS.coat) and true or false, 'fell'),
         T('set_coat_help')) -- EN: "Curl, length and density of hair and feathers..."
 
-    -- Traits: metabolism, wool, fertility, character
+    -- Traits: metabolism, wool, fertility
     local traits = new_page()
     traits.entry(cycle('CUSTOM_F', 'set_metabolism', on_off_options,
             setting('stoffwechsel', DEFAULTS.metabolism) and true or false, 'stoffwechsel'),
@@ -191,12 +191,20 @@ function SettingsWindow:init()
             setting('fruchtbar', DEFAULTS.fertility) and true or false, 'fruchtbar'),
         T('set_fertility_help')) -- EN: "Heritable litter and clutch size (5 gene pair..."
 
-    traits.entry(cycle('CUSTOM_C', 'set_character', on_off_options,
+    -- Character: inheritance, nature, braver sexes and mothers, all facets
+    local character = new_page()
+    character.entry(cycle('CUSTOM_C', 'set_character', on_off_options,
             setting('wesen', DEFAULTS.character) and true or false, 'wesen'),
         T('set_character_help')) -- EN: "Courage, nerves, sociability, drive and grit..."
-    traits.entry(cycle('CUSTOM_W', 'set_character_wild', on_off_options,
+    character.entry(cycle('CUSTOM_W', 'set_character_wild', on_off_options,
             setting('wesen_wild', DEFAULTS.character_wild) and true or false, 'wesen_wild'),
         T('set_character_wild_help')) -- EN: "Hunters are mostly brave, prey mostly timid,..."
+    character.entry(cycle('CUSTOM_B', 'set_bonus', on_off_options,
+            setting('mut_extra', DEFAULTS.bonus) and true or false, 'mut_extra'),
+        T('set_bonus_help')) -- EN: "In some species one sex is braver, such as th..."
+    character.entry(cycle('CUSTOM_F', 'set_facets', on_off_options,
+            setting('show_facets', DEFAULTS.all_facets) and true or false, 'show_facets'),
+        T('set_facets_help')) -- EN: "The Character page also shows the 40 facets w..."
 
     -- Names: nicknames, name style, the loaded name lists
     local names = new_page()
@@ -259,9 +267,6 @@ function SettingsWindow:init()
     local display = new_page()
     display.entry(cycle('CUSTOM_T', 'set_mental', on_off_options, mental_shown() and true or false, 'show_mental'),
         T('set_mental_help')) -- EN: "Willpower, focus etc. in the window and annou..."
-    display.entry(cycle('CUSTOM_F', 'set_facets', on_off_options,
-            setting('show_facets', DEFAULTS.all_facets) and true or false, 'show_facets'),
-        T('set_facets_help')) -- EN: "The Character page also shows the 40 facets w..."
     display.entry(cycle('CUSTOM_R', 'set_relations', on_off_options,
             setting('relations', DEFAULTS.relations) and true or false, 'relations'),
         T('set_relations_help')) -- EN: "Parents and young on the game's Relations tab..."
@@ -276,7 +281,7 @@ function SettingsWindow:init()
         T('set_camera_follow_help')) -- EN: "The map centres on the animal the details win..."
 
     -- every page fits the window's old height (34 rows) in English and German
-    local pages = {general, genes, size, traits, names, display}
+    local pages = {general, genes, size, traits, character, names, display}
     self.setting_pages = pages
     local needed = 0
     for _, pg in ipairs(pages) do
@@ -296,7 +301,7 @@ function SettingsWindow:init()
     end
     self:addviews{
         widgets.TabBar{frame = {t = 0, l = 0},
-            labels = {T('set_tab_general'), T('set_tab_genes'), T('set_tab_size'), T('set_tab_traits'), T('set_tab_names'), T('set_tab_display')},
+            labels = {T('set_tab_general'), T('set_tab_genes'), T('set_tab_size'), T('set_tab_traits'), T('set_tab_character'), T('set_tab_names'), T('set_tab_display')},
             on_select = function(idx) self.subviews.pages:setSelected(idx); self:updateLayout() end,
             get_cur_page = function() return self.subviews.pages:getSelected() end},
         widgets.Pages{view_id = 'pages', frame = {t = 3, l = 0, r = 0, b = 2}, subviews = page_panels},

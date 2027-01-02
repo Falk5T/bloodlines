@@ -195,8 +195,8 @@ What attributes, size and fat really do in fights and races was measured there:
 see [research](research/README.md).
 
 ### One settings window
-Press **Ctrl+Shift+B** anywhere in fortress mode. Six tabs (General, Genes,
-Body, Traits, Names, Display); each option has a short explanation and is saved
+Press **Ctrl+Shift+B** anywhere in fortress mode. Seven tabs (General, Genes,
+Body, Traits, Character, Names, Display); each option has a short explanation and is saved
 with the fortress.
 
 ![Settings window](docs/img/11_settings_traits.jpg)

@@ -18,13 +18,13 @@ it is made up anew once, see below.
   Courage and nerves matter most: in tests in the arena with fear switched on
   they decided whether an animal fled or fought. The other 40 facets of the
   personality are passed on as well; nothing is known that they do for animals,
-  so they are only shown with the setting "All character facets" (Display,
-  off by default).
+  so they are only shown with the setting "All character facets"
+  (off by default).
 - **Animals have the nature of their species.** Hunters and meat eaters are
   mostly brave with strong nerves, prey is mostly timid and nervous, cattle,
   geese or elephants are in between. A brave horse is rare, about one in four
   is braver than average. This also goes for wild animals and those of traders
-  and enemies; the setting "Nature of wild animals" (Traits) switches that off.
+  and enemies; the setting "Nature of wild animals" (Character) switches that off.
 - **Childhood and foster mothers.** A young animal learns courage, nerves and
   sociability from the mother it grows up with: a whole childhood on her pasture
   moves it half of the way to her, for better or worse, once it is grown up.
@@ -49,8 +49,19 @@ it is made up anew once, see below.
   thread from a cat, about five from a dog, seven from a sheep. Breeding such a
   dog takes a while. Prime and defect pairs of the wool genes now also make the
   fleece of sheep, llamas and alpacas denser or thinner.
+- New tab Character in the settings window.
 - New setting "Hair, feathers, scales" on the tab Body (before: Size), on by
   default.
+- **The rooster stands his ground.** In 23 species one sex is braver: roosters,
+  silverbacks and male snowy owls, female hyenas much, stallions, ganders, male
+  wolves, llamas, guineafowl and others a bit, and female eagles. Both sexes
+  carry the same genes, only one shows more of them, so a hen passes her courage
+  on to her sons. It comes when the animal is grown up.
+- **Mothers defend their young.** A mother with young by her side is braver until
+  they are grown up or gone, foster mothers too: cows, sows, grizzly bears,
+  elephants, hens or geese much, most others a bit. Rabbits, hares and black
+  bears are not, as in real life. The young do not learn this from her. The
+  setting "Brave sexes, mothers" (Character) switches both off.
 - In existing fortresses all animals get their character once by these rules,
   young ones from their parents.
 - **Other mods can add rows to the Traits page of the breeding details.** For

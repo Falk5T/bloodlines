@@ -1317,6 +1317,7 @@ do
   for _, r in pairs(raws) do local c = r.caste r.caste = setmetatable({[0] = c[0], c[1]}, {__len = function() return 2 end}) end
   env.df.creature_raw = {find = function(r) return raws[r] end}
   t.forget_childhood() t.forget_character()
+  for i, id in ipairs{'GIANT_TOAD', 'OLM_GIANT', 'GIANT_ANACONDA', 'TOAD_GIANT_CAVE'} do raws[10 + i] = kind(id, false, none) raws[10 + i].caste = raws[1].caste check('grows up alone ' .. id, not t.raises_young(10 + i)) end
   local got = {} for i = 1, 10 do got[i] = t.raises_young(i) and 1 or 0 end
   check('who raises its young', table.concat(got) == '1010110101')
   local units, day, zone = {}, 100, {}
@@ -1343,11 +1344,11 @@ do
   day_on(100) local k = env.state.kindheit['11']
   check('learns every day', k.t == 100 and k.m == 1 and k.w == 0 and k.s[1] == 2000)
   day_on(240)
-  check('grown up', env.state.kindheit['11'].e == 100 and t.character_now(x, t.CHARACTER[1]) == 35 and t.character_now(x, t.CHARACTER[2]) == 35)
-  check('brave mother', t.character_now(y, t.CHARACTER[1]) == 70 and env.state.kindheit['12'].c[1] == 20 and env.state.kindheit['12'].n == 'Horse 2')
+  check('grown up', env.state.kindheit['11'].e == 100 and t.character_now(x, t.CHARACTER[1]) == 35 + 8 and t.character_now(x, t.CHARACTER[2]) == 35 + 8)   -- + 8: a stallion
+  check('brave mother', t.character_now(y, t.CHARACTER[1]) == 70 + 8 and env.state.kindheit['12'].c[1] == 20 and env.state.kindheit['12'].n == 'Horse 2')
   check('trust a quarter', x.status.current_soul.personality.traits[e.TRUST] == 43 or x.status.current_soul.personality.traits[e.TRUST] == 42)
   check('genes untouched', next(env.state.merkmale) == nil)
-  day_on(3) check('only once', t.character_now(x, t.CHARACTER[1]) == 35)
+  day_on(3) check('only once', t.character_now(x, t.CHARACTER[1]) == 35 + 8)
   -- foals swapped: a week of missing her, then the other mare is the foster mother
   a, b, x, y = fresh() zone[1], zone[11], zone[2], zone[12] = 7, 7, 8, 8
   day_on(10) zone[11], zone[12] = 8, 7 day_on(t.SEARCH_DAYS)
@@ -1371,6 +1372,39 @@ do
   for _, know in ipairs{0, 1, 2} do local rows = t.childhood_rows(x, know) check('rows ' .. know, #rows == (know == 0 and 2 or 4) and not rows[2].text:find('<')) end
   y.dead = true day_on(1) check('dead young forgotten', env.state.kindheit['12'] == nil)
   env.state.wesen = false check('no rows when off', t.childhood_rows(x, 2) == nil)
+  -- Brave sexes and mothers (section 7k)
+  env.state = t.default_state() t.forget_bonus()
+  raws[20], raws[21], raws[22], raws[23] = kind('BIRD_CHICKEN', true, {{id = 'FEATHER'}}), kind('GIANT_SNOWY_OWL', true, {{id = 'FEATHER'}}), kind('HYENA', false, hair), kind('RABBIT', false, hair)
+  raws[24], raws[25], raws[26] = kind('GIANT_EAGLE', true, {{id = 'FEATHER'}}), kind('PYTHON', true, none), kind('DOG', false, hair)
+  for i = 20, 26 do local c = raws[i].caste raws[i].caste = setmetatable({[0] = c[0], c[1]}, {__len = function() return 2 end}) end
+  local function bonus(r) local a, b = t.sex_bonus_of(r) return a .. '/' .. b .. '/' .. t.mother_bonus_of(r) end
+  check('bonus by kind', bonus(20) == '1/15/15' and bonus(21) == '1/15/8' and bonus(22) == '0/15/8' and bonus(23) == '-1/0/0' and bonus(24) == '0/8/8' and bonus(25) == '-1/0/0' and bonus(26) == '-1/0/8' and bonus(1) == '1/8/8')
+  for k in pairs(units) do units[k] = nil end for k in pairs(zone) do zone[k] = nil end
+  local function bird(id, sex, age, v) local u = add(id, sex, age, v) u.race = 20 return u end
+  local function cn(u) return t.character_now(u, t.CHARACTER[1]) .. '/' .. t.character_now(u, t.CHARACTER[2]) end
+  local hen, cock, hen2, chick = bird(1, 0, 3, 41), bird(2, 1, 3, 41), bird(3, 0, 3, 41), bird(4, 1, 0, 50)
+  chick.relationship_ids.Mother = 1
+  day_on(1) check('cock and mother', cn(cock) == '56/56' and cn(hen) == '56/56' and cn(hen2) == '41/41' and cn(chick) == '50/50')
+  day_on(5) check('only once', cn(cock) == '56/56' and cn(hen) == '56/56')
+  check('not learned', env.state.kindheit['4'].s[1] == 6 * 41 and env.state.kindheit['4'].s[2] == 6 * 41)
+  check('lines', #t.bonus_lines(cock, 1) == 1 and #t.bonus_lines(hen, 1) == 2 and #t.bonus_lines(hen2, 0) == 1 and t.bonus_lines(hen, 1)[2].text:find('15') and not t.bonus_lines(hen, 0)[2].text:find('15') and #t.bonus_lines(chick, 1) == 1)
+  chick.gone = true day_on(1) check('young gone', cn(hen) == '41/41' and env.state.mut['1'] == nil and env.state.mut['2'] ~= nil)
+  chick.gone = false day_on(1) check('young back', cn(hen) == '56/56')
+  env.state.mut_extra = false day_on(1) check('bonus off', cn(hen) == '41/41' and cn(cock) == '41/41' and next(env.state.mut) == nil and #t.bonus_lines(hen, 1) == 0)
+  env.state.mut_extra = nil day_on(1) check('bonus on again', cn(hen) == '56/56' and cn(cock) == '56/56')
+  day_on(345) check('chick grown up', chick.age >= 1 and cn(hen) == '41/41' and env.state.mut['4'] and env.state.kindheit['4'].e == 100)
+  check('grown cock: learned, then the bonus', t.character_now(chick, t.CHARACTER[1]) == 46 + 15 or t.character_now(chick, t.CHARACTER[1]) == 45 + 15)
+  -- at the limit exactly what arrived is taken back
+  local wild = bird(5, 0, 3, 95) local cub = bird(6, 1, 0, 50) cub.relationship_ids.Mother = 5 day_on(1)
+  check('limit', cn(wild) == '100/100' and env.state.mut['5'].m[1] == 5) cub.dead = true day_on(1) check('limit back', cn(wild) == '95/95')
+  -- wild mothers
+  env.dfhack.units.isFortControlled = function() return false end env.state = t.default_state() cub.dead = false wild.dead = false
+  day_on(1) check('wild mother', env.state.mut['5'] and env.state.mut['5'].m and next(env.state.kindheit) == nil and env.state.mut['2'] == nil)
+  env.state.wesen_wild = false day_on(1) check('wild off', env.state.mut['5'] == nil and cn(wild) == '95/95')
+  -- written anew: the old note is gone, a grown-up gets the bonus of its sex again
+  env.state.wesen_wild = nil env.state.mut = {['2'] = {g = {9, -9, -9}}} t.give_nature(cock, true) local g1 = cn(cock) t.give_nature(cock, true) check('written anew', cn(cock) == g1 and env.state.mut['2'].g[1] == 15)
+  t.give_nature(cock, false) check('wild: not noted', cn(cock) == g1 and env.state.mut['2'] == nil)
+  t.bonus_restore() t.forget_bonus()
   for _, n in ipairs(names) do env[n] = saved[n] end
   env.df.unit, env.df.creature_raw, env.dfhack.units, env.df.global.world = old.unit, old.raw, old.units, old.world
   t.forget_childhood() t.forget_character()
