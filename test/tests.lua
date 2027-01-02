@@ -1317,6 +1317,7 @@ do
   for _, r in pairs(raws) do local c = r.caste r.caste = setmetatable({[0] = c[0], c[1]}, {__len = function() return 2 end}) end
   env.df.creature_raw = {find = function(r) return raws[r] end}
   t.forget_childhood() t.forget_character()
+  for i, id in ipairs{'GIANT_TOAD', 'OLM_GIANT', 'GIANT_ANACONDA', 'TOAD_GIANT_CAVE'} do raws[10 + i] = kind(id, false, none) raws[10 + i].caste = raws[1].caste check('grows up alone ' .. id, not t.raises_young(10 + i)) end
   local got = {} for i = 1, 10 do got[i] = t.raises_young(i) and 1 or 0 end
   check('who raises its young', table.concat(got) == '1010110101')
   local units, day, zone = {}, 100, {}

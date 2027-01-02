@@ -44,6 +44,15 @@ for _, trait in ipairs(CHARACTER) do TRAIT[trait.id] = trait end
 -- Animals that raise their young: mammals and birds (hair or feathers, or born
 -- alive by something that breathes air and has bones), whales, crocodiles,
 -- dinosaurs. Turtles, snakes, fish and insects grow up alone.
+-- The raws do not say of some amphibians and reptiles that they lay eggs, and some
+-- snakes bear their young alive: they grow up alone as well.
+local ALONE = {}
+for id in ([[TOAD TOAD_GIANT_CAVE GREEN_TREE_FROG AXOLOTL OLM FISH_LUNGFISH LIZARD GECKO_LEOPARD LEOPARD_GECKO
+    RATTLESNAKE COPPERHEAD_SNAKE ANACONDA CENOZOIC_TITANOBOA CAP_HOPPER MOGHOPPER CARBONIFEROUS_OESTOCEPHALUS
+    CRETACEOUS_ARCHELON CRETACEOUS_MOSASAURUS DEVONIAN_TIKTAALIK JURASSIC_ICHTHYOSAURUS PERMIAN_DIPLOCAULUS
+    TRIASSIC_GERROTHORAX TRIASSIC_DREPANOSAURUS TRIASSIC_SHAROVIPTERYX TRIASSIC_PSEPHODERMA]]):gmatch('%S+') do
+    ALONE[id] = true
+end
 raises_cache = raises_cache or {}   -- [race] = true | false; emptied on map unload
 function raises_young(race)
     if raises_cache[race] ~= nil then return raises_cache[race] end
@@ -55,7 +64,7 @@ function raises_young(race)
         or id == 'ORCA' or id == 'NARWHAL' or id == 'SPERM_WHALE'
         or id:find('^CROCODILE') or id:find('^ALLIGATOR$')
         or (id:find('^CRETACEOUS_') or id:find('^JURASSIC_') or id:find('^TRIASSIC_')) and not flags.NOBONES
-    raises_cache[race] = r and true or false
+    raises_cache[race] = r and not ALONE[id] and true or false
     return raises_cache[race]
 end
 
