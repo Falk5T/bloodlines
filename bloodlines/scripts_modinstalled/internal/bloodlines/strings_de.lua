@@ -947,6 +947,7 @@ STRINGS = {
     set_tab_general = 'Allgemein',
     set_tab_genes = 'Gene',
     set_tab_traits = 'Merkmale',
+    set_tab_character = 'Wesen',
     set_tab_size = 'Körper',
     set_tab_display = 'Anzeige',
     set_announce = 'Klick auf Meldung',

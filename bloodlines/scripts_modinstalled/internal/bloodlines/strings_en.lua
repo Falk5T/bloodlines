@@ -895,6 +895,7 @@ STRINGS = {
     set_tab_general = 'General',
     set_tab_genes = 'Genes',
     set_tab_traits = 'Traits',
+    set_tab_character = 'Character',
     set_tab_size = 'Body',
     set_tab_display = 'Display',
     set_announce = 'Click on announcement',
