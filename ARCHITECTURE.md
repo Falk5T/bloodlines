@@ -16,6 +16,7 @@ bloodlines/
       genetics.lua                           inheritance of everything, population cap (6-7g)
       character.lua                          personality: nature of the species, inheritance (7h)
       childhood.lua                          what the young learn, foster mothers (7i)
+      coat.lua                               hair, feathers, scales, wool of other animals (7j)
       records.lua                            fathers, pedigree, names, births, eggs (8-13)
       mainloop.lua                           main loop, map load, console output (14-15)
       overlays.lua                           UI helpers, overlays on the unit sheet (16-17)
@@ -27,6 +28,7 @@ bloodlines/
       race.lua                               races, arena only (22)
       strings_<language>.lua                 all player-visible text
   bloodlines_names/                          name lists for nicknames
+  objects/creature_bl_*.txt                  raws: values of hair, feathers and scales, wool of other animals
 test/                                        unit tests that run outside the game
 tools/                                       checks for texts, comments, names and version numbers
 ```
@@ -126,6 +128,20 @@ genes among the weak ones.
 Blend mode is simpler: the young animal's value is the parents' average plus
 noise and a rare large mutation. All tunable numbers are in section 1.
 
+### Hair, feathers and scales
+The raws give creatures of the game `TISSUE_LAYER_APPEARANCE_MODIFIER`s, so every
+unit has values in `appearance.bp_modifiers`, which the game describes by itself.
+`coat.lua` writes them from its own gene strings. Animals from outside get theirs
+from the genes the game gave them (`coat_from_text`), always the same for the same
+animal; saved are only young born here and parents. Without the raws
+`coat_kind(race)` is false and nothing happens. Other mods that replace the tissue
+layers of a creature may take the values away; then that species has none.
+
+Hair of animals without wool is a piece of hair for the game, too thin to spin.
+`watch_fleeces` makes shorn pieces of a woolly animal large enough, leaves hair on
+as many body parts as there are threads to be, and gives the spun threads the
+material `BLOODLINES_WOOL`.
+
 ## Inbreeding
 
 The coefficient of inbreeding is computed from the recorded pedigree with
@@ -158,10 +174,13 @@ German because the mod started out in German:
 | `wuerfe[race]` | number of litters of this species so far |
 | `eggs[item_id]` | fertile eggs: parents, `race`, position, `n` (stack size), `gone`, `offen` (hatched but not yet matched), `wurf_b`/`wurf_n` |
 | `mode`, `details`, `inzucht`, `defekte`, `supergene`, `namen`, `show_mental`, `relations` | fortress settings: inheritance mode, details window, inbreeding penalty, defect genes, prime genes, nicknames, mental attributes in the details window, historical figures for the Relations tab. `nil` = default |
-| `merkmale[unit_id]` | gene strings of the traits: `size`, `meta`, `wool`, `fert` and the character (`courage`, `nerves`, `social`, `drive`, `grit`) |
+| `merkmale[unit_id]` | gene strings of the traits: `size`, `meta`, `wool`, `fert` and the character (`courage`, `nerves`, `social`, `drive`, `grit`), `coat` (22 letters) and `scales` (32 letters, see `coat.lua`) |
 | `wesen_rest[unit_id]` | facets without genes of an animal that has mated, one character each (`keep_character`) |
 | `kindheit[unit_id]` | childhood of a young animal: bonded mother, days, sums of what it saw; once grown up only the result (see `childhood.lua`) |
 | `geworfen[unit_id]` | day of her last birth, half a year long |
+| `vlies[unit_id]` | `true`: wool of an animal that is no wool animal has begun to grow |
+| `vlies_stueck[item_id]` | shorn piece of such wool: `race`, `n` threads left, `m` bare parts |
+| `fell` | setting: hair, feathers and scales are inherited |
 | `wesen`, `wesen_wild`, `show_facets` | settings: inherited character, nature of wild animals, all facets on the Character page |
 | `hinweis`, `hf_nachgeholt` | one-time actions done: welcome message, family links for older young |
 

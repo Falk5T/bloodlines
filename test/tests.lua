@@ -279,7 +279,12 @@ check('wool 5 prime pairs', near(w5.rate, 1.25 * 1.2 ^ 5) and w5.extra == 20 and
 check('wool defect pair', near(env.wool_of('dd10101010').rate, 0.48))
 check('wool hairless', env.wool_of('dddd101010').hairless and not env.wool_of('dd10101010').hairless)
 raws[3] = {creature_id = 'SHEEP', tissue = {}, caste = {[0] = {body_appearance_modifiers = {},
+  bp_appearance = {modifier_idx = {0, 0}, modifiers = {[0] = {modifier = {growth_rate = 1}}}},
   shearable_tissue_layer = {{length = 300, bp_modifiers_idx = {1, 2}}}, body_info = {body_parts = {}}}}}
+raws[33] = {creature_id = 'DOG', tissue = {}, caste = {[0] = {body_appearance_modifiers = {},
+  bp_appearance = {modifier_idx = {0}, modifiers = {[0] = {modifier = {growth_rate = 0}}}},
+  shearable_tissue_layer = {{length = 300, bp_modifiers_idx = {1}}}, body_info = {body_parts = {}}}}}
+check('wool layer only if it grows', env.wool_layer(3, 0) ~= nil and env.wool_layer(33, 0) == nil)
 local sheep = {id = 80, race = 3, caste = 0, appearance = {bp_modifiers = {100, 100}}, body = {components = {layer_status = {}}}}
 env.state.merkmale['80'] = {wool = '1111111111'}
 for _ = 1, 4 do env.wool_day(sheep) end
@@ -909,6 +914,8 @@ do
   stub('mod_matings', function() log.mate = (log.mate or 0) + 1 end)
   stub('release_stale_claims', function() end)
   stub('watch_shorn_wool', function() end)
+  stub('watch_fleeces', function() end)
+  stub('coat_daily', function() end)
   stub('fertility_on', function() return false end)
   local origin = 0
   stub('watch_origin', function() origin = origin + 1 return false end)
@@ -1367,6 +1374,61 @@ do
   for _, n in ipairs(names) do env[n] = saved[n] end
   env.df.unit, env.df.creature_raw, env.dfhack.units, env.df.global.world = old.unit, old.raw, old.units, old.world
   t.forget_childhood() t.forget_character()
+end
+-- Coats: genes, values, inheritance, wool of other animals
+do
+  local saved = {env.state, env.df.unit, env.df.creature_raw, env.dfhack.units, env.dfhack.matinfo, env.df.appearance_modifier_type}
+  local TYPE = {[0] = 'LENGTH', 'CURLY', 'DENSE', 'CLOSE_SET', 'THICKNESS', 'BROADNESS'}
+  env.df.appearance_modifier_type = TYPE
+  local function list(l, first) return setmetatable(l, {__index = {}, __len = function() return #l end}) end
+  local function kind(id, mods, shear)
+    local m, idx = {}, {} for i, x in ipairs(mods) do m[i] = {modifier = {noun = x[1], type = x[2]}} idx[i] = i end
+    return {creature_id = id, caste = {[0] = {flags = {}, misc = {grazer = 0}, bp_appearance = {modifiers = m, modifier_idx = idx}, shearable_tissue_layer = shear and {1} or {}}}} end
+  local coat = {{'coat', 1}, {'coat', 2}, {'coat', 0}}
+  local raws = {[1] = kind('DOG', coat, true), [2] = kind('SHEEP', {{'wool', 1}, {'wool', 2}, {'wool', 0}}, true), [3] = kind('PYTHON', {{'scales', 3}, {'scales', 4}, {'scales', 5}, {'scales', 2}}), [4] = kind('CAT', {}), [5] = kind('GIANT_DOG', coat, true)}
+  env.df.creature_raw = {find = function(r) return raws[r] end}
+  env.dfhack.matinfo = {find = function(t) return {type = t:find('WOOL') and 50 or 20} end}
+  local units, fort = {}, true
+  env.df.unit = {find = function(id) return units[id] end}
+  env.dfhack.units = {isFortControlled = function() return fort end, getAge = function(u) return u.age or 3 end, isDead = function() return false end}
+  t.forget_coats() env.state = t.default_state()
+  local function unit(id, race) units[id] = {id = id, race = race, caste = 0, relationship_ids = {Mother = -1, Father = -1},
+    appearance = {genes = {appearance = {[0] = id % 250, #'x' * (id * 7 % 250), n = 2}, colors = {[0] = id * 13 % 9}}, bp_modifiers = {100, 100, 100, 100}}} return units[id] end
+  check('species without values', t.coat_kind(4) == false and t.coat_genes(unit(1, 4)) == nil and t.coat_seen(units[1]) == false and #t.coat_rows(units[1]) == 0)
+  local a = unit(2, 1) local g = t.coat_genes(a)
+  check('genes of outsiders', #g.coat == 22 and g.scales == nil and t.coat_genes(a).coat == g.coat and next(env.state.merkmale) == nil)
+  t.coat_seen(a) local v = t.coat_values(g.coat) local m = a.appearance.bp_modifiers
+  check('values written', m[1] == v.CURLY and m[2] == v.DENSE and m[3] == v.LENGTH)
+  -- the share of curly genes: one dog in ten carries one
+  local n, sheep = 0, 0 for i = 1, 4000 do local x = unit(100 + i, 1) if t.coat_from_text(1, 'a' .. i).coat:sub(1, 2):find('1') then n = n + 1 end if t.coat_from_text(2, 'a' .. i).coat:sub(1, 2) == '11' then sheep = sheep + 1 end units[100 + i] = nil end
+  check('rare curls', math.abs(n / 4000 - 0.0975) < 0.02 and math.abs(sheep / 4000 - 0.49) < 0.04)
+  -- extremes
+  local top, low = t.coat_values(('1'):rep(22)), t.coat_values(('0'):rep(22))
+  check('coat values', top.CURLY == 192 and top.LENGTH == 285 and top.DENSE == 150 and low.CURLY == 4 and low.LENGTH == 22 and low.DENSE == 50)
+  local st, sl = t.scale_values(('1'):rep(32)), t.scale_values(('0'):rep(30) .. '10')
+  check('scale values', st.CLOSE_SET == 150 and st.DENSE == 50 and sl.BROADNESS == 10 and sl.DENSE == 100)
+  check('woolly', t.is_woolly(('1'):rep(22)) and not t.is_woolly('01' .. ('1'):rep(20)) and not t.is_woolly(('1'):rep(6) .. '01' .. ('1'):rep(14)))
+  -- inheritance: from both parents, also when the father is gone
+  local mo, fa = unit(3, 1), unit(4, 1) env.state.merkmale['3'], env.state.merkmale['4'] = {coat = ('1'):rep(22)}, nil
+  t.keep_coat(fa) local fg = env.state.merkmale['4'].coat check('father kept', fg == t.coat_genes(fa).coat) units[4] = nil
+  local fit, odd = 0, 0 for i = 1, 500 do local y = unit(5000 + i, 1) t.inherit_coat(y, mo, 3, nil, 4) local c = env.state.merkmale[tostring(5000 + i)].coat
+    for p = 1, 21, 2 do if c:sub(p, p) == '1' and fg:sub(p, p + 1):find(c:sub(p + 1, p + 1)) then fit = fit + 1 else odd = odd + 1 end end units[5000 + i] = nil end
+  check('pairs from both', odd / (fit + odd) < 0.01)
+  local s1, s2, s3 = unit(6, 3), unit(7, 3), unit(8, 3) t.inherit_coat(s3, s1, 6, s2, 7) check('scales inherited', #env.state.merkmale['8'].scales == 32 and env.state.merkmale['8'].coat == nil)
+  -- wool of a dog: grows from the first look on, by itself up to 300
+  t.write_coat(mo) check('wool begins', env.state.vlies['3'] == true and mo.appearance.bp_modifiers[3] == 285)
+  mo.appearance.bp_modifiers[3] = 12 t.write_coat(mo) check('shorn stays shorn', mo.appearance.bp_modifiers[3] == 12)
+  local rows = t.coat_rows(mo) check('rows', #rows == 4 and rows[4].now == '4%' and rows[2].now == '12%' and rows[1].word == 'coiled' and #rows[3].genes == 10)
+  check('rows of scales', #t.coat_rows(s3) == 4)
+  check('threads', t.fleece_threads(500) == 1 and t.fleece_threads(500, true) == 1 and t.fleece_threads(3000) == 5 and t.fleece_threads(5000) == 7 and t.fleece_threads(50000) == 10 and t.fleece_threads(1) == 1)
+  -- bred before the update: from the parents, once
+  local old = unit(9, 1) env.state.children['9'] = {mother = 3, father = 4} check('bred before', t.coat_seen(old) == true and env.state.merkmale['9'].coat ~= nil and t.coat_seen(old) == false)
+  -- just born waits, off does nothing
+  local y = unit(10, 1) y.age, y.relationship_ids.Mother = 0.01, 3 check('newborn waits', t.coat_seen(y) == false and y.appearance.bp_modifiers[1] == 100)
+  env.state.fell = false local z = unit(11, 1) check('coat off', t.coat_seen(z) == false and z.appearance.bp_modifiers[1] == 100 and #t.coat_rows(z) == 0)
+  for _, w in ipairs{'CURLY', 'LENGTH', 'DENSE', 'CLOSE_SET', 'THICKNESS', 'BROADNESS'} do for x = 0, 300, 5 do check('word ' .. w .. x, not t.coat_word(w, x):find('<')) end end
+  t.forget_coats()
+  env.state, env.df.unit, env.df.creature_raw, env.dfhack.units, env.dfhack.matinfo, env.df.appearance_modifier_type = table.unpack(saved, 1, 6)
 end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))

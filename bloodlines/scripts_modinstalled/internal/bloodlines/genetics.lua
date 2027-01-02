@@ -997,10 +997,27 @@ function wool_on()
     return inheritance_mode() == 'mendel' and setting('wolle', DEFAULTS.wool) and true or false
 end
 
--- The shearable layer of a caste (the first one), or nil
+-- The wool layer of a caste: the first shearable one whose length grows by
+-- itself, or nil. Another mod may make animals without wool shearable (its
+-- length never grows in the raws); these get no wool trait.
+wool_layers = {}
 function wool_layer(race, caste)
-    local c = df.creature_raw.find(race).caste[caste]
-    for _, layer in ipairs(c.shearable_tissue_layer) do return layer end
+    local k = race * 1000 + caste
+    if wool_layers[k] == nil then
+        local c = df.creature_raw.find(race).caste[caste]
+        local found = false
+        for _, layer in ipairs(c.shearable_tissue_layer) do
+            local grows = false
+            for _, idx in ipairs(layer.bp_modifiers_idx) do
+                local looks = c.bp_appearance
+                grows = looks.modifiers[looks.modifier_idx[idx]].modifier.growth_rate > 0
+                break
+            end
+            if grows then found = layer break end
+        end
+        wool_layers[k] = found
+    end
+    return wool_layers[k] or nil
 end
 
 -- Growth factor (1 = vanilla), extra wool per shearing, whether hairless

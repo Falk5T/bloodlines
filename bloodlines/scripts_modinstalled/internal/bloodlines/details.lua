@@ -755,7 +755,7 @@ do
             met and (math.floor(met.target * 100 / FAT_MAX + 0.5) .. '%'), fat_scale, T(fat_stage))
 
         -- wool: length now / length at which it can be shorn
-        for _, layer in ipairs(caste.shearable_tissue_layer) do
+        for _, layer in ipairs{wool_layer(u.race, u.caste)} do
             local length
             for _, idx in ipairs(layer.bp_modifiers_idx) do
                 local v = u.appearance.bp_modifiers[idx]
@@ -826,6 +826,16 @@ do
                     or by_daughters and seen_n > 0 and not show_gen and T('fert_daughters') or nil -- EN: "(daughters' litters)"
                 row('traits_fertility', now_text, e and (f.infertile and '0' or decimal(e, 1)), genes, T(level), pen, note)
             end
+        end
+
+        -- hair, feathers, scales
+        for _, r in ipairs(coat_rows(u)) do
+            local genes
+            if show_gen and r.genes then
+                local tokens, w = trait_gene_tokens(r.genes, false)
+                genes = {tokens = tokens, w = w}
+            end
+            row(r.label, r.now, r.gen, genes, r.word, r.pen)
         end
 
         -- rows of other mods, in a fixed order
@@ -1184,7 +1194,7 @@ end
 -- Help for the details window (?): what the columns, genes and traits mean,
 -- with the numbers the pages leave out. Scrolls with the mouse wheel or the
 -- cursor keys if it does not fit.
-HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'fertility', 'character', 'colours'}
+HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'coat', 'fertility', 'character', 'colours'}
 
 DetailsHelpWindow = defclass(DetailsHelpWindow, widgets.Window)
 DetailsHelpWindow.ATTRS{resizable = true}

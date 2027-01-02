@@ -12,7 +12,8 @@ local function set_setting(field, value)
     if field == 'details' then set_details_key(value ~= 'off') end
     if field == 'enabled' and value then start_loop() end
     if (field == 'enabled' or field == 'announce_follow') and value then pcall(start_announce_watch) end
-    if field == 'wesen' or field == 'wesen_wild' or field == 'mode' then character_known = {} end   -- look at all animals again
+    if field == 'wesen' or field == 'wesen_wild' or field == 'mode' then character_known = {} end
+    if field == 'fell' or field == 'mode' then coat_known = {} end   -- look at all animals again
     persist()
 end
 
@@ -35,14 +36,14 @@ function SettingsWindow:init()
         camera_follow = DEFAULTS.camera_follow, catalog = DEFAULTS.catalog,
         groesse = DEFAULTS.size_genes, riesen = DEFAULTS.gigantism, riesen_arten = DEFAULTS.giant_species,
         stoffwechsel = DEFAULTS.metabolism, wolle = DEFAULTS.wool, fruchtbar = DEFAULTS.fertility,
-        wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, show_facets = DEFAULTS.all_facets,
+        fell = DEFAULTS.coat, wesen = DEFAULTS.character, wesen_wild = DEFAULTS.character_wild, show_facets = DEFAULTS.all_facets,
         obergrenze = DEFAULTS.pop_cap, name_style = DEFAULTS.name_style, name_fallback = DEFAULTS.name_fallback}
     -- label column as wide as the longest label in the chosen language
     local label_w = 0
     for _, k in ipairs({'set_mod', 'set_mode', 'set_eggs', 'set_hunger', 'set_pop_cap', 'set_defects', 'set_prime', 'set_inbreeding',
             'set_details', 'set_catalog', 'set_nicknames', 'set_mental', 'set_relations', 'set_announce',
             'set_sheet_follow', 'set_camera_follow', 'set_name_style', 'set_name_fallback', 'set_size', 'set_giants', 'set_giant_species', 'set_metabolism', 'set_wool', 'set_fertility',
-            'set_character', 'set_character_wild', 'set_facets'}) do
+            'set_coat', 'set_character', 'set_character_wild', 'set_facets'}) do
         label_w = math.max(label_w, #T(k) + 1)
     end
     local default_mark = ' ' .. T('set_default') -- EN: "(default)"
@@ -162,7 +163,7 @@ function SettingsWindow:init()
             setting('catalog', DEFAULTS.catalog) == 'always' and 'always' or 'skill', 'catalog'),
         T('set_catalog_help', skill_name(SKILL_FOR_GENES))) -- EN: "Every colour a species can have and how rare..."
 
-    -- Size: size genes, gigantism and stunting
+    -- Body: size genes, gigantism and stunting, coat
     local size = new_page()
     size.entry(cycle('CUSTOM_G', 'set_size', on_off_options,
             setting('groesse', DEFAULTS.size_genes) and true or false, 'groesse'),
@@ -173,6 +174,10 @@ function SettingsWindow:init()
     size.entry(cycle('CUSTOM_V', 'set_giant_species', on_off_options,
             setting('riesen_arten', DEFAULTS.giant_species) and true or false, 'riesen_arten'),
         T('set_giant_species_help')) -- EN: "Giant creatures (giant grizzly bear and the l..."
+
+    size.entry(cycle('CUSTOM_C', 'set_coat', on_off_options,
+            setting('fell', DEFAULTS.coat) and true or false, 'fell'),
+        T('set_coat_help')) -- EN: "Curl, length and density of hair and feathers..."
 
     -- Traits: metabolism, wool, fertility, character
     local traits = new_page()

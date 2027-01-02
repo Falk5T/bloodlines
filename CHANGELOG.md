@@ -35,6 +35,22 @@ it is made up anew once, see below.
   crocodiles and dinosaurs raise their young; turtles, snakes, fish and insects
   grow up alone. The Character page shows who raises a young animal and what it
   has learned.
+- **Hair, feathers and scales are inherited, in worlds made with the mod.** Tick
+  Bloodlines in the mod list when you create a world, and animals get a curl,
+  length and density of their hair or feathers and a spacing, thickness and
+  breadth of their scales, all passed on through gene pairs. The game describes
+  them by itself ("Her long dense coat is curly"). Long hair is recessive, curly
+  genes are rare outside of sheep, alpacas and llamas, and a rare gene makes
+  scales small or leaves nearly none. There are no prime or defect genes here.
+  The values are on the Traits page. In worlds made without the mod in their
+  list nothing changes.
+- **Wool from other animals.** Hair that is curly, dense and long keeps growing
+  and can be shorn, spun and woven: dog wool. How much depends on the size, one
+  thread from a cat, about five from a dog, seven from a sheep. Breeding such a
+  dog takes a while. Prime and defect pairs of the wool genes now also make the
+  fleece of sheep, llamas and alpacas denser or thinner.
+- New setting "Hair, feathers, scales" on the tab Body (before: Size), on by
+  default.
 - In existing fortresses all animals get their character once by these rules,
   young ones from their parents.
 - **Other mods can add rows to the Traits page of the breeding details.** For
