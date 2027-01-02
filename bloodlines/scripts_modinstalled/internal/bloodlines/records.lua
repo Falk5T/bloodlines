@@ -265,6 +265,8 @@ function on_new_pregnancy(mother)
     local father, method = find_father(mother)
     heritable_values(mother)
     if father then heritable_values(father) end   -- keep his values in case he dies or leaves
+    pcall(keep_character, mother)
+    if father then pcall(keep_character, father) end
     local ok, layer = pcall(layer_at, mother.pos)
     state.pregnancies[key(mother.id)] = {
         father = father and father.id or -1,
@@ -1008,12 +1010,16 @@ local function process_offspring(u, mother_id, father_id, method, litter, layer,
         if not ok then dfhack.printerr('bloodlines: wool inheritance failed: ' .. tostring(err)) end
         ok, err = pcall(inherit_fertility, u, mother, mother_id, father, father_id, rates)
         if not ok then dfhack.printerr('bloodlines: fertility inheritance failed: ' .. tostring(err)) end
+        ok, err = pcall(inherit_character, u, mother, mother_id, father, father_id, rates)
+        if not ok then dfhack.printerr('bloodlines: character inheritance failed: ' .. tostring(err)) end
     else
         local median = species_median_values(u.race, u.caste)
         local mother_values = (mother and heritable_values(mother)) or state.erb[key(mother_id)] or median
         local father_values = (father and heritable_values(father)) or state.erb[key(father_id)] or median
         inherit_blend(u, mother_values, father_values)
     end
+
+    note_birth(mother_id)   -- she can be a foster mother now
 
     -- generation, litter and nickname
     record.gen = 1 + math.max(generation_of(mother_id), generation_of(father_id))
@@ -1371,6 +1377,8 @@ do
                     if not mother or is_tracked(mother) then
                         if mother then heritable_values(mother) end
                         if father then heritable_values(father) end
+                        if mother then pcall(keep_character, mother) end
+                        if father then pcall(keep_character, father) end
                         local preg = mother and state.pregnancies[key(mother.id)]
                         pcall(size_clutch, egg, mother)   -- clutch size from the mother's genes
                         state.eggs[k] = {mother = mother and mother.id or -1, father = father and father.id or -1,

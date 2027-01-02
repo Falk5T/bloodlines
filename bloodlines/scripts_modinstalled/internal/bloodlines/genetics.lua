@@ -149,7 +149,7 @@ end
 -- parent, with small chances of mutation. defects/prime: whether defect and
 -- prime genes can appear (nil = the fortress settings; traits have their own).
 -- rates: optional factors on the chances {flip, defect, prime} (section 7c)
-local function cross(mother_genes, father_genes, defects, prime, rates)
+function cross(mother_genes, father_genes, defects, prime, rates)
     if defects == nil then defects = defects_on() end
     if prime == nil then prime = prime_on() end
     mother_genes, father_genes = mother_genes or random_genes(), father_genes or random_genes()

@@ -40,6 +40,9 @@ DEFAULTS = {
     metabolism = true,      -- heritable metabolism: fat target, food need, fat modifies Agility/Endurance
     wool = true,            -- heritable wool growth and yield; two defect pairs make an animal hairless
     fertility = true,       -- heritable litter and clutch size; two defect pairs make an animal infertile
+    character = true,       -- the character is inherited (five traits with gene pairs, Mendel only)
+    character_wild = true,  -- animals that are not the fort's get the nature of their species: hunters brave, prey timid
+    all_facets = false,     -- every facet of the personality on the Character page
     pop_cap = 50,           -- adults per species: 50 is DF's own cap; above it the mod makes the conceptions
 }
 
@@ -298,6 +301,15 @@ function default_state()
         -- kahl: [unit_id] = true while the mod keeps the animal hairless
         kahl = {},
         fruchtbar = nil,   -- fertility genes: true | false
+        wesen = nil,       -- inherited character: true | false
+        wesen_wild = nil,  -- nature of the species for wild animals: true | false
+        show_facets = nil, -- all facets on the Character page: true | false
+        -- wesen_rest: [unit_id] = facets without genes of an animal that has mated (see keep_character)
+        wesen_rest = {},
+        -- kindheit: [unit_id] = childhood of a young animal, and what came of it (section 7i)
+        kindheit = {},
+        -- geworfen: [unit_id] = day of her last birth (possible foster mothers)
+        geworfen = {},
         -- fehl: [unit_id] = {n = failed matings, p = last partner, t = tick}
         --   conceptions the mod ended because a parent is infertile
         fehl = {},
@@ -474,7 +486,7 @@ end
 --   replaced record is noticed by itself; a record changed in place needs
 --   big_changed(name, id), or big_changed(name) for the whole table.
 -- (Globals: the main chunk is at Lua's limit of local variables.)
-BIG_TABLES = {gen = true, erb = true, children = true, merkmale = true}
+BIG_TABLES = {gen = true, erb = true, children = true, merkmale = true, kindheit = true}
 big_json = {}   -- [name] = {ref = the table, refs = {[id] = record encoded}, texts = {[id] = '"id":JSON'}, n = records, text = all of it}
 function big_changed(name, id)
     if not name then

@@ -901,7 +901,7 @@ end
 do
   local keep, log = {}, {}
   local function stub(name, f) keep[name] = env[name]; env[name] = f end
-  for _, n in ipairs{'metabolism_all', 'hold_wild_while_brooding', 'grass_daily', 'hunger_alarm_daily', 'wool_all', 'cap_warnings', 'auto_sort_daily'} do
+  for _, n in ipairs{'metabolism_all', 'hold_wild_while_brooding', 'grass_daily', 'hunger_alarm_daily', 'childhood_daily', 'wool_all', 'cap_warnings', 'auto_sort_daily'} do
     stub(n, function() log[#log + 1] = n if n == 'grass_daily' then error('test') end end)
   end
   stub('prune_seen', function() return false end)
@@ -939,13 +939,13 @@ do
   tick = 25 mother.pregnancy_timer = 4975 t.scan()
   check('scan step 1', table.concat(log, ',') == 'metabolism_all' and env.state.day_step == 2 and origin == 2 and env.state.pregnancies['11'].timer == 4975)
   tick = 50 t.scan()
-  check('scan step 2 goes on after an error', table.concat(log, ',') == 'metabolism_all,hold_wild_while_brooding,grass_daily,hunger_alarm_daily'
+  check('scan step 2 goes on after an error', table.concat(log, ',') == 'metabolism_all,hold_wild_while_brooding,grass_daily,hunger_alarm_daily,childhood_daily'
     and #errors == 1 and errors[1]:find('grass measurement failed', 1, true) ~= nil and env.state.day_step == 3)
   tick = 75 t.scan()
-  check('scan step 3', #log == 7 and env.state.day_step == nil)
+  check('scan step 3', #log == 8 and env.state.day_step == nil)
   local s0 = saves
   tick = 100 t.scan()
-  check('scan full every 100', origin == 4 and #log == 7 and saves == s0)
+  check('scan full every 100', origin == 4 and #log == 8 and saves == s0)
   tick = 125 t.scan()
   check('scan quiet without a change', saves == s0 and origin == 4 and log.mate == 4)
   -- a birth is seen in a short scan and saved once
@@ -1219,6 +1219,154 @@ do
   check('row frames forgotten', env.row_tiles_cache == nil)
   check('species pictures forgotten', next(env.species_texpos_cache) == nil)
   env.state, env.restore_old_birth_slots, env.forget_name_lists, env.lab_forget, env.race_forget, env.set_details_key, env.set_settings_key = table.unpack(saved, 1, 7)
+end
+-- Character: nature of the species, inheritance, facets without genes
+do
+  local saved = {env.state, env.df.unit, env.df.creature_raw, env.dfhack.units}
+  local e = env.df.personality_facet_type
+  local function kind(id, flags, grazer) return {creature_id = id, caste = {[0] = {flags = flags or {}, misc = {grazer = grazer or 0}}}} end
+  local raws = {[1] = kind('WOLF', {LARGE_PREDATOR = true, CARNIVORE = true}), [2] = kind('DEER', {BENIGN = true}, 100), [3] = kind('COW', {BENIGN = true}, 100),
+    [4] = kind('GIANT_HIPPO', {BENIGN = true}), [5] = kind('SOMETHING_NEW'), [6] = kind('PANDA, GIGANTIC', {}, 5)}
+  env.df.creature_raw = {find = function(r) return raws[r] end}
+  t.forget_character()
+  check('nature', t.nature_of(1) == 'hunter' and t.nature_of(2) == 'prey' and t.nature_of(3) == 'between' and t.nature_of(4) == 'hunter' and t.nature_of(5) == 'between' and t.nature_of(6) == 'between')
+  check('normal form', t.normal_form('GIANT TORTOISE') == 'TORTOISE' and t.normal_form('TOAD_GIANT_CAVE') == 'TOAD_GIANT_CAVE' and t.normal_form('BIRD_KIWI_GIANT') == 'BIRD_KIWI' and t.normal_form('FISH_GROUPER_GIANT') == 'FISH_GROUPER_GIANT')
+  local units, fort = {}, {}
+  env.df.unit = {find = function(id) return units[id] end}
+  env.dfhack.units = {isFortControlled = function(u) return fort[u.id] or false end, getAge = function(u) return u.age or 3 end}
+  local function unit(id, race, value)
+    local p = {} for _, f in ipairs(t.FACETS) do p[e[f]] = value or 50 end
+    units[id] = {id = id, race = race, caste = 0, birth_year = 100 + id % 7, birth_time = id * 977 % 403200, relationship_ids = {Mother = -1, Father = -1},
+      status = {current_soul = {personality = {traits = p}}}}
+    return units[id]
+  end
+  env.state = t.default_state()
+  check('facets', #t.FACETS == 50 and #t.REST_FACETS == 40)
+  -- wild animals: a wolf braver than a deer, always the same, nothing saved
+  local function mean_of(race, trait, from)
+    local sum, above, sq, n = 0, 0, 0, 4000
+    for i = 1, n do local u = unit(from + i, race) t.character_seen(u) local v = t.character_now(u, t.CHARACTER[trait]) sum, sq = sum + v, sq + v * v if v > 50 then above = above + 1 end units[u.id] = nil end
+    return sum / n, above / n, math.sqrt(sq / n - (sum / n) ^ 2)
+  end
+  local w, wa, wsd = mean_of(1, 1, 0) local d, da = mean_of(2, 1, 10000) local c, ca = mean_of(3, 1, 20000) local ds = mean_of(2, 3, 30000)
+  check('hunters brave', math.abs(w - 59) < 1 and wa > 0.7 and wsd > 11 and wsd < 14)
+  check('prey timid', math.abs(d - 41) < 1 and da < 0.27 and da > 0.17)
+  check('cattle between', math.abs(c - 50) < 1)
+  check('other traits by chance', math.abs(ds - 50) < 1)
+  check('wild not saved', next(env.state.merkmale) == nil)
+  local a = unit(77, 2) t.give_nature(a, false) local first = t.character_now(a, t.CHARACTER[1]) t.give_nature(a, false)
+  check('the same again', first == t.character_now(a, t.CHARACTER[1]))
+  -- tamed: genes are saved and nothing changes
+  fort[77] = true t.forget_character()
+  check('fort animal saved', t.character_seen(a) == true and #env.state.merkmale['77'].nerves == 10 and first == t.character_now(a, t.CHARACTER[1]))
+  check('only once', t.character_seen(a) == false)
+  -- setting for wild animals off: they keep the values of the game
+  env.state.wesen_wild = false local b = unit(78, 2, 73)
+  check('wild off', t.character_seen(b) == false and b.status.current_soul.personality.traits[e.BRAVERY] == 73)
+  fort[78] = true check('wild off, but tamed', t.character_seen(b) == true)
+  env.state.wesen_wild = nil env.state.wesen = false local x = unit(79, 1, 61) fort[79] = true
+  check('character off', t.character_seen(x) == false and x.status.current_soul.personality.traits[e.BRAVERY] == 61)
+  env.state.wesen = nil
+  -- bred before the update: gets its genes from the parents, also over two generations
+  local ga, gb = unit(90, 2), unit(91, 2) local gc, gd = unit(92, 2), unit(93, 2) fort[90], fort[91], fort[92], fort[93] = true, true, true, true
+  env.state.merkmale['90'] = {courage = '1111111111'} env.state.merkmale['91'] = {courage = '1111111111'}
+  env.state.children['92'] = {mother = 90, father = 91} env.state.children['93'] = {mother = 92, father = 91}
+  check('bred before', t.character_seen(gd) == true and #env.state.merkmale['92'].nerves == 10 and select(2, env.state.merkmale['93'].courage:gsub('1', '')) >= 8)
+  -- just born: waits for the birth record
+  local y = unit(80, 2, 64) y.age, y.relationship_ids.Mother, fort[80] = 0.01, 77, true
+  check('newborn waits', t.character_seen(y) == false and y.status.current_soul.personality.traits[e.BRAVERY] == 64)
+  -- inheritance: young of brave parents, a father who is gone, no defect genes
+  local m, f = unit(81, 2) , unit(82, 2, 90) fort[81], fort[82] = true, true
+  env.state.merkmale['81'] = {courage = '1111111111', nerves = '1111111111', social = '0000000000', drive = '1111100000', grit = '1010101010'}
+  env.state.merkmale['82'] = {courage = '1111111111', nerves = '1111111111', social = '0000000000', drive = '1111100000', grit = '1010101010'}
+  for _, facet in ipairs(t.REST_FACETS) do m.status.current_soul.personality.traits[e[facet]] = 90 end
+  t.keep_character(f) units[82] = nil
+  check('father kept', #env.state.wesen_rest['82'] == 40 and t.rest_of_parent(82).TRUST == 90 and not env.state.wesen_rest['82']:find('["\\]'))
+  local sum, soc, trust, n, sq = 0, 0, 0, 2000, 0
+  for i = 1, n do local y = unit(1000 + i, 2) t.inherit_character(y, m, 81, nil, 82)
+    local v = t.character_now(y, t.CHARACTER[1]) sum, sq = sum + v, sq + v * v soc = soc + t.character_now(y, t.CHARACTER[3]) trust = trust + y.status.current_soul.personality.traits[e.TRUST]
+    if env.state.merkmale[tostring(1000 + i)].courage:find('[^01]') then check('no defect genes', false) end end
+  check('brave line', math.abs(sum / n - 80) < 1.5) check('loner line', math.abs(soc / n - 20) < 1.5)
+  check('facets without genes', math.abs(trust / n - 72) < 1.5)
+  -- share of the genes in the variety: a bit more than half
+  local gv, tv = 10 * 0.25 * t.CHARACTER_STEP ^ 2, t.CHARACTER_SPREAD ^ 2
+  check('about 55 %', math.abs(gv / (gv + tv) - 0.55) < 0.02)
+  check('levels', t.character_level(24) == 1 and t.character_level(39) == 2 and t.character_level(40) == 3 and t.character_level(60) == 3 and t.character_level(75) == 4 and t.character_level(76) == 5)
+  for _, trait in ipairs(t.CHARACTER) do for l = 1, 5 do check('word ' .. trait.id .. l, not t.T('char_' .. trait.id .. '_' .. l):find('<')) end end
+  for _, facet in ipairs(t.REST_FACETS) do check('name ' .. facet, not t.T('facet_' .. facet):find('<') and #t.T('facet_' .. facet) <= 22) end
+  t.forget_character()
+  env.state, env.df.unit, env.df.creature_raw, env.dfhack.units = table.unpack(saved, 1, 4)
+end
+-- Childhood: learning from the mother, searching, foster mothers, growing up
+do
+  local names = {'state', 'pasture_of', 'now', 'is_tracked'}
+  local saved = {} for _, n in ipairs(names) do saved[n] = env[n] end
+  local old = {unit = env.df.unit, raw = env.df.creature_raw, units = env.dfhack.units, world = env.df.global.world}
+  local e = env.df.personality_facet_type
+  local function kind(id, eggs, tissues, flags) flags = flags or {} flags.LAYS_EGGS = eggs return {creature_id = id, tissue = tissues, caste = {[0] = {flags = {CANNOT_BREATHE_AIR = flags.CANNOT_BREATHE_AIR, NOBONES = flags.NOBONES}, misc = {child_age = 1, grazer = 0}}, {flags = flags, misc = {child_age = 1, grazer = 0}}}} end
+  local hair, none = {{id = 'SKIN'}, {id = 'HAIR'}}, {{id = 'SKIN'}}
+  local raws = {[1] = kind('HORSE', false, hair), [2] = kind('PYTHON', true, none), [3] = kind('ALLIGATOR', true, none), [4] = kind('SHARK_BLUE', false, none, {CANNOT_BREATHE_AIR = true}),
+    [5] = kind('ORCA', false, none, {CANNOT_BREATHE_AIR = true}), [6] = kind('GIANT_CROCODILE_SALTWATER', true, none), [7] = kind('TORTOISE', true, none), [8] = kind('CRETACEOUS_TYRANNOSAURUS', true, none), [9] = kind('ANT', false, none, {NOBONES = true}), [10] = kind('BIRD_DUCK', true, {{id = 'FEATHER'}})}
+  for _, r in pairs(raws) do local c = r.caste r.caste = setmetatable({[0] = c[0], c[1]}, {__len = function() return 2 end}) end
+  env.df.creature_raw = {find = function(r) return raws[r] end}
+  t.forget_childhood() t.forget_character()
+  local got = {} for i = 1, 10 do got[i] = t.raises_young(i) and 1 or 0 end
+  check('who raises its young', table.concat(got) == '1010110101')
+  local units, day, zone = {}, 100, {}
+  local function add(id, sex, age, value)
+    local p = {} for _, f in ipairs(t.FACETS) do p[e[f]] = 50 end
+    p[e.BRAVERY], p[e.STRESS_VULNERABILITY], p[e.ANXIETY_PROPENSITY], p[e.TRUST] = value, 100 - value, 100 - value, value
+    units[id] = {id = id, race = 1, caste = 0, sex = sex, age = age, pos = {x = 0, y = 0, z = 0}, general_refs = {}, birth_year = 1, birth_time = id,
+      relationship_ids = {Mother = -1, Father = -1}, status = {current_soul = {personality = {traits = p}}}}
+    return units[id]
+  end
+  env.df.unit = {find = function(id) return units[id] end}
+  env.is_tracked = function() return true end
+  env.pasture_of = function(u) return zone[u.id] end
+  env.now = function() return day * t.TICKS_PER_DAY_SCAN end
+  env.dfhack.units = {isFortControlled = function() return true end, isDead = function(u) return u.dead or false end, isActive = function(u) return not u.gone end,
+    isAdult = function(u) return u.age >= 1 end, isFemale = function(u) return u.sex == 0 end, getAge = function(u) return u.age end, getReadableName = function(u) return 'Horse ' .. u.id end}
+  local function day_on(n) for _ = 1, n or 1 do day = day + 1
+    local list = {} for _, u in pairs(units) do list[#list + 1] = u u.age = u.age + 1 / 336 end table.sort(list, function(a, b) return a.id < b.id end)
+    env.df.global.world = {units = {active = list}} t.childhood_daily() end end
+  local function fresh() env.state = t.default_state() for k in pairs(units) do units[k] = nil end for k in pairs(zone) do zone[k] = nil end
+    local a, b = add(1, 0, 5, 20), add(2, 0, 5, 90) local x, y = add(11, 1, 0, 50), add(12, 1, 0, 50) x.relationship_ids.Mother, y.relationship_ids.Mother = 1, 2 return a, b, x, y end
+  -- a whole childhood with a timid mother: half of the way to her
+  local a, b, x, y = fresh() zone[1], zone[11], zone[2], zone[12] = 7, 7, 8, 8
+  day_on(100) local k = env.state.kindheit['11']
+  check('learns every day', k.t == 100 and k.m == 1 and k.w == 0 and k.s[1] == 2000)
+  day_on(240)
+  check('grown up', env.state.kindheit['11'].e == 100 and t.character_now(x, t.CHARACTER[1]) == 35 and t.character_now(x, t.CHARACTER[2]) == 35)
+  check('brave mother', t.character_now(y, t.CHARACTER[1]) == 70 and env.state.kindheit['12'].c[1] == 20 and env.state.kindheit['12'].n == 'Horse 2')
+  check('trust a quarter', x.status.current_soul.personality.traits[e.TRUST] == 43 or x.status.current_soul.personality.traits[e.TRUST] == 42)
+  check('genes untouched', next(env.state.merkmale) == nil)
+  day_on(3) check('only once', t.character_now(x, t.CHARACTER[1]) == 35)
+  -- foals swapped: a week of missing her, then the other mare is the foster mother
+  a, b, x, y = fresh() zone[1], zone[11], zone[2], zone[12] = 7, 7, 8, 8
+  day_on(10) zone[11], zone[12] = 8, 7 day_on(t.SEARCH_DAYS)
+  k = env.state.kindheit['11'] check('misses its mother', k.t == 10 and k.w == t.SEARCH_DAYS and k.m == 1 and x.following == nil)
+  day_on(1) check('foster mother', k.m == 2 and k.w == 0 and k.t == 11 and x.following == b and env.state.kindheit['12'].m == 1)
+  day_on(20) check('stays with her', k.m == 2 and k.t == 31 and k.by['2'] == 21)
+  -- the foster mother dies, the own mother is there again: at once
+  b.dead = true zone[11] = 7 day_on(1) check('own mother back', k.m == 1 and k.w == 0 and x.following == a)
+  -- nobody who gave birth not long ago
+  a, b, x, y = fresh() a.dead = true y.relationship_ids.Mother = -1 zone[11], zone[2], zone[12] = 8, 8, 8 day_on(30)
+  check('no foster mother', env.state.kindheit['11'].t == 0 and env.state.kindheit['11'].w == 30)
+  t.note_birth(2) day_on(1) check('after a birth', env.state.kindheit['11'].m == 2 and env.state.kindheit['12'].m == 2)
+  -- without pastures: near by
+  a, b, x, y = fresh() a.pos.x = 10 x.pos.x = 0 day_on(1) check('near', env.state.kindheit['11'].t == 1)
+  a.pos.x, a.pos.z = 30, 2 day_on(1) check('roaming', env.state.kindheit['11'].t == 2) env.state.kindheit['11'].t = 1 a.pos.z = 0
+  a.pos.x = 31 b.pos.x = 90 y.pos.x = 90 day_on(1) check('far', env.state.kindheit['11'].t == 1 and env.state.kindheit['11'].w == 1)
+  -- the young with the fewest rivals: two orphans, two mares
+  a, b, x, y = fresh() local c = add(3, 0, 5, 50) t.note_birth(3) a.gone, b.dead = true, true local d = add(4, 0, 5, 50) t.note_birth(4) day_on(t.SEARCH_DAYS + 1)
+  check('shared out', env.state.kindheit['11'].m ~= env.state.kindheit['12'].m)
+  -- rows of the page
+  for _, know in ipairs{0, 1, 2} do local rows = t.childhood_rows(x, know) check('rows ' .. know, #rows == (know == 0 and 2 or 4) and not rows[2].text:find('<')) end
+  y.dead = true day_on(1) check('dead young forgotten', env.state.kindheit['12'] == nil)
+  env.state.wesen = false check('no rows when off', t.childhood_rows(x, 2) == nil)
+  for _, n in ipairs(names) do env[n] = saved[n] end
+  env.df.unit, env.df.creature_raw, env.dfhack.units, env.df.global.world = old.unit, old.raw, old.units, old.world
+  t.forget_childhood() t.forget_character()
 end
 -- German translation: word order and fallback
 check('de loads', t.set_language('de', false))

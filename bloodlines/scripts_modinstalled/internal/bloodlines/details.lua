@@ -52,7 +52,7 @@ end
 -- Whether the last details text showed genes (the gene view button is only
 -- shown then)
 local details_show_genes = false
-details_page = 1   -- page the details window opens with (1 attributes, 2 traits)
+details_page = 1   -- page the details window opens with (1 attributes, 2 traits, 3 character)
 
 -- text width inside the details window (global, so that the compact windows of
 -- the pair planner can narrow it while they draw)
@@ -1184,7 +1184,7 @@ end
 -- Help for the details window (?): what the columns, genes and traits mean,
 -- with the numbers the pages leave out. Scrolls with the mouse wheel or the
 -- cursor keys if it does not fit.
-HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'fertility', 'colours'}
+HELP_PARTS = {'columns', 'knowledge', 'genes', 'size', 'meta', 'fat', 'wool', 'fertility', 'character', 'colours'}
 
 DetailsHelpWindow = defclass(DetailsHelpWindow, widgets.Window)
 DetailsHelpWindow.ATTRS{resizable = true}
@@ -1539,6 +1539,9 @@ function DetailsWindow:init()
     local back, settings = T('details_back'), T('details_settings') -- EN: "Back" | "Settings"
     local star = T('details_star') -- EN: "Star"
     local genes = T('details_genes') -- EN: "Genes"
+    -- each tab is as wide as its label and 5 more
+    local litter_x = 2
+    for _, k in ipairs{'details_tab_attributes', 'details_tab_traits', 'details_tab_character'} do litter_x = litter_x + #T(k) + 5 end
     local bars, pairs_ = T('details_genes_bars'), T('details_genes_pairs') -- EN: "bars" | "pairs"
     self:addviews{
         -- the star in front of the name opens the favourite colours
@@ -1566,14 +1569,14 @@ function DetailsWindow:init()
             text = {{text = T('details_show_on_map'), pen = COLOR_LIGHTCYAN}}, -- EN: "Show on map"
             visible = function() return self.passive end,
             on_click = function() show_on_map(self.unit_id) end},
-        -- pages: attributes and traits, switched by click, A or Ctrl+T / Ctrl+Y
+        -- pages: attributes, traits and character, switched by click, A or Ctrl+T / Ctrl+Y
         widgets.TabBar{frame = {t = 1, l = 0},
-            labels = {T('details_tab_attributes'), T('details_tab_traits')}, -- EN: "Attributes" | "Traits"
+            labels = {T('details_tab_attributes'), T('details_tab_traits'), T('details_tab_character')},
             on_select = function(idx) self:set_page(idx) end,
             get_cur_page = function() return self.subviews.pages:getSelected() end},
         -- litter of the shown animal, right of the tabs; click the arrows or
         -- use the cursor keys
-        widgets.Label{view_id = 'litter', frame = {t = 2, l = 33, r = 0, h = 1}, auto_height = false, text = '',
+        widgets.Label{view_id = 'litter', frame = {t = 2, l = litter_x, r = 0, h = 1}, auto_height = false, text = '',
             on_click = function()
                 local x = self.subviews.litter:getMousePos()
                 if self.passive or not x or not self.litter_next_x then return end
@@ -1586,6 +1589,7 @@ function DetailsWindow:init()
             ClickLabel{view_id = 'table', frame = {t = 0, l = 0, r = 0, b = 0}, auto_height = false, text = '', token_clicks = true},
             ClickLabel{view_id = 'traits', frame = {t = 0, l = 0, r = 0, b = 0}, auto_height = false, text = '',
                 on_click = function() self:click_traits() end},
+            widgets.Label{view_id = 'character', frame = {t = 0, l = 0, r = 0, b = 0}, auto_height = false, text = ''},
         }},
         -- in the arena no animal has parents: the gene lab and the race are in their place
         widgets.HotkeyLabel{frame = {b = 0, l = 0, w = 3 + #T('lab_open'), h = 1}, key = 'CUSTOM_L', label = T('lab_open'), -- EN: "Gene lab" | "Gene lab"
@@ -1641,7 +1645,7 @@ function DetailsWindow:pick_favourite()
     open_favourite_picker(id, function() if self.unit_id == id then self:show_unit(id) end end)
 end
 
--- Page 1 attributes, page 2 traits; remembered for the next window
+-- Page 1 attributes, page 2 traits, page 3 character; remembered for the next window
 function DetailsWindow:set_page(idx)
     details_page = idx
     self.subviews.pages:setSelected(idx)
@@ -1655,7 +1659,7 @@ function DetailsWindow:onInput(keys)
         return false
     end
     if keys.CUSTOM_A then
-        self:set_page(self.subviews.pages:getSelected() == 1 and 2 or 1)
+        self:set_page(self.subviews.pages:getSelected() % 3 + 1)
         return true
     end
     if keys.CUSTOM_SHIFT_V then
@@ -1783,6 +1787,9 @@ function DetailsWindow:show_unit(id)
     self.traits_actions = ok_traits and actions or {}
     self.subviews.traits.hover = ok_traits and hover or nil
     self.subviews.traits:setText(ok_traits and traits or {{text = T('error_prefix', tostring(traits)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
+    local ok_char, char, char_created = pcall(character_text, u)
+    if ok_char and char_created then genes_created = true end
+    self.subviews.character:setText(ok_char and char or {{text = T('error_prefix', tostring(char)), pen = COLOR_LIGHTRED}}) -- EN: "Error: %s"
     DETAILS_WIDTH, details_compact = width_before, false
     if genes_created then persist() end
 end
@@ -1856,6 +1863,7 @@ function DetailsWindow:show_none(title, lines)
     end
     self.subviews.table:setText(text)
     self.subviews.traits:setText(text)
+    self.subviews.character:setText(text)
 end
 
 -- Id of the shown animal's mother or father, if known and still in the world
